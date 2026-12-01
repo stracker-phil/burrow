@@ -118,13 +118,14 @@ The app's test setup resets them beside its own store:
 
 ```ts
 // src/test-setup.ts
-import { closeMenu, resetConfirm, resetOverlays, resetToasts } from "@burrow/ui";
+import { closeMenu, resetConfirm, resetOverlays, resetPageCommands, resetToasts } from "@burrow/ui";
 
 afterEach(() => {
   closeMenu();
   resetToasts();
   resetConfirm();
   resetOverlays();
+  resetPageCommands();
 });
 ```
 
