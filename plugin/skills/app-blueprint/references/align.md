@@ -10,7 +10,8 @@ For the target app (default: the current repository):
 
 1. Read `CLAUDE.md`, `docs/README.md`, `docs/architecture.md`, `docs/adapting.md`, `docs/adr/README.md`, the
    `.claude/` folder, `package.json`, `src-tauri/Cargo.toml`, both Tauri configs and `scripts/`.
-2. For every catalog entry decide one status, with evidence (a file, symbol or ADR):
+2. For every catalog entry decide one status, with evidence (a file, symbol or ADR). Find the app's record
+   by the slug (`grep -rl '<slug>' docs/adr`), then by topic in `docs/adr/README.md`:
    - **adopted**: an ADR or the code holds it as written;
    - **deviates (recorded)**: an ADR declines or varies it with a reason. Leave it alone unless the catalog
      has changed since that ADR;
@@ -65,7 +66,7 @@ sibling repos.>
 Work in <App>'s own process: one phase per commit (or several), tests and lint green through the `ci` agent
 before each commit (never both at once), docs updated in the same commit, never push. ADRs are never edited:
 each change of decision gets a new record with <App>'s next number (<NNNN> onwards), saying "Inherited from
-the family catalog (<slug>; reference: <App> ADR <NNNN>)" under Status and naming the rejected alternatives.
+the family catalog (app-blueprint: <slug>)" under Status and naming the rejected alternatives.
 Use demo values only.
 
 Do the phases in order; stop and ask the owner where a phase says so.

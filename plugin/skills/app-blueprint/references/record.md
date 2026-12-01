@@ -6,7 +6,7 @@ These files are the owner's single source for every app, so **every change goes 
 ## The consent rule
 
 - Never change any file of this skill on your own judgment, not as a side effect of the new-app or align
-  modes, not because a decision "clearly" belongs here, not to fix an Apps line or a typo.
+  modes, not because a decision "clearly" belongs here, not to fix a reference or a typo.
 - A change happens only after the owner has seen the **exact text** and answered yes to that text in this
   conversation. "Sounds good" to an idea is not a yes to a diff; show the diff and ask again.
 - A general instruction ("keep the catalog up to date", "record whatever you find") is not consent for
@@ -22,7 +22,7 @@ These files are the owner's single source for every app, so **every change goes 
    - a new entry (pick the section, Kind and a slug that won't need renaming);
    - a changed entry (the decision moved; say which apps now differ);
    - a new option under a Choice;
-   - an Apps-line update (an app adopted or recorded a deviation);
+   - an option's app list (an app took or left an option);
    - a template change (a process file, script or config improved in one app);
    - a design-language change (`ux.md`).
    Check the catalog first: an existing entry may only need an option or a sentence.
