@@ -1,7 +1,7 @@
 ---
 name: app-blueprint
 description: The owner's blueprint for macOS desktop apps (Tauri 2 + Rust + React 19 + TypeScript, bun) shared by Taskboard, Daybook, TimeTracker, DataBee, Launcher, Hamster and Claude Manager - the single catalog of their architecture, UX, security, release and process decisions plus templates for every process file, script and config. Use it to set up a new app of this family, to align or modernize an existing app to the family decisions (writes a modernization plan), to answer "how do our apps handle X" or "what did we decide about Y", to compare an app with its siblings, and to propose recording a new decision in the catalog (only with the owner's explicit approval). Use it whenever the owner starts a new desktop app, mentions the blueprint or catalog, asks to bring an app up to date with the others, or asks how a sibling app does something.
-argument-hint: "new | align [app] | record [decision] | <question>"
+argument-hint: "new | align [app] | review [app] | record [decision] | <question>"
 ---
 
 # App blueprint
@@ -14,7 +14,7 @@ latest state and older apps can be brought up to date.
 
 | File | Holds | Read when |
 |---|---|---|
-| `references/decisions.md` | The catalog: every family decision (slug, decision, why, rejected, options, reference code) | Always; it is the source of truth |
+| `references/decisions.md` | The catalog: every family decision (slug, decision, why, rejected, options, reference code) | `new` and `align`: all of it. Otherwise its Contents, then the entries the task touches |
 | `references/apps.md` | The apps, their paths, what each is the reference for, identity conventions | Before reading any app's code |
 | `references/ux.md` | The family design language | Any UI work, new app, or align |
 | `references/hardening.md` | The rules the code reviews produced: failure, check, code to copy, shared helpers; the review procedure | Any backend or page code, align, mode `review` |
@@ -50,7 +50,10 @@ owner as a candidate and stop there.
 
 - The apps live under `~/Coding/Personal/` (`references/apps.md`). Read them for reference
   code; write only to the app the task is about, inside its own process (its `CLAUDE.md`, rules, `ship-step`).
-- The catalog names a reference file for each decision. Paths drift: confirm a file exists before pointing
+- Shared code lives in Burrow, this plugin's repository (`../burrow`: `ui/`, `crates/`; `docs/ui.md` and
+  `docs/crates.md` list every export). Where Burrow ships a module, an app uses it by tag instead of copying
+  it from a sibling.
+- The catalog names a reference for each decision. Paths drift: confirm a file exists before pointing
   a plan or a copy at it, and prefer the symbol name over the path when they disagree.
 - Each app numbers its ADRs itself; an ADR that inherits a family decision names the slug under Status.
 - Demo data only: nothing written into any repo (plans, ADRs, docs, templates) may carry the owner's real
