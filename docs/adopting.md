@@ -3,6 +3,32 @@
 What an app of the family does to use Burrow, and to move to a newer release. `vX.Y.Z` stands for the tag the
 app pins; the newest is `git -C ~/Coding/Personal/burrow describe --tags --abbrev=0`.
 
+## The first adoption of an app
+
+One session per app, started in the app's folder, after Burrow has a pushed release tag. Order: Taskboard
+(most modules were based on its copies), TimeTracker, then Hamster (translated texts in every wrapper, its
+command catalog moves onto the shared bus). The session starts from this prompt:
+
+```text
+Adopt Burrow <tag> in this app. Burrow is the family's shared library at ../burrow (read-only from here).
+
+Read first, in ../burrow: docs/adopting.md, docs/roadmap.md (the sections "What each app does when it
+adopts" and "Done"), docs/ui.md, docs/crates.md, and the Migration notes in CHANGELOG.md.
+
+Then write a step plan to docs/plan/adopt-burrow.md: one step per Burrow module, in the order of
+docs/adopting.md, each naming the app files it deletes or reduces to a wrapper, the tests that change, and
+what to check in the running debug app. Show me the plan before changing code.
+
+Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
+never push). Replace the app's copy with Burrow's export; where the app needs its own texts, store, log or
+error type, keep one thin wrapper. Don't change Burrow from here: if a module doesn't fit, stop and say what
+Burrow would need.
+```
+
+The steps follow the sections below: the plugin, the pins, the palette and class rename, the hosts, the
+components and helpers module by module, then the crates. A module that does not fit goes back to a Burrow
+session as a change and a new tag; the app continues on that tag.
+
 ## The plugin
 
 ```sh
