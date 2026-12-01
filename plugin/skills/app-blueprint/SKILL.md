@@ -43,7 +43,7 @@ Pick the mode from the request; ask only when it is unclear.
 The files of this skill are the owner's single source for every app. Never edit them on your own judgment:
 not while setting up or aligning an app, not because something "clearly" belongs in the catalog, not to fix
 a reference or a typo. Propose the exact text, wait for an explicit yes to that text, then apply exactly
-that (`references/record.md`). When new or align work turns up something catalog-worthy, mention it to the
+that (`references/record.md`; its one exception is drift between apps with no recorded preference). When new or align work turns up something catalog-worthy, mention it to the
 owner as a candidate and stop there.
 
 ## Working with the apps

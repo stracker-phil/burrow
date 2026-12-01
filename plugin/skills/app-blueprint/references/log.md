@@ -2,6 +2,11 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-01: The owner's standing instruction: where the apps drift and no preference is recorded, the session
+  working on Burrow picks the option, records it and reports it afterwards (`record.md` → Drift between apps).
+- 2026-12-01: settings-window: a refused value stays in the field; keyboard-first and ux.md: modifiers in macOS
+  order (⇧⌘K); drift between Taskboard, TimeTracker and Hamster, decided for Burrow's settings kit and chord
+  functions under the instruction above.
 - 2026-12-01: Cleanup after a full check against the seven apps: the log moved to `log.md`; per-app ADR
   numbers dropped (options name their apps, an app's ADR names the slug); references corrected and pointed at
   Burrow where it ships the code; entries point at `ux.md` and `hardening.md` instead of repeating them;
