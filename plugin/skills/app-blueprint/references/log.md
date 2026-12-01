@@ -2,6 +2,9 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-01: ux.md, drift decided under the standing instruction: a menu's highlighted row is filled with the
+  accent (TimeTracker; the others used a grey hover), as macOS menus do; a sheet closes on a click beside it
+  only where it holds no input worth keeping (Hamster; Taskboard and TimeTracker closed every sheet).
 - 2026-12-01: References point at Burrow for what it now ships (bus, instance and socket, menu bar, key
   bindings and their store, log setup, page commands, palette, settings kit, theme, query helpers), under the
   catalog's reference rule. Drift decided under the standing instruction: appearance sets one `data-scheme`

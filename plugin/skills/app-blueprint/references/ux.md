@@ -67,7 +67,7 @@ menus and modals portal to `<body>` (`overlay-scrollbars`).
 
 ## Menus (`menus-in-the-page`)
 12px radius, `--border`, `--shadow-popover`, 6px padding; rows 30px, 7px radius, 13px text; optional 18px
-icon, hint or key (muted), check or ›; hover `--hover-bg`, disabled `--text-faint`, destructive
+icon, hint or key (muted), check or ›; the highlighted row filled with the accent, as in a macOS menu; disabled `--text-faint`, destructive
 `--danger-text`; caps caption; hairline between groups. Opens at the mouse or under its button, flips, then
 shifts inside the window. Closes on Esc, outside press, scroll, blur, resize or a choice; focus returns; a
 second press on the button closes. Keys: ↑↓ wrapping, Home/End, ↩/Space, letters jump, →/← submenus;
@@ -82,7 +82,7 @@ within 600ms, on focus; below or above, ≤420px, line breaks kept; ends with th
 ## Overlays inside a window
 Toasts bottom right, self-dismissing (success 2.5s, info 4s, error 8s, with an action 10s), repeats count up
 (×3); errors read "Something went wrong" with Details. Sheets (`Modal`) over `--scrim` take Esc first,
-close on a scrim click, trap Tab and return focus. Anything that loses the owner's setup asks first in a
+trap Tab and return focus; a click beside a sheet closes it only where it holds no input worth keeping. Anything that loses the owner's setup asks first in a
 `ConfirmSheet` that names what goes and what stays; Cancel and Esc keep it. The content never blanks: it
 keeps the previous view until the next is loaded; a skeleton only at launch, after 250ms. Empty states say
 why in few words and offer one button per narrowing to clear it. Reverting a remote write says
