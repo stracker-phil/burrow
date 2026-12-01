@@ -32,7 +32,7 @@ only where its job differs; each deviation has an ADR.
 ## Docs
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` and the page of the
 layer you change before changing it; `docs/ux.md` is the design language; `docs/adapting.md` lists everything
-macOS- or name-specific. Decisions are in `docs/adr/` (never edited once accepted; a new record supersedes).
+macOS- or name-specific. Decisions are in `docs/adr/`, one record per decision, updated when it changes.
 Update the affected docs page in the same commit when behavior, commands, files or extension points change.
 Document by file and symbol, never by line number.
 

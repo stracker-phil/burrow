@@ -64,7 +64,7 @@ The apps it serves (read them for reference code; never write to them from here)
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` before changing
 anything, `docs/extracting.md` before moving code in, `docs/adopting.md` for what an app sees. `docs/ui.md`
 and `docs/crates.md` list every export: a new or changed export is described there in the same commit. Decisions
-are in `docs/adr/` (never edited once accepted; a new record supersedes). Burrow's ADRs are about Burrow
+are in `docs/adr/` (one record per decision, updated when it changes). Burrow's ADRs are about Burrow
 itself; the family's app decisions stay in the catalog. Update the affected docs page in the same commit.
 Document by file and symbol, never by line number.
 

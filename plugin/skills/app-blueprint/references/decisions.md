@@ -682,8 +682,9 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Docs:** `docs/README.md` (index, binding rules, Sibling apps), `architecture.md` (Design rules, process
   model, repository map, webview hardening), `ux.md` (design language), `adapting.md` (Identity Release |
   Debug, Network hosts, Platform-specific code, Common changes, Conventions to keep), `testing.md`,
-  feature pages added with their code, `adr/` (Nygard, one page, never edited once accepted; a new record
-  supersedes; Status dated; Decision names rejected alternatives; inherited records say so). Docs name
+  feature pages added with their code, `adr/` (Nygard, one page, one record per decision: a change or an exception updates
+  the record, the old choice moves to Rejected, Status gains a dated line; a new record only for a new
+  topic; inherited records say so). Docs name
   files and symbols, never line numbers; the affected page changes in the same commit. A number (a limit, a
   timeout) is stated on one page and named by its constant elsewhere; a module list is checked against the
   folder when a module is added.
