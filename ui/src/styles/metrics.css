@@ -1,0 +1,29 @@
+/* Sizes of the shared controls, in px of the 13px control text. An app overrides a token to keep its own
+   look (a mockup's taller buttons) or sets them in rem so a text size setting scales the controls. */
+:root {
+  --ui-font-size: 14px;
+  --fs-body: 13px;
+  --fs-meta: 12px;
+  --fs-caption: 11px;
+  --control-h: 22px;
+  --keycap-h: 16px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+
+  /* Where sheets sit and how wide they are; the strip above them that still drags the window. */
+  --sheet-place: center;
+  --sheet-inset: 24px 16px;
+  --sheet-width: 480px;
+  --sheet-drag-height: 40px;
+  /* The toasts' distance from the window's corner (more above a status bar). */
+  --toasts-inset: 20px;
+  /* Menu rows, and the highlighted row's fill and text: the accent, as in a macOS menu. */
+  --menu-row-h: 26px;
+  --menu-highlight: var(--accent);
+  --menu-highlight-text: var(--text-on-accent);
+}

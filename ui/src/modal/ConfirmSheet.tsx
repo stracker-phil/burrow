@@ -1,0 +1,58 @@
+import { useId } from "react";
+import { textsOf } from "../texts";
+import { useConfirmation } from "./confirm";
+import { Modal } from "./Modal";
+
+export interface ConfirmTexts {
+  cancel: string;
+}
+
+const TEXTS: ConfirmTexts = { cancel: "Cancel" };
+
+export interface ConfirmSheetProps {
+  title: string;
+  text: string;
+  action: string;
+  safe?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  texts?: Partial<ConfirmTexts>;
+}
+
+/** A confirmation before a destructive action: Cancel (also Escape, and where focus starts) and the red action
+ *  button, or a primary one when nothing is lost. */
+export function ConfirmSheet({ title, text, action, safe = false, onCancel, onConfirm, texts }: ConfirmSheetProps) {
+  const id = useId();
+  const { cancel } = textsOf(TEXTS, texts);
+  return (
+    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} onClose={onCancel}>
+      <h2 id={`${id}-title`}>{title}</h2>
+      <p id={`${id}-text`}>{text}</p>
+      <div className="sheet__actions">
+        <button type="button" className="btn" onClick={onCancel}>
+          {cancel}
+        </button>
+        <button type="button" className={safe ? "btn btn--primary" : "btn btn--danger"} onClick={onConfirm}>
+          {action}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Shows the question `confirm()` asked, in whichever window mounts it. */
+export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
+  const confirmation = useConfirmation();
+  if (!confirmation) return null;
+  return (
+    <ConfirmSheet
+      title={confirmation.title}
+      text={confirmation.text}
+      action={confirmation.action}
+      safe={confirmation.safe}
+      onCancel={() => confirmation.answer(false)}
+      onConfirm={() => confirmation.answer(true)}
+      texts={texts}
+    />
+  );
+}

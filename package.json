@@ -7,7 +7,10 @@
   "type": "module",
   "repository": "github:stracker-phil/burrow",
   "exports": {
-    ".": "./ui/src/index.ts"
+    ".": "./ui/src/index.ts",
+    "./styles.css": "./ui/src/styles/index.css",
+    "./styles/*.css": "./ui/src/styles/*.css",
+    "./*/*.css": "./ui/src/*/*.css"
   },
   "files": [
     "ui/src",

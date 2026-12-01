@@ -1,0 +1,117 @@
+/* AppKit-sized controls shared by every window. Sizes come from metrics.css, colors from the app's palette. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  color: var(--text);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+.btn:active:not(:disabled) { background: var(--control-pressed); }
+.btn:disabled { opacity: 0.45; }
+.btn:focus-visible { outline: none; box-shadow: var(--control-shadow), 0 0 0 3px var(--focus-ring-color); }
+/* The default action: the only filled button. */
+.btn--primary { background: var(--accent); color: var(--text-on-accent); font-weight: 500; }
+.btn--primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+/* Deletes or resets something: red text on the plain bezel. */
+.btn--danger { color: var(--danger-text); font-weight: 500; }
+/* No bezel until hovered: a secondary action beside a bezeled one. */
+.btn--quiet { background: transparent; box-shadow: none; color: var(--text-secondary); }
+.btn--quiet:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
+.btn--quiet:active:not(:disabled) { background: var(--fill-pressed); }
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.icon-btn:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
+.icon-btn:active:not(:disabled) { background: var(--fill-pressed); }
+.icon-btn:disabled { opacity: 0.45; }
+.icon-btn--tiny { width: calc(var(--control-h) - 4px); height: calc(var(--control-h) - 4px); }
+
+/* An inline text button in the accent (toast details). */
+.link-btn { margin: 0; padding: 0; border: none; border-radius: 4px; background: none; color: var(--accent-text); font-size: inherit; }
+
+.btn, .icon-btn, .link-btn {
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.input {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  font-size: var(--fs-body);
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus { box-shadow: inset 0 0 0 1px var(--field-line), 0 0 0 3px var(--focus-ring-color); }
+.input--mono { font-family: var(--font-mono); font-size: var(--fs-meta); }
+
+/* A checkbox with role="switch": state by color and knob position, never by size. */
+.switch {
+  --switch-h: calc(var(--control-h) - 4px);
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: calc(var(--switch-h) * 2 - 4px);
+  height: var(--switch-h);
+  margin: 0;
+  border-radius: 999px;
+  background: var(--fill-pressed);
+  box-shadow: inset 0 0 0 0.5px var(--fill-subtle);
+  transition: background var(--motion-base) var(--ease-out);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: calc(var(--switch-h) - 2px);
+  height: calc(var(--switch-h) - 2px);
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: var(--shadow-raised);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(calc(var(--switch-h) - 4px)); }
+.switch:disabled { opacity: 0.45; }
+.switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring-color); }
+/* An inactive window's controls lose the accent, as in macOS (trackWindowFocus). */
+:root.window-blurred .switch:checked { background: var(--text-muted); }
+
+/* A key of a shortcut, as a small filled cap. */
+.keycap {
+  display: inline-block;
+  min-width: var(--keycap-h);
+  height: var(--keycap-h);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--fill-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-caption);
+  line-height: var(--keycap-h);
+  text-align: center;
+  white-space: nowrap;
+}
