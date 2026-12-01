@@ -8,6 +8,7 @@
   "repository": "github:stracker-phil/burrow",
   "exports": {
     ".": "./ui/src/index.ts",
+    "./query": "./ui/src/query/index.ts",
     "./styles.css": "./ui/src/styles/index.css",
     "./styles/*.css": "./ui/src/styles/*.css",
     "./*/*.css": "./ui/src/*/*.css"
@@ -27,12 +28,19 @@
     "release": "scripts/release.sh"
   },
   "peerDependencies": {
+    "@tanstack/react-query": "^5",
     "lucide-react": "^1.57.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@tanstack/react-query": "^5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
