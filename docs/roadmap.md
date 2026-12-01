@@ -6,7 +6,7 @@ app does to adopt it. Every other page describes Burrow as it is. Paths are rela
 
 ## Decisions
 
-The choices the shared code rests on. D1, D2 and D5 still need their catalog entries (`record` mode, the
+The choices the shared code rests on. D1, D2, D5, D7 and D8 still need their catalog entries (`record` mode, the
 owner's yes to the exact text).
 
 | # | Decision | Settled as |
@@ -16,7 +16,11 @@ owner's yes to the exact text).
 | D3 | Texts in shared UI | English defaults with a `texts` prop (ADR 0007). Hamster passes its catalog's texts; a component never clones a `texts` object, so getters keep working. |
 | D4 | One Switch pattern | `<input type="checkbox" role="switch">` with a label, as the three Settings kits already have it. |
 | D5 | One command bus | The generic bus of Taskboard and TimeTracker, with a type parameter for titles so Hamster keeps "a missing translation does not compile"; Hamster moves onto it. |
-| D6 | One query error policy | Open: toast unless `meta.quiet` (Hamster) or only with `meta.failure` (Taskboard, TimeTracker). Blocks the query helpers only. |
+| D6 | One query error policy | Every failed read toasts unless the query opts out (`meta.quiet`), as the catalog's `reads` entry and Hardening §5 already say: a silent failed read is the worse failure. Taskboard and TimeTracker turn their opt-in (`meta.failure`) around on adoption. |
+| D7 | Settings fields that Rust refuses | The field keeps what was typed, with Rust's message below it; Esc or clearing the field brings the saved value back. Snapping back loses the input and hides what was wrong with it. |
+| D8 | Order of modifier symbols | As macOS writes them: `⌃⌥⇧⌘`, so `⇧⌘K`. The native menu bar shows this order, and tooltips, the palette and Settings must match it. |
+| D9 | Palette arrow keys | They wrap at both ends, like the menus (`ux.md` → Command palette already says so). |
+| D10 | tokio in `burrow-core` | Allowed, with only the features a module uses (ADR 0005). No third crate. |
 
 ### The token contract (D1)
 
@@ -42,14 +46,14 @@ tag, modules land here without an adopting app (ADR 0011).
 
 | # | Module | Base and what the other copies add | Open before it starts |
 |---|---|---|---|
-| 1 | Settings kit: window shell with drill-down, `Group` / `Row` / `Switch` controls, fields, page registry and search, `ShortcutRecorder`, status values | Taskboard `src/components/settings/` (shell, controls, recorder); Hamster's drill-down and pure registry functions over a `pages` array; TimeTracker's `SettingsWindow` tests | Fields: keep a refused value with the message in the field (TimeTracker) or snap back (Taskboard). Icons as components, so the package keeps lucide as a peer |
-| 2 | Chord functions and key dispatch: parse and format a binding, match a keydown, typing-target checks | Taskboard `src/commands/registry.ts` (IME check, ⇧+digit rule); overlay policy from `overlayTakesKeys` | The order of modifier symbols: `⌘⇧K` (Taskboard, TimeTracker) or `⇧⌘K` (Hamster's Rust) |
+| 1 | Settings kit: window shell with drill-down, `Group` / `Row` / `Switch` controls, fields, page registry and search, `ShortcutRecorder`, status values | Taskboard `src/components/settings/` (shell, controls, recorder); Hamster's drill-down and pure registry functions over a `pages` array; TimeTracker's `SettingsWindow` tests | D7 (Taskboard's fields change on adoption). Icons as components, so the package keeps lucide as a peer |
+| 2 | Chord functions and key dispatch: parse and format a binding, match a keydown, typing-target checks | Taskboard `src/commands/registry.ts` (IME check, ⇧+digit rule); overlay policy from `overlayTakesKeys` | D8 (Taskboard and TimeTracker change their order on adoption) |
 | 3 | Command registry and scopes on the page | Taskboard and TimeTracker share the `Command` type; TimeTracker adds `menu`, `checked`; Hamster receives translated `CommandInfo` from Rust | D5's shape for Hamster |
-| 4 | Palette shell: input, sections, key caps, footer, a key hook that queues Return until results arrive | TimeTracker's sections and footer, Taskboard's row kinds as data from the app | Arrow keys wrap (Hamster, Taskboard) or stop (TimeTracker) |
+| 4 | Palette shell: input, sections, key caps, footer, a key hook that queues Return until results arrive | TimeTracker's sections and footer, Taskboard's row kinds as data from the app | D9 (TimeTracker's palette wraps on adoption) |
 | 5 | Theme: scheme and accent applied to `<html>`, the `restyling` guard | Hamster `useAppearance(appearance, accent)` | TimeTracker's content and sidebar tones stay its own |
 | 6 | Query helpers: error policy, `invalidate` with one queued refetch, visibility pause | Taskboard `src/queries/queryClient.ts` | D6 |
-| 7 | `JsonStore` (a `JsonFile` behind a lock with `update`) | Taskboard `src-tauri/src/store/json_store.rs` (= TimeTracker plus `Clone`) | An ADR: tokio is not needed here; decide per module below |
-| 8 | IPC client and server, `instance` (single instance, CLI over a Unix socket) | Taskboard `src-tauri/src/ipc/`; Hamster's `wait_for_instance`; TimeTracker's `watch` stream needs a keep-open hook | An ADR: these need tokio and no Tauri, so tokio enters `burrow-core` or a third crate |
+| 7 | `JsonStore` (a `JsonFile` behind a lock with `update`) | Taskboard `src-tauri/src/store/json_store.rs` (= TimeTracker plus `Clone`) | D10 |
+| 8 | IPC client and server, `instance` (single instance, CLI over a Unix socket) | Taskboard `src-tauri/src/ipc/`; Hamster's `wait_for_instance`; TimeTracker's `watch` stream needs a keep-open hook | D10 |
 | 9 | Command bus, menu bar building | Taskboard and TimeTracker `src-tauri/src/bus/` (extensions do not overlap); `CommandBus<H, E, T>` with a title type so Hamster's two-language titles stay checked by the compiler; the host's reporting as a closure, because an app cannot implement Burrow's trait for Tauri's `AppHandle` | D5's catalog entry; Hamster's keybindings file format changes on adoption |
 | 10 | Log setup: `log_plugin`, `init_logging`, a private log folder before the plugin starts | identical in all three; TimeTracker's `private_log_dir()` plugin | |
 | 11 | Keybindings store | TimeTracker `src-tauri/src/store/keybindings.rs` (Taskboard is a subset) | after the bus |
