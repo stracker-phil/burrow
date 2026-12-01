@@ -66,8 +66,9 @@ Write it in this format, the one the family's earlier modernizations used:
 sibling repos.>
 
 Work in <App>'s own process: one phase per commit (or several), tests and lint green through the `ci` agent
-before each commit (never both at once), docs updated in the same commit, never push. ADRs are never edited:
-each change of decision gets a new record with <App>'s next number (<NNNN> onwards), saying "Inherited from
+before each commit (never both at once), docs updated in the same commit, never push. A changed decision updates
+its ADR (the old choice moves to Rejected, Status gains a dated line); a decision without a record gets a new
+one with <App>'s next number (<NNNN> onwards), saying "Inherited from
 the family catalog (app-blueprint: <slug>)" under Status and naming the rejected alternatives.
 Use demo values only.
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (YYYY-MM-DD). (Inherited from the family catalog (app-blueprint: `<slug>`).) (Supersedes NNNN.)
+Accepted (YYYY-MM-DD). (Inherited from the family catalog (app-blueprint: `<slug>`).) (Changed YYYY-MM-DD: what moved.)
 
 ## Context
 

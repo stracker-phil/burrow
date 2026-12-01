@@ -7,8 +7,9 @@ These records are about Burrow itself: its products, how apps consume them, how 
 released. The family's decisions about the apps live in the catalog
 (`plugin/skills/app-blueprint/references/decisions.md`) and in each app's own ADRs.
 
-- An accepted record is never edited. A changed decision gets a new record that supersedes the old one; the
-  old one's Status only gains "Superseded by NNNN". A dated amendment under Status may fix facts that changed.
+- One record per decision, always the current one. When a decision changes or gains an exception, update its
+  record: the old choice moves to Rejected with the reason it was left, and Status gains a dated line saying
+  what changed. The number stays; the title follows the decision. A new record is only for a new topic.
 - Status is dated. The Decision names the alternatives it rejected.
 
 | ADR | Decision | Status |

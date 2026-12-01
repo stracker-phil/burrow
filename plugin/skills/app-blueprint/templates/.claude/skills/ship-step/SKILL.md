@@ -27,7 +27,7 @@ description: Finish a development step in __App__ - clean up and review the code
    covered by tests only.
 5. Update the affected `docs/` page if behavior, commands, files or extension points changed (a new module
    goes into the repository map and `CLAUDE.md`; a new timer into the timer list); add an ADR for a new
-   decision. Check that no real data slipped into code, docs or screenshots (`.claude/rules/demo-data.md`).
+   decision, or update the ADR of one that changed. Check that no real data slipped into code, docs or screenshots (`.claude/rules/demo-data.md`).
 6. Stage the step's files by path (check `git status` for stray files), then commit following
    `.claude/rules/commits.md`. Never push.
 7. Choose the bump from `git log v<last>..HEAD` (`git describe --tags --abbrev=0` names the last; with no
