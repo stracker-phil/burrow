@@ -1,7 +1,7 @@
 # Robustness
 
-What the family's code reviews found, as rules for new code. The long form with the failure behind each
-rule and the code to copy is the `app-blueprint` skill's `references/hardening.md`.
+Rules for new code. The failure behind each rule and the code to copy are in the `burrow` plugin's
+`app-blueprint` skill, `references/hardening.md`.
 
 ## Threads and timers
 - A command that touches a file, a database, a subprocess, the tray or a menu is `async` and blocks on the

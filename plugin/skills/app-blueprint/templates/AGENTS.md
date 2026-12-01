@@ -30,7 +30,7 @@ cd __app__
 bun install
 scripts/create-signing-cert.sh   # once per Mac without an Apple Development certificate ({{adr:signing}})
 bun run build:app                # debug bundle: src-tauri/target/debug/bundle/macos/__App__ (Debug).app
-bun run release                  # release bundle, installed to ~/Applications and ~/.local/bin
+bun run release patch            # the maintainer's release: bumps, builds, installs, commits and tags
 ```
 
 Debug builds are never installed; call them by path or start them with `scripts/dev/launch.sh`. They keep
@@ -44,7 +44,7 @@ build's, and start with made-up demo data.
 | `bun run test` | Vitest and Rust unit tests pass |
 | `bun run lint` | exits 0: types drift check, `tsc`, ESLint, `clippy -D warnings` |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | no differences |
-| `bun run release` | `__App__.app` in `src-tauri/target/release/bundle/` |
+| `bun run build:app` | `__App__ (Debug).app` in `src-tauri/target/debug/bundle/macos/` |
 
 ## Adapt
 

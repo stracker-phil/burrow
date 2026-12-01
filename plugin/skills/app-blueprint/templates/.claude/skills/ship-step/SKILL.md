@@ -15,7 +15,7 @@ description: Finish a development step in __App__ - clean up and review the code
    `write-*-unit-test` agent) and run `ci` again until green.
 4. `bun run build:app`, then `scripts/dev/launch.sh [flags]` (flags only: a subcommand makes the process
    look like a CLI call to `scripts/app-pids.sh`). This restarts the debug app on the user's
-   terminal screen without taking focus; never use `bun run app` or `open` (they steal focus on the user's
+   terminal screen without taking focus; never use `open` (it steals focus on the user's
    other screen). The debug app is never installed: call its CLI by path
    (`src-tauri/target/debug/bundle/macos/__App__ (Debug).app/Contents/MacOS/__app__`), not `__app__`.
    Drive the UI with `scripts/dev/js.sh '<js>'` (fire-and-forget; wrap code in an IIFE, the store is
@@ -41,7 +41,7 @@ description: Finish a development step in __App__ - clean up and review the code
    `~/Applications/__App__.app` and `__app__`, and restarts the running app on it, so the user's app
    always matches the last commit; then the script commits "Release X.Y.Z" and tags `vX.Y.Z` (never pushed).
 8. If this step added an ADR that other apps of the family could share, ask the owner whether to propose it
-   for the family catalog (the user-level `app-blueprint` skill, mode `record`). Only ask: never edit the
+   for the family catalog (the `burrow` plugin's `app-blueprint` skill, mode `record`). Only ask: never edit the
    catalog yourself, and drop it when the owner says no.
 9. Report to the user: what changed, the `ci` summary, what was checked in the running app and what by
    tests only, any step that was skipped and why, open review questions, and that the release app was

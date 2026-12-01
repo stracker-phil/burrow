@@ -48,11 +48,14 @@ copied files:
 | `{{adr:<slug>}}` | `ADR 0005`, after step 4 has numbered the ADRs |
 | `__FILL: …__` | app-specific text the marker describes |
 
+A binary name with a hyphen is no identifier: write the Rust lib name with `_` (`my_app_lib`) and the dev store
+in camelCase (`window.myApp`) where the templates use `__app__` for them.
+
 `scripts/dev/e2e.sh` and the README-screenshot script are not templates: their selectors and views are
 app-specific. Copy Taskboard's in the step that builds the main window and adapt them.
 
 Then adapt what the answers change: drop `security-framework` without secrets; add the storage crate
-(`rusqlite` with `bundled`, or `sqlx` per the catalog); add `@tanstack/react-query` only with that reads
+(`rusqlite` with `bundled`, or `sqlx` per the catalog); drop `@tanstack/react-query` without that reads
 option; add `reqwest` (rustls) only with listed hosts; add Tauri plugins (`tray-icon`, `global-shortcut`,
 `autostart`) only for chosen capabilities; add `entitlements.plist` only when the app needs one. `grep -rn
 '__\|{{adr:'` must find nothing when done.
@@ -80,7 +83,7 @@ app, not a copy of another app's wording. Fill `docs/adr/README.md`'s index. The
 Write `docs/plan/steps.md` (gitignored): numbered steps, each one session, each `PENDING`, each ending with
 `ship-step`. The founding steps, then the app's features from the spec:
 
-1. **Skeleton**: Tauri app that builds and launches; `lib.rs` identity consts with the config-contract
+1. **Skeleton**: Tauri app that builds and launches (icons from `bun tauri icon <png>`); `lib.rs` identity consts with the config-contract
    tests; `error.rs`, `lock.rs`, `events.rs`, `state.rs`; single instance, socket and CLI (`status`, `show`,
    `quit`, debug `eval`); main window `visible: false` shown by Rust, close hides; navigation guard;
    `src/api/index.ts`, `apiMock.ts`, `boundary.test.ts`; `dev.rs` hooks; `bun run build:app` +

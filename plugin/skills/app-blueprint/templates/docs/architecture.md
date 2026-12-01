@@ -54,7 +54,7 @@ Every interval, poll and debounce, in Rust and in the page. A hidden window stop
 
 | Timer | Period | Runs while | Does |
 |---|---|---|---|
-| __FILL__ | | | |
+| __FILL: one row per timer__ | | | |
 
 ## Data
 
