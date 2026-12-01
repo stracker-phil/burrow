@@ -1,0 +1,98 @@
+# Mode: align an existing app
+
+Compares an app with the catalog and writes a modernization plan for a later session to carry out. This mode
+reads the app and the catalog and writes **only the plan file**: no code, ADR or process-file changes, and
+never the catalog.
+
+## 1. Audit
+
+For the target app (default: the current repository):
+
+1. Read `CLAUDE.md`, `docs/README.md`, `docs/architecture.md`, `docs/adapting.md`, `docs/adr/README.md`, the
+   `.claude/` folder, `package.json`, `src-tauri/Cargo.toml`, both Tauri configs and `scripts/`.
+2. For every catalog entry decide one status, with evidence (a file, symbol or ADR):
+   - **adopted**: an ADR or the code holds it as written;
+   - **deviates (recorded)**: an ADR declines or varies it with a reason. Leave it alone unless the catalog
+     has changed since that ADR;
+   - **missing**: no record and the code doesn't do it;
+   - **partial or drifted**: started, or done differently without a record;
+   - **documented**: the app's docs hold it without an ADR; counts as adopted (no new ADR needed unless it
+     deviates);
+   - **n/a**: the decision doesn't apply (no secrets, no menus yet).
+   A Choice without a record is an owner decision for the plan's last phase, even when the code already
+   follows one option.
+   Check code, not only ADRs: a CSP string, a `::-webkit-scrollbar` rule, a literal duration, a sign script
+   without `--options runtime`, files over ~400 lines of production code, real names or home paths in the
+   repo (`demo-data.md`). Easy to miss: the version-equality test in `lib.rs`, the config-contract tests,
+   Help → Open Log Folder and Show Data Folder, `scrollbar-gutter`, native `<select>`s or menus,
+   `.gitignore` holding `docs/plan/`, the `ship-step` catalog question, the `clippy.toml` network fence (only
+   with the Listed hosts option).
+3. Audit the code against `references/hardening.md`, rule by rule, using each rule's Check column; read the
+   app's `review-<app>.md` first (its Open table is already known and goes into the plan as it stands, its
+   Fixed table is spot-checked). Report a violation with file, symbol and the concrete failure. The quick
+   ones: sync commands that do I/O, a lock held across a menu or tray call, a fixed temp name, the mode of
+   the database files, what a second process loads, deferred write transactions, what a link can do,
+   `Command` arguments without `--`, log lines with interpolated text, the key handler (overlay, `repeat`,
+   `isComposing`), `invalidateQueries` with `cancelRefetch: false`, views without `key={id}`, intervals in
+   hidden windows.
+4. Diff the process files (`CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/rules/*`, `.claude/agents/*`,
+   `.claude/skills/*`, `scripts/**`, `package.json` scripts, `.cargo/config.toml`, both Tauri configs,
+   `docs/README.md`, `docs/adr/README.md`) against `templates/`, after replacing the app's names with the placeholders of
+   `new-app.md` → Copy the templates (`__FILL: …__` markers stand for app-specific text; the sibling
+   paragraph in `CLAUDE.md` and `docs/README.md` leaves out the app's own entry). In prose with `__FILL: …__` markers compare only the rule and step lists.
+   Report differences in substance, not wording. Where the template is ahead of the app it came from, that is
+   a gap for that app too.
+5. Compare the app's `docs/ux.md` with `references/ux.md` by section: Stable controls, Motion, Scrollbars,
+   Menus, Tooltips, Overlays, Settings, Keys, Palette checks (an app's "Scheme audit" is its Palette checks).
+   A missing or contradicting rule is a gap; different wording or an app-specific addition is not. A Settings
+   page named "Data" counts as Privacy & Data.
+6. Note where the app is **ahead** of the catalog: a better pattern, a newer decision. These are catalog
+   candidates; they go into the plan's last section and to the owner, never into the catalog directly.
+
+Fan out with Explore agents when the app is large (one per area: process, backend, frontend, docs), and keep
+their reports compact.
+
+## 2. The plan
+
+Write it in this format, the one the family's earlier modernizations used:
+
+```markdown
+# Modernize <App> to the family decisions
+
+<Two paragraphs: the reference apps and catalog; what is already done and not repeated; never write to the
+sibling repos.>
+
+Work in <App>'s own process: one phase per commit (or several), tests and lint green through the `ci` agent
+before each commit (never both at once), docs updated in the same commit, never push. ADRs are never edited:
+each change of decision gets a new record with <App>'s next number (<NNNN> onwards), saying "Inherited from
+the family catalog (<slug>; reference: <App> ADR <NNNN>)" under Status and naming the rejected alternatives.
+Use demo values only.
+
+Do the phases in order; stop and ask the owner where a phase says so.
+
+## Phase 1: <the most important gap; data safety and security first>
+<What is wrong now, with file and symbol.>
+Read in <reference app>: <files>.
+1. **<Change>.** <What to do, precisely, with paths and symbols.>
+…
+## Phase N: Process: rules, skills, agents, docs
+## Phase N+1: Decisions to ask the owner about first
+<Choice decisions where the app differs or has no record: options, recommendation, what it would cost.>
+## Keep: <App> is ahead here
+<What not to regress; then "Catalog candidates" for the owner to decide on.>
+```
+
+A Core decision the app breaks without a record, where fixing it changes behavior the owner sees, gets its
+own phase with "stop and ask the owner first", placed before the process phase.
+
+Order the phases by risk: real data in debug builds or in the repo, then hardening violations that can
+hang the app, lose data or run code without a click, then signing and webview security, then
+release and scripts, then look and interaction, then process files, then owner decisions. Each phase names the
+reference files to read and ends in something that can be committed on its own.
+
+## 3. Where it goes
+
+Save it without asking unless the owner named a place: to the app's `docs/plan/modernize-<date>.md` when `docs/plan/` is
+gitignored, else to the session's scratchpad (say that scratchpad files are cleared later) and add "gitignore
+`docs/plan/`" to the plan's process phase. Report the path,
+the top three gaps and the owner decisions in a few lines.

@@ -1,0 +1,13 @@
+{
+  "productName": "__App__ (Debug)",
+  "identifier": "__BUNDLE_PREFIX__.__app__.debug",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "__app__-debug"
+        ]
+      }
+    }
+  }
+}
