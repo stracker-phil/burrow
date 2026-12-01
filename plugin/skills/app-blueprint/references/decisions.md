@@ -5,8 +5,9 @@ are copies adapted to each app. It changes only with the owner's explicit consen
 approved change is listed in `log.md`.
 
 Each entry has a stable **slug** (templates reference it as `{{adr:<slug>}}`), its **Decision**, the **Why**,
-what was **Rejected**, **Options** where apps legitimately differ, and a **Reference** to copy from: the app
-and the symbol, a path only where no symbol names the place. An option names the apps that took it. The
+what was **Rejected**, **Options** where apps legitimately differ, and a **Reference**: Burrow's export where
+Burrow ships the code (used by tag, never copied), else the app and the symbol to copy from, with a path only
+where no symbol names the place. An option names the apps that took it. The
 catalog does not track each app's ADR numbers: an app's ADR names the slug it inherits under Status, so
 `grep -rl '<slug>' docs/adr` in the app finds its record. App abbreviations: TB Taskboard, DY Daybook, TT
 TimeTracker, DB DataBee, LA Launcher, HA Hamster, CM Claude Manager (folders in `apps.md`).
@@ -81,7 +82,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   or activity set before a step is cleared by a drop guard, never by a line after the step.
 - **Why:** These apps run all day; one bug must not kill them.
 - **Rejected:** `panic = "abort"` (the template default); manual `catch_unwind`.
-- **Reference:** TB `src-tauri/src/lock.rs`, template `Cargo.toml` `[profile.release]`; LA `devenv/mod.rs`
+- **Reference:** `burrow-core` `lock` (`MutexExt`, `RwLockExt`), template `Cargo.toml` `[profile.release]`; LA `devenv/mod.rs`
   `Finally`.
 
 ### small-feature-modules (Core)
@@ -183,7 +184,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The apps run all day, mostly hidden; several polled, re-rendered and ran `osascript` for windows
   nobody saw, and burst after wake.
 - **Rejected:** Polling regardless of visibility; an unbounded debounce.
-- **Reference:** TT `src/lib/useDocumentVisible.ts` (`useNow`, `useLiveReload`); DY `src/lib/visible.ts`,
+- **Reference:** `@burrow/ui` `useDocumentVisible`; TT `useNow`, `useLiveReload` (hooks that take it); DY `src/lib/visible.ts`,
   the vault watcher's cap, the call check's tick behavior. Hardening §1.
 
 ## 2. Data
@@ -221,7 +222,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Hand edits or old files never break the app; a bad module value can't quarantine core settings.
 - **Rejected:** A fixed `<name>.tmp` (two writers share it, and a link planted under that name is followed);
   the repairing loader in a side process (an old MCP process renamed the running app's live file).
-- **Reference:** TB `src-tauri/src/store/`; DY `store/settings/`; DB `stage/settings.rs`, `JsonStore::open_read_only`; TT
+- **Reference:** `burrow-core` `json_file` (`JsonFile`), `fs::write_atomic`; TB `src-tauri/src/store/` (`JsonStore`); DY `store/settings/`; DB `stage/settings.rs`, `JsonStore::open_read_only`; TT
   `Settings::peek`; LA `store/json_file.rs` `write_atomic`; HA `profiles::open`. Hardening §2.
 
 ### reads (Choice)
@@ -254,7 +255,7 @@ options and recording which. **Optional** capabilities are adopted only when the
     shown for review, applied in one transaction. The webview applies by id only.
   - **No undo, "Change back to X"** (TB, DY): for writes to a remote service; the revert is a new write,
     labelled "Change back to …", never "Undo".
-- **Reference:** TT `recordings::ops`, `tags::kept_on`; HA `Db::undo`; DB `db/plans.rs`.
+- **Reference:** TT `recordings::ops`, `db::tags::kept_on`; HA `Db::undo`; DB `db/plans.rs`.
 
 ## 3. Security and network
 
@@ -278,8 +279,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   - **User-configured hosts only** (DB): the only traffic is to hosts the owner typed in; no HTTP
     client at all. Decide and record what a non-loopback host gets: TLS, a warning or a refusal.
   A file saved from the network into a folder the owner opens carries `com.apple.quarantine`.
-- **Reference:** DY `src-tauri/src/net.rs`; TB `issues/download.rs`; TB `src-tauri/src/jira/gateway/`, `src-tauri/clippy.toml`; TT
-  `lib.rs` no-network tests.
+- **Reference:** DY `src-tauri/src/net.rs`; TB `issues/download.rs`; TB `src-tauri/src/jira/gateway/`, `src-tauri/clippy.toml`;
+  `burrow-core` `no_network` (the no-network tests).
 
 ### secrets-in-keychain (Core, when the app has secrets)
 - **Decision:** Tokens and passwords live only in the Keychain behind a `SecretStore` trait (`Keychain` via
@@ -304,7 +305,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Options:** Drop `style-src-elem 'self'` (keep `style-src 'unsafe-inline'`) only when a library injects
   `<style>` elements, e.g. CodeMirror (DY, DB). Under the hardened runtime a missing entitlement fails
   silently (AppleScript error -1743): test every AppleScript/EventKit path in the **release** build.
-- **Reference:** TB `src-tauri/src/window/navigation.rs`, template `tauri.conf.json`; TT `entitlements.plist`.
+- **Reference:** `burrow-tauri` `navigation::guard`, template `tauri.conf.json`; TT `entitlements.plist`.
 
 ### untrusted-content (Core, when the app shows outside content)
 - **Decision:** The webview never sends executable payloads: it references backend-held intents by id (a
@@ -343,7 +344,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   `sanitize_log_text`, which bounds and escapes it and nothing more. An `AppError` is logged by its kind; a
   server's message by kind and code. The log folder is private from the start.
 - **Why:** Logs are files the owner shares when something breaks, and they outlive the data.
-- **Reference:** TB `commands.rs` `sanitize_log_text`, the gateway's parse errors; DB `error.rs`
+- **Reference:** `burrow-core` `log_text::sanitize_log_text`; TB the gateway's parse errors; DB `error.rs`
   `AppError::log_summary` (kind and code); DY `NoteOp::kind`, `WriteError::kind`.
 
 ### tools-run-through-one-helper (Core, when the app runs other programs)
@@ -460,7 +461,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   on a stray literal, a missing token (`src/styles/colors.test.ts`) or low contrast (`src/styles/contrast.test.ts`: 4.5:1 body,
   3:1 meta and large text). Data colors are named hues (Apple system colors), never free hex.
 - **Why:** A new look is a palette file, not a refactor; a missing dark value fails a test, not a user.
-- **Reference:** TB `src/styles/palettes/`, `src/styles/colors.test.ts`, `contrast.test.ts`, `contrast.ts`.
+- **Reference:** `@burrow/ui` `PALETTE_TOKENS`, `contrastRatio`; TB `src/styles/palettes/`, `src/styles/colors.test.ts`,
+  `contrast.test.ts`.
 
 ### appearance (Choice)
 - **Options:**
@@ -485,7 +487,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   `scrollbar-gutter: stable` or padding.
 - **Why:** Native overlay bars appear only while scrolling, as on the Mac.
 - **Rejected:** Styled bars; JS-faded bars; a stable gutter.
-- **Reference:** DB `src/styles/app.css` `.scroller`; TB `src/styles/base.css`; `ux.md` → Scrollbars.
+- **Reference:** DB `src/styles/base.css` `.scroller`; TB `src/styles/base.css`; `ux.md` → Scrollbars.
 
 ### motion-and-stable-controls (Core)
 - **Decision:** Motion tokens only (`src/styles/motion.css`: `--motion-fast` 120ms, `--motion-base` 150ms,
@@ -500,7 +502,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   query stay while the next load (Hardening §5). A container with `.motion-off` (`transition: none` on it and its children) shows a new state at
   once where a glide would mislead, e.g. a row of controls switching to another view (TT `src/styles/motion.css`).
 - **Why:** Nothing jumps; the same click does the same thing again.
-- **Reference:** TB `src/lib/motion.ts` (+ tests), `src/styles/motion.css`, `.claude/rules/stable-controls.md`.
+- **Reference:** `@burrow/ui` motion hooks and `styles/motion.css`; template `.claude/rules/stable-controls.md`.
 
 ### tooltip-host (Core)
 - **Decision:** One `TooltipHost` per window takes over every `title`: after 450ms, instantly within 600ms of
@@ -509,7 +511,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   `useShortcuts`; none spells a key itself.
 - **Why:** Native tooltips are slow, inconsistent and can hang over overlays.
 - **Rejected:** Native `title`; a `<Tooltip>` wrapper per control.
-- **Reference:** TB `src/components/TooltipHost.tsx`.
+- **Reference:** `@burrow/ui` `TooltipHost`.
 
 ## 7. Interaction
 
@@ -521,7 +523,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   (TT) replaces `<select>`. The menu bar and tray stay native.
 - **Why:** One look and keyboard behavior that follows the palettes and is testable.
 - **Rejected:** Native menus with custom icons (no captions, tiles or palette colors; IPC per menu).
-- **Reference:** TB `src/components/menu/`, `src/state/slices/menu.ts`, `ux.md` → Menus; TT `PopUpButton`.
+- **Reference:** `@burrow/ui` `MenuHost`, `openMenu`, `openContextMenu`, `PopUpButton`; `ux.md` → Menus.
 
 ### palette-runs-the-menus (Core)
 - **Decision:** ⌘K opens a command palette that lists every enabled menu-bar item from the same `MENUS`
@@ -726,7 +728,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   started in; for another app, follow that app's agent definitions by hand.
 - **Git setup:** commit signing is off in each app's repo-local config, overriding the owner's global
   signing: `git config --local commit.gpgsign false` and `git config --local user.signingkey ""`.
-  `.git/config` isn't committed, so each fresh clone or `git init` needs both lines again. (TB, DY, TT, DB)
+  `.git/config` isn't committed, so each fresh clone or `git init` needs both lines again.
 - **Plan:** `docs/plan/` (gitignored) holds the step plan; one step per session; PENDING → DONE on commit.
 - **Reviews:** a whole-app review follows `hardening.md` → Mode: review and writes `../review-<app>.md`
   with pattern tags; a pattern seen in a second app, or with a severe outcome, becomes a hardening rule.
