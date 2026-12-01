@@ -12,6 +12,10 @@ release collects under **Unreleased**.
   the apps' folder written as `~/Coding/Personal/`.
 - The plugin is enabled per app at project scope; `docs/new-app.md` sets up a new app on Burrow.
 
+- `burrow-core`: `lock` (poison-tolerant `lock_unpoisoned`, `read_unpoisoned`, `write_unpoisoned`), `fs`
+  (`create_private_dir`, `write_atomic`), `json_file` (`JsonFile`, `SaveError`), `log_text`
+  (`sanitize_log_text`) and, behind the `test-util` feature, `test_util::temp_config_dir`.
+
 ### Migration
 
 None yet: no app uses Burrow.

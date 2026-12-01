@@ -49,7 +49,7 @@ shape.
 | `plugin/skills/app-blueprint/` | The blueprint skill: `SKILL.md`, `references/` (catalog, ux, hardening, apps, procedures), `templates/` |
 | `ui/src/index.ts` | The public API of `@burrow/ui` |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
-| `crates/burrow-core/` | Infrastructure without Tauri |
+| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `log_text`, `test_util` (feature `test-util`) |
 | `crates/burrow-tauri/` | Infrastructure on Tauri 2 |
 | `playground/` | A Vite page that shows every component, for building and checking them |
 | `tests/` | Repository checks: one version, manifests, package boundary, no home paths |
