@@ -53,6 +53,21 @@ describe("parseBinding", () => {
     expect(formatBinding(parseBinding(binding)!)).toBe(normal);
   });
 
+  it.each([
+    ["Comma", ","],
+    ["Period", "."],
+    ["Slash", "/"],
+    ["Semicolon", ";"],
+    ["Quote", "'"],
+    ["Minus", "-"],
+    ["Equal", "="],
+    ["Backquote", "`"],
+  ])("reads the accelerator name %s as the key %s", (name, key) => {
+    expect(parseBinding(`CmdOrCtrl+${name}`)).toEqual(chord(key, { mod: true }));
+    expect(parseBinding(`CmdOrCtrl+${name.toLowerCase()}`)).toEqual(chord(key, { mod: true }));
+    expect(formatBinding(parseBinding(`CmdOrCtrl+${name}`)!)).toBe(`Mod+${key}`);
+  });
+
   it.each(["", "Mod", "Mod+", "Mod+Shift", "Mod+K+J", "Dead"])("returns null for %j", (binding) => {
     expect(parseBinding(binding)).toBeNull();
   });
@@ -100,6 +115,7 @@ describe("chordLabel", () => {
     ["Mod+ArrowRight", "⌘→"],
     ["Mod+Space", "⌘Space"],
     ["CmdOrCtrl+Shift+R", "⇧⌘R"],
+    ["CmdOrCtrl+Comma", "⌘,"],
   ])("writes %s as %s", (binding, label) => {
     expect(chordLabel(binding)).toBe(label);
   });
@@ -187,6 +203,11 @@ describe("matchesBinding", () => {
   it("matches ⇧⌘1 typed as ! against Mod+Shift+1", () => {
     const event = press("!", { code: "Digit1", metaKey: true, shiftKey: true });
     expect(matchesBinding(event, "Mod+Shift+1")).toBe(true);
+  });
+
+  it("matches a punctuation key written as its accelerator name", () => {
+    const event = press(",", { code: "Comma", metaKey: true });
+    expect(matchesBinding(event, "CmdOrCtrl+Comma")).toBe(true);
   });
 
   it.each([null, undefined, "", "Mod+", "Dead"])("does not match %j", (binding) => {
