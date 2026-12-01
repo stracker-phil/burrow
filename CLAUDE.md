@@ -6,6 +6,21 @@ crates `burrow-core` and `burrow-tauri` (`crates/`). Apps take the plugin from t
 `.claude-plugin/` and the code by a pinned release tag (ADR 0002). Burrow is not an app: it has no window, no
 data and no build artifact of its own.
 
+## Setting up a new app
+
+When the owner asks to set up, initialize or start a new app (with Burrow, or of the family), follow
+`docs/new-app.md`: the blueprint's `new` mode from `plugin/skills/app-blueprint/references/new-app.md` plus
+Burrow's additions. All writes go to the new app's folder; this repository stays unchanged.
+
+## The plugin's scope
+
+The marketplace is registered once per Mac (`claude plugin marketplace add ~/Coding/Personal/burrow`); the
+plugin is enabled per app at project scope (`claude plugin install burrow@burrow --scope project`, committed
+in the app's `.claude/settings.json`), never at user scope. It loads in place from this checkout, so an edit
+under `plugin/` is live in every app's next session, drafts included.
+
+## The apps
+
 The apps it serves (read them for reference code; never write to them from here):
 
 - **Taskboard** (`../taskboard`): the newest decisions, scripts and process

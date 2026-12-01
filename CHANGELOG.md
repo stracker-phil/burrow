@@ -10,6 +10,7 @@ release collects under **Unreleased**.
   docs and ADRs 0001–0008.
 - The `app-blueprint` skill, catalog and templates moved in from the user-level skill, unchanged apart from
   the apps' folder written as `~/Coding/Personal/`.
+- The plugin is enabled per app at project scope; `docs/new-app.md` sets up a new app on Burrow.
 
 ### Migration
 

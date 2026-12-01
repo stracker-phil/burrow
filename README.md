@@ -30,13 +30,24 @@ and the crates are empty scaffolds. What moves in, in which order, is in [docs/r
 | [`playground/`](playground/) | A page to build and look at UI components outside an app |
 | [`docs/`](docs/README.md) | How Burrow is built, how an app adopts it, how code moves in, the ADRs |
 
+## Starting a new app
+
+Open Claude Code here (or in the new app's empty folder) and ask it to set up a new app with Burrow. It
+follows [docs/new-app.md](docs/new-app.md): the blueprint's interview and templates, the plugin enabled for
+the new app, and Burrow's code pinned by tag.
+
 ## Using it from an app
 
 ```sh
-# The plugin, once per Mac (Claude Code)
-/plugin marketplace add ~/Coding/Personal/burrow
-/plugin install burrow@burrow
+# The marketplace, once per Mac; this enables nothing
+claude plugin marketplace add ~/Coding/Personal/burrow
+
+# The plugin, once per app, run in the app's folder
+claude plugin install burrow@burrow --scope project
 ```
+
+Project scope writes `"enabledPlugins": { "burrow@burrow": true }` to the app's committed
+`.claude/settings.json`, so the plugin loads only in that app's sessions, not in every session on the Mac.
 
 ```jsonc
 // package.json

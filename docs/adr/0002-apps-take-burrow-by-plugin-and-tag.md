@@ -4,6 +4,11 @@
 
 Accepted (2026-12-01).
 
+Amended (2026-12-01): the marketplace is registered once per Mac, but the plugin is enabled per app at
+project scope (`claude plugin install burrow@burrow --scope project`, committed in the app's
+`.claude/settings.json`), so it loads only in the apps' sessions. A directory marketplace loads the plugin in
+place, so no update command is needed.
+
 ## Context
 
 The plugin and the code need different update speeds. The catalog should be current in every app at once; a

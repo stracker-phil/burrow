@@ -16,18 +16,27 @@ code is.
 ## Install
 
 ```sh
-/plugin marketplace add ~/Coding/Personal/burrow
-/plugin install burrow@burrow
+claude plugin marketplace add ~/Coding/Personal/burrow      # once per Mac, for the user; enables nothing
+claude plugin install burrow@burrow --scope project         # once per app, in the app's folder
 ```
 
-Claude Code copies the plugin into its cache; `/plugin marketplace update burrow` picks up new commits. Once
-installed, remove the old user-level copy (`~/.claude/skills/app-blueprint`) so the skill exists once.
+- **Project scope, never user scope.** The install writes `"enabledPlugins": { "burrow@burrow": true }` to the
+  app's committed `.claude/settings.json`; the plugin then loads only in sessions started in that app. A user
+  scope install would load the skill in every session on the Mac.
+- **Each clone installs once.** The committed key enables the plugin but does not fetch it: on a fresh clone
+  or a new Mac, `/plugin` reports it as enabled but not installed until the install command runs there.
+- **Project plugins load after the folder is trusted.**
+- **Edits are live.** A directory marketplace loads the plugin in place from this repository, so a change
+  here reaches every app at its next session or on `/reload-plugins`, without a version bump; an
+  uncommitted draft is live too.
+- Once the plugin is enabled in the apps, remove the old user-level copy (`~/.claude/skills/app-blueprint`)
+  so the skill exists once.
 
 ## Editing
 
 The catalog changes only with the owner's consent ([`.claude/rules/catalog.md`](../.claude/rules/catalog.md),
-`skills/app-blueprint/references/record.md`). Edit the files in this repository, never the installed copy in
-the plugin cache, and commit them like any other change.
+`skills/app-blueprint/references/record.md`). Edit the files in this repository, never a copy under
+`~/.claude/plugins/`, and commit them like any other change.
 
 ## Planned
 

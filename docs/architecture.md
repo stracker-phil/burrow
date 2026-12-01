@@ -7,7 +7,7 @@ agents, a React package for the pages and two Rust crates for the backends (ADR 
 
 | Product | Path | Reaches an app through | Updates |
 |---|---|---|---|
-| Plugin `burrow` | `plugin/` | the marketplace in `.claude-plugin/`, installed once per Mac for the user | `/plugin marketplace update burrow`; every app sees the newest catalog at once |
+| Plugin `burrow` | `plugin/` | the marketplace in `.claude-plugin/`, registered once per Mac; the plugin enabled per app at project scope (`.claude/settings.json`) | loads in place from the checkout: every app sees the newest catalog at its next session |
 | `@burrow/ui` | `ui/`, the root `package.json` | `"@burrow/ui": "github:stracker-phil/burrow#vX.Y.Z"` | per app, by changing the tag |
 | `burrow-core`, `burrow-tauri` | `crates/` | `{ git = "https://github.com/stracker-phil/burrow", tag = "vX.Y.Z" }` | per app, by changing the tag |
 
@@ -55,6 +55,8 @@ shape.
 | `tests/` | Repository checks: one version, manifests, package boundary, no home paths |
 | `scripts/release.sh` | Sets the version everywhere, closes the changelog entry, commits and tags |
 | `.claude/` | Burrow's own agents, rules and skills (a copy of the family process, adapted) |
+
+Setting up a new app on Burrow: [new-app.md](new-app.md).
 
 ## Platform
 
