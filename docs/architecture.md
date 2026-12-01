@@ -51,11 +51,11 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 | `plugin/.claude-plugin/plugin.json` | The plugin manifest |
 | `plugin/skills/app-blueprint/` | The blueprint skill: `SKILL.md`, `references/` (catalog, ux, hardening, apps, procedures), `templates/` |
 | `ui/src/index.ts` | The public API of `@burrow/ui` ([ui.md](ui.md)) |
-| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `overlay`, `modal`, `popover`, `toasts`, `tooltip`, `error`, `menu`, `segmented`, `motion`, `window`, `rank` |
+| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `overlay`, `keys`, `modal`, `popover`, `toasts`, `tooltip`, `error`, `menu`, `segmented`, `motion`, `window`, `rank` |
 | `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |
 | `ui/src/texts.ts` | `textsOf`: a component's texts over its English defaults (internal) |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
-| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `log_text`, `no_network`, `test_util` (feature `test-util`) ([crates.md](crates.md)) |
+| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `json_store`, `log_text`, `no_network`, `test_util` (feature `test-util`) ([crates.md](crates.md)) |
 | `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation` |
 | `playground/` | A Vite page that shows every component in both schemes, on its own palette (`palette.css`) |
 | `tests/` | Repository checks: `repo.test.ts` (one version, manifests, package boundary, no home paths), `styles.test.ts` (no color literal, only known tokens, a complete playground palette) |
