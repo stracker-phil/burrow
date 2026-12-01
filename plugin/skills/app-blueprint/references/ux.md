@@ -77,7 +77,7 @@ command keys are off while a menu has focus. Long lists get a search field. ARIA
 ## Tooltips (`tooltip-host`)
 One host per window; `title` becomes `data-tooltip` (icon-only controls keep `aria-label`); 450ms, instant
 within 600ms, on focus; below or above, ≤420px, line breaks kept; ends with the current binding
-("Only mine (⌘⇧M)").
+("Only mine (⇧⌘M)").
 
 ## Overlays inside a window
 Toasts bottom right, self-dismissing (success 2.5s, info 4s, error 8s, with an action 10s), repeats count up

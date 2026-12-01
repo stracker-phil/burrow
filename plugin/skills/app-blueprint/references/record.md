@@ -14,6 +14,15 @@ These files are the owner's single source for every app, so **every change goes 
 - One proposal can hold several changes, but the owner must be able to accept some and decline others.
 - Declined proposals leave no trace in the files.
 
+### Drift between apps
+
+One exception, from the owner (2026-12-01): where the apps do the same thing differently and neither the
+catalog nor an ADR records a preference, the owner has none. A session working on Burrow then picks the option
+that serves the implementing apps best, writes it into the catalog with its log line ("drift between <apps>,
+decided under the standing instruction"), and reports it afterwards with the reason and what each app changes.
+Everything else still needs the owner's yes to the exact text: a new decision, a change to something the
+owner decided, a Core entry's meaning, anything that removes a safeguard.
+
 ## Steps
 
 1. **Collect.** From the owner's request or the app's ADR: the decision, why, what was rejected, where it is

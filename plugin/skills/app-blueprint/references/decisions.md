@@ -533,7 +533,8 @@ options and recording which. **Optional** capabilities are adopted only when the
 ### keyboard-first (Core)
 - **Decision:** Every action is a command with a menu item, a palette entry and a rebindable shortcut (one
   binding per command: Settings → Shortcuts asks before taking a key another command holds, then moves it as
-  one undo step). Shortcut rows are grouped by where the key works ("In every window", "In the main
+  one undo step). A shortcut is written with its modifiers in macOS order, ⌃⌥⇧⌘ then the key (⇧⌘K), as the
+  native menu bar shows it. Shortcut rows are grouped by where the key works ("In every window", "In the main
   window", …); a row shows Reset only while its key differs from the default, and recording the default
   resets it. Menus in Mac order (App, File, Edit, …, View, Window, Help); Help has Open Log Folder and Show
   Data Folder. Bare keys never fire in text fields; plain-letter keys stay off menu items.
@@ -555,8 +556,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   and washes it in the accent once (`--motion-highlight`), again on every pick; the `under` row is revealed
   only while the row itself isn't on screen; ⌘F focuses the field. No
   headline repeats the one above it (page title, group heading, row label, row description); a page with one
-  group may leave it without a heading. Changes apply at once (fields commit on blur or ↵ and show Rust's
-  field error below); Esc, ⌘W and close hide it; it reopens on the same page. Rust broadcasts
+  group may leave it without a heading. Changes apply at once (fields commit on blur or ↵; a value Rust refuses stays in the
+  field with Rust's error below it, and Esc brings the saved value back); Esc, ⌘W and close hide it; it reopens on the same page. Rust broadcasts
   `settings_changed` to every window. Pages register in `registry/settingsPages.ts`; generic pages:
   Appearance, Shortcuts, Status (diagnostics), About, Privacy & Data. Settings → Status shows what Rust reports
   (`diagnostics_get`); its look and the copy on click are in `ux.md` → Settings.
