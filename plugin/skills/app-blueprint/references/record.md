@@ -26,7 +26,7 @@ These files are the owner's single source for every app, so **every change goes 
    - a template change (a process file, script or config improved in one app);
    - a design-language change (`ux.md`).
    Check the catalog first: an existing entry may only need an option or a sentence.
-3. **Draft** the edit in the catalog's format, plus the catalog log line
+3. **Draft** the edit in the catalog's format, plus the line for `log.md`
    (`- <date>: <what changed>, from <App> ADR <NNNN>, approved by the owner.`), plus any template or
    `ux.md` edits it implies. Keep entries as short as the others.
 4. **Show** each change as a before/after block (or the full new entry) in chat.

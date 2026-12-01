@@ -1,7 +1,8 @@
 # Family decision catalog
 
 The decisions the owner's macOS apps share. This file is the single maintained source; the apps' ADRs
-are copies adapted to each app. It changes only with the owner's explicit consent (see `record.md`).
+are copies adapted to each app. It changes only with the owner's explicit consent (see `record.md`); every
+approved change is listed in `log.md`.
 
 Each entry has a stable **slug** (templates reference it as `{{adr:<slug>}}`), its **Decision**, the **Why**,
 what was **Rejected**, **Options** where apps legitimately differ, a **Reference** implementation to copy, and
@@ -36,7 +37,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 9. Optional capabilities: mcp-server, outside-writes-are-suggestions, socket-watch, local-http-api,
    inline-plugins, native-window-layer, outbound-action-log
 10. Process (no ADR; carried by `.claude/` and docs)
-11. Catalog log
 
 ---
 
@@ -798,59 +798,3 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Plan:** `docs/plan/` (gitignored) holds the step plan; one step per session; PENDING → DONE on commit.
 - **Reviews:** a whole-app review follows `hardening.md` → Mode: review and writes `../review-<app>.md`
   with pattern tags; a pattern seen in a second app, or with a severe outcome, becomes a hardening rule.
-
-## 11. Catalog log
-
-Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
-
-- 2026-11-27: After the first review round of all seven apps (`review-<app>.md`): new `hardening.md` (rules,
-  checks, references, shared helpers, the review mode) and the template rule `robustness.md`; new entries
-  main-thread-only-dispatches, idle-means-idle, links-navigate-and-prefill, logs-carry-no-content,
-  tools-run-through-one-helper; additions to panics-unwind, small-feature-modules, one-write-path,
-  commands-in-rust, cli-asks-the-running-app, storage, json-stores-repair-on-load, reads, undo,
-  network-policy, secrets-in-keychain, untrusted-content, debug-build-on-demo-data,
-  motion-and-stable-controls, keyboard-first, mcp-server, local-http-api and Process; Hamster and Claude
-  Manager added to apps.md; Apps lines for Launcher, Hamster and Claude Manager from their founding ADRs;
-  templates (CLAUDE.md, ship-step, architecture.md, app-pids.sh) and align/new-app follow. The owner asked
-  for the update as a whole in the session; the single texts were not approved one by one.
-- 2026-11-28: After the cross-app fix round (`review-family.md`; TB 1.27.1, DY 1.6.0, TT 1.6.0, LA 1.4.0, HA
-  1.42.1, CM 1.6.0, DB committed and unreleased): references in hardening.md and the new entries point at
-  the code as fixed; Process gained "Working across apps". Same standing as the entry above.
-- 2026-11-28: notifications-must-stay (new), from Hamster ADR 0093, approved by the owner.
-
-- 2026-11-12: settings-window and ux.md Settings: Status values copy on click, icons only for ok/warning/error, from
-  Taskboard (commit "Copy Status values on click; drop info icons"), approved by the owner.
-- 2026-11-12: Apps lines for DataBee ADRs 0040–0047; template launch.sh watches build.rs and capabilities;
-  templates build only the .app (no .dmg), approved by the owner.
-- 2026-11-12: settings-window: the `under` row gives way to the row itself; motion-and-stable-controls names
-  `--motion-highlight` and `--motion-pulse`; template launch.sh counts the demo seed as source; Apps lines for
-  TimeTracker ADRs 0048–0052; from TimeTracker, approved by the owner.
-- 2026-11-12: menu-bar-updated-in-place (new), from Taskboard and Launcher, approved by the owner.
-- 2026-11-12: Template CLAUDE.md lists scripts/stop-app.sh and the major-release approval, approved by the
-  owner.
-- 2026-11-12: sibling-apps-talk-through-the-cli: the output a sibling reads is a contract (tests, owner
-  approval for breaking changes), also in ship-step step 7, from Launcher ADR 0047, approved by the owner.
-- 2026-11-12: Launcher added to apps.md, approved by the owner.
-- 2026-11-12: settings-window: the search finds every row (drift-tested index, two-line hits, accent wash);
-  no headline repeats, from Launcher ADRs 0045/0046, approved by the owner.
-- 2026-11-12: keyboard-first: Reassign instead of a warning; Reset only off the default; rows by where keys
-  work, from Launcher ADRs 0032/0045, approved by the owner.
-- 2026-11-12: appearance: option one palette per mode plus an accent, from Launcher ADR 0042, approved by the
-  owner.
-- 2026-11-12: ux.md Settings: inset group metrics, accent current page, search results, no repeated
-  headlines, from Launcher ADRs 0042/0045/0046, approved by the owner.
-- 2026-11-11: Process: Git setup turns commit signing off in the repo-local config (new-app step 2),
-  from Taskboard, Daybook, TimeTracker and DataBee, approved by the owner.
-- 2026-11-11: Process: quit the debug app after testing it (ship-step step 4 and the template), from
-  Taskboard, approved by the owner.
-- 2026-11-11: release-versions: a major bump needs the owner's approval; breaking changes are minor, from
-  TimeTracker ADR 0047, approved by the owner.
-- 2026-11-11: Added the Recommended kind; overlay-scrollbars and rust-formats-time-and-dates became
-  Recommended (gutter exception by ADR; platform formatting, `Intl` allowed, no date library); `.motion-off`
-  in motion-and-stable-controls (from TimeTracker); `docs/scopes.md` under network-policy (from Taskboard);
-  clean-build template reads the package name from Cargo.toml (from TimeTracker); approved by the owner.
-- 2026-11-11: Corrected references and Apps lines after the Daybook, Taskboard and TimeTracker dry runs
-  (network-policy, menus-in-the-page, json-stores-repair-on-load, overlay-scrollbars, debug-build-on-demo-data,
-  debug-hooks, one-write-path, sibling-apps-talk-through-the-cli, Apps notation, hardened-runtime CSP),
-  approved by the owner.
-- 2026-11-11: Catalog created from Taskboard, Daybook, TimeTracker and DataBee (owner asked for it).
