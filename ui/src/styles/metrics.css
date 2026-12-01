@@ -26,4 +26,14 @@
   --menu-row-h: 26px;
   --menu-highlight: var(--accent);
   --menu-highlight-text: var(--text-on-accent);
+  /* The command palette: its panel and distance from the window's top, the input row and its text, the
+     rows and their highlight, the footer. */
+  --palette-width: 640px;
+  --palette-top: 110px;
+  --palette-radius: 16px;
+  --palette-input-h: 56px;
+  --palette-input-fs: 17px;
+  --palette-row-h: 36px;
+  --palette-footer-h: 38px;
+  --palette-highlight: var(--fill-hover);
 }

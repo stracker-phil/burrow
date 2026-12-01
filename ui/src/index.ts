@@ -46,6 +46,8 @@ export {
   type Overlay,
   type OverlayKind,
 } from "./overlay/overlays";
+export { Palette, type PaletteProps, type PaletteTexts } from "./palette/Palette";
+export type { PaletteRow, PaletteSection } from "./palette/rows";
 export { Popover, type PopoverProps } from "./popover/Popover";
 export { Toasts, type ToastTexts } from "./toasts/Toasts";
 export {

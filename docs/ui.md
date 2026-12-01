@@ -129,6 +129,34 @@ useEffect(() => installPageKeys(), []);
 | `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
 | `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
 
+## Command palette (`palette/`)
+
+The palette's shell. The app supplies the rows for the current query (ranked with `ranked`, from
+`listPageCommands()`, its menu commands and its own searches) and decides what a run does; the shell draws
+them and owns the keys.
+
+```tsx
+{open && (
+  <Palette query={query} sections={sections} loading={searching} onQueryChange={setQuery}
+    onRun={(row) => { run(row.id); close(); }} onClose={close} texts={t.palette} />
+)}
+```
+
+| Export | Does |
+|---|---|
+| `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it |
+| `PaletteRow` | `id` (unique among the rows shown), `title`, `detail?`, `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?`, `disabled?` |
+| `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
+| `PaletteTexts` | `label`, `placeholder`, `empty` |
+
+Props beyond the example: `footer` (a node, or a function of the highlighted row, for hints and prefix
+buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
+`preventDefault` claims the key, e.g. ⌘↩).
+
+Keys: ↑↓ move over enabled rows and wrap; ↩ runs the highlighted row. While `loading`, the shown rows stay
+and a pressed ↩ is kept: it runs the highlighted row once loading ends, unless the query changed meanwhile.
+The highlight starts on the first enabled row and starts over when the set of row ids changes.
+
 ## Theme (`theme/`)
 
 Which of the app's palettes applies. Burrow sets `data-scheme` and `data-accent` on `<html>` and knows no
@@ -194,6 +222,8 @@ package to that; an app's palette test checks that every contract token is defin
 | `--sheet-place`, `--sheet-inset`, `--sheet-width`, `--sheet-drag-height` | `center`, `24px 16px`, 480px, 40px | where sheets sit |
 | `--toasts-inset` | 20px | the toast stack's distance from the corner |
 | `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text` | 26px, the accent, the text on it | menus |
+| `--palette-width`, `--palette-top`, `--palette-radius` | 640px, 110px, 16px | the palette's panel and its distance from the window's top |
+| `--palette-input-h`, `--palette-input-fs`, `--palette-row-h`, `--palette-footer-h`, `--palette-highlight` | 56px, 17px, 36px, 38px, `--fill-hover` | its field, rows, footer and highlighted row |
 
 Motion tokens (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight`, `--motion-pulse`,
 `--motion-spin`, `--motion-delay`, `--ease-out`, `--ease-in-out`) and the keyframes `rise-in`, `fade-in`,
