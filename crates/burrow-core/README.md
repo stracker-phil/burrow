@@ -14,6 +14,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic(path, bytes, mode)` (random new temp file, fsync, rename) |
 | `json_file` | `JsonFile`: a missing file loads the default, a broken one is moved aside to `<name>.<stamp>.corrupt`, a save is atomic and private; `SaveError` for the app to turn into its own error |
 | `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits, `open_read_only` for a second process |
+| `bus` | `CommandBus`: the app's commands by id, with families, enabled and checked checks, generic over host, error and title type |
 | `instance`, `ipc` | One instance per app (`forward_or_lock`) and its CLI over a private Unix socket (`bind`, `serve`, `request`) |
 | `log_text` | `sanitize_log_text`: bounds outside text and escapes line breaks before it is logged |
 | `no_network` | `declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`: the check behind an app's network decision |

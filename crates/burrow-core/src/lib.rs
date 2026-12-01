@@ -1,5 +1,6 @@
 //! App-agnostic infrastructure for the family's macOS apps that needs no Tauri (`docs/crates.md`).
 
+pub mod bus;
 pub mod fs;
 pub mod instance;
 pub mod ipc;
