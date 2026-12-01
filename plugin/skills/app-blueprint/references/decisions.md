@@ -117,7 +117,8 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Rejected:** A handler wired per surface; everything in the page; page logic moved into Rust.
 - **Options:** A smaller *catalog* variant (ids, titles, keys, `Runs::Page`/`Runs::Rust`, no arguments) is
   fine for an app whose commands take no arguments (DB).
-- **Reference:** DY `src-tauri/src/bus/` + `docs/commands.md` (most complete); TB `src-tauri/src/bus/`.
+- **Reference:** `burrow-core` `bus` (`CommandBus`); `@burrow/ui` page commands (`registerPageCommands`,
+  `installPageKeys`, `runPageCommand`); DY `docs/commands.md` for a full set of registrations.
 
 ### cli-asks-the-running-app (Core)
 - **Decision:** The app binary is also the CLI. The first process binds `<app>.sock` (0600, peer-uid check)
@@ -132,7 +133,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   fails instead of going on as an unlocked owner.
 - **Why:** One implementation of every action, with undo; no second writer racing the app.
 - **Rejected:** A CLI that opens the data itself; `tauri-plugin-single-instance` (argv lands in logs).
-- **Reference:** TB `src-tauri/src/instance.rs`, `ipc/`, `cli/`, `remote/`; DB for the secret-safe handoff.
+- **Reference:** `burrow-core` `instance` (`forward_or_lock`), `ipc` (`bind`, `serve`, `request`); TB `cli/`,
+  `remote/`; DB for the secret-safe handoff.
 
 ### rust-formats-time-and-dates (Recommended)
 - **Decision:** Timestamps are stored as UTC milliseconds (`i64`) or UTC text with ms; date math (local days,
@@ -218,7 +220,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Hand edits or old files never break the app; a bad module value can't quarantine core settings.
 - **Rejected:** A fixed `<name>.tmp` (two writers share it, and a link planted under that name is followed);
   the repairing loader in a side process (an old MCP process renamed the running app's live file).
-- **Reference:** `burrow-core` `json_file` (`JsonFile`), `fs::write_atomic`; TB `src-tauri/src/store/` (`JsonStore`); DY `store/settings/`; DB `stage/settings.rs`, `JsonStore::open_read_only`; TT
+- **Reference:** `burrow-core` `json_file` (`JsonFile`), `fs::write_atomic`; `json_store` (`JsonStore`); DY `store/settings/`; DB `stage/settings.rs`, `JsonStore::open_read_only`; TT
   `Settings::peek`; LA `store/json_file.rs` `write_atomic`; HA `profiles::open`. Hardening §2.
 
 ### reads (Choice)
@@ -234,9 +236,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   Both: while the next results load the previous ones stay, and nothing acts on them until the read settled
   (Hardening §5).
 - **Rejected:** Version counters with hand-written re-reads (TT's first approach).
-- **Reference:** TB `src/queries/`; TT `src/queries/queryClient.ts` (`invalidate`); HA
-  `src/queries/queryClient.ts` (errors); DY
-  `src/lib/useApiResult.ts`, `usePushed.ts`, the coalescing `loadHub`.
+- **Reference:** `@burrow/ui/query` (`createQueryClient`, `invalidate`, `catchUpOnShow`); TB `src/queries/` for
+  the hooks; DY `src/lib/useApiResult.ts`, `usePushed.ts`, the coalescing `loadHub`.
 
 ### undo (Choice)
 - **Options:**
@@ -334,7 +335,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   `sanitize_log_text`, which bounds and escapes it and nothing more. An `AppError` is logged by its kind; a
   server's message by kind and code. The log folder is private from the start.
 - **Why:** Logs are files the owner shares when something breaks, and they outlive the data.
-- **Reference:** `burrow-core` `log_text::sanitize_log_text`; TB the gateway's parse errors; DB `error.rs`
+- **Reference:** `burrow-core` `log_text::sanitize_log_text`, `log_dir::prepare`; `burrow-tauri` `log`; TB the
+  gateway's parse errors; DB `error.rs`
   `AppError::log_summary` (kind and code); DY `NoteOp::kind`, `WriteError::kind`.
 
 ### tools-run-through-one-helper (Core, when the app runs other programs)
@@ -449,12 +451,17 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Decision:** Every color is a CSS custom property defined in `src/styles/palettes/`; palettes of a kind
   define the same tokens; everything else uses `var()`, `color-mix()` or relative OKLCH. Vitest scans fail
   on a stray literal, a missing token (`src/styles/colors.test.ts`) or low contrast (`src/styles/contrast.test.ts`: 4.5:1 body,
-  3:1 meta and large text). Data colors are named hues (Apple system colors), never free hex.
+  3:1 meta and large text). Data colors are named hues (Apple system colors), never free hex. Shared
+  stylesheets come from `@burrow/ui`: they hold no color and read its token contract, and class names are
+  BEM with state as an attribute (`.btn--primary`, `.menu__item`, `aria-selected`).
 - **Why:** A new look is a palette file, not a refactor; a missing dark value fails a test, not a user.
 - **Reference:** `@burrow/ui` `PALETTE_TOKENS`, `contrastRatio`; TB `src/styles/palettes/`, `src/styles/colors.test.ts`,
   `contrast.test.ts`.
 
 ### appearance (Choice)
+- **Decision:** The look that applies is one attribute on `<html>`, `data-scheme` with the app's scheme name,
+  plus `data-accent` (`system` or a hue); both are set before the first render and without transitions while
+  they switch. Which schemes exist is the option:
 - **Options:**
   - **Automatic / Light / Dark, one palette each** (no app today): `light.css` and `dark.css` cover the whole
     window; `settings.appearance` = system | light | dark; `lib/theme.ts` sets `data-scheme` before first
@@ -467,6 +474,7 @@ options and recording which. **Optional** capabilities are adopted only when the
     `lightScheme`/`darkScheme` settings, no app mode override; accent System or one of nine hues. Fits apps
     with a sidebar look or accent-driven tints.
   - **Editor schemes** (DB): complete scheme files picked for light and dark.
+- **Reference:** `@burrow/ui` theme (`applyAppearance`, `useAppearance`, `applyTextSize`).
 
 ### overlay-scrollbars (Recommended)
 - **Decision:** No `::-webkit-scrollbar` rule anywhere (it makes WebKit draw a permanent bar). Avoid
@@ -518,7 +526,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   order. Prefixes `>` commands plus app-specific ones. Page commands are snapshotted when it opens.
 - **Why:** The palette and the menu bar can't disagree.
 - **Rejected:** A separate palette list; page commands listed in Rust.
-- **Reference:** TB `src-tauri/src/menu/palette.rs`, `src/palette/`.
+- **Reference:** `@burrow/ui` `Palette`, `ranked`; `burrow-tauri` `menu` `Plan::items` (the menu's commands);
+  TB `src/palette/` for the rows an app builds.
 
 ### menu-bar-updated-in-place (Core)
 - **Decision:** The menu bar and tray are built once and then updated item by item: `set_enabled` and
@@ -527,8 +536,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   remembers what the shown bar was built from and compares before rebuilding.
 - **Why:** Each new menu bar makes macOS redraw every menu title, which flickers on every move.
 - **Rejected:** Rebuilding the bar on every state change.
-- **Reference:** TB `src-tauri/src/menu/place.rs` (`show`, `update`, `BUILT_VIEWS`); TT `menu/sync.rs`;
-  LA `src-tauri/src/menu/mod.rs` (`refresh`), `tray.rs`.
+- **Reference:** `burrow-tauri` `menu` (`plan`, `Plan::update_from`, `MenuBar`); LA `tray.rs` for a tray.
 
 ### keyboard-first (Core)
 - **Decision:** Every action is a command with a menu item, a palette entry and a rebindable shortcut (one
@@ -540,9 +548,9 @@ options and recording which. **Optional** capabilities are adopted only when the
   Data Folder. Bare keys never fire in text fields; plain-letter keys stay off menu items.
   `app:settings:<page>` deep-opens Settings. The page's one key handler decides for every command (overlays,
   held keys, IME, Esc order) and an action guards itself against a second run (`ux.md` → Keys, Hardening §5).
-- **Reference:** DY `src/commands/index.ts` (`handleKeydown`), TB `takenByOverlay`, HA
-  `commands/pageKeys.ts` and `components/Modal.tsx` (sheet stack), LA `components/InlineText.tsx` (IME);
-  `ux.md` → Keys; LA `src/settings/shortcuts/` (Reassign, Reset); HA `lib/oneAtATime.ts`.
+- **Reference:** `@burrow/ui` keys (`keyVerdict`, `chordLabel`, `matchesBinding`), page commands, `ShortcutRow`
+  and `reassignQuestion`; `burrow-core` `keybindings` (`KeybindingsStore`, `KeyEdit`); `ux.md` → Keys; HA
+  `lib/oneAtATime.ts`; LA `components/InlineText.tsx` (IME in an inline field).
 
 ### settings-window (Core)
 - **Decision:** Settings is a window of its own (label `settings`, ~880×720, min 760×560, not
@@ -566,11 +574,9 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Rejected:** A modal sheet; Settings as a view of the main window; searching page and group titles only
   (a hand-kept list drifts, one hit per page hides the rest); reading rows from the rendered pages at runtime;
   searching descriptions (keywords hold the synonyms).
-- **Reference:** TB `src-tauri/src/window/settings.rs`, `src/windows/settings/`, `src/components/settings/`;
-  LA `src/registry/settingsPages.ts` (`searchSettings`), `src/settings/SettingsWindow.tsx`,
-  `src/settings/controls.tsx` (`useScrollTarget`), `src/settings/searchIndex.test.tsx`;
-  TB src/components/settings/status/StatusPage.tsx (DiagnosticValue), src/lib/clipboard.ts (copyWithToast),
-  src-tauri/src/diagnostics/groups.rs (DiagnosticRow).
+- **Reference:** `@burrow/ui` settings (`SettingsWindow`, `searchSettings`, `settingsIndexProblems`, the blocks,
+  fields, `ShortcutRecorder`, `StatusValue`); TB `src-tauri/src/window/settings.rs` (the window),
+  `diagnostics/groups.rs` (`DiagnosticRow`).
 
 ## 8. Windows and lifecycle
 

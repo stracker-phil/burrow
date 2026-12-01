@@ -2,6 +2,11 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-01: References point at Burrow for what it now ships (bus, instance and socket, menu bar, key
+  bindings and their store, log setup, page commands, palette, settings kit, theme, query helpers), under the
+  catalog's reference rule. Drift decided under the standing instruction: appearance sets one `data-scheme`
+  attribute (five apps) instead of content and sidebar tones (TimeTracker, Daybook); color-palettes names the
+  shared stylesheets and BEM classes (three class conventions before).
 - 2026-12-01: The owner's standing instruction: where the apps drift and no preference is recorded, the session
   working on Burrow picks the option, records it and reports it afterwards (`record.md` → Drift between apps).
 - 2026-12-01: settings-window: a refused value stays in the field; keyboard-first and ux.md: modifiers in macOS
