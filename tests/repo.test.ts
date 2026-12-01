@@ -86,6 +86,24 @@ describe("repository", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps ui/src/query free of Tauri imports", () => {
+    const files = filesUnder(join(root, "ui/src/query")).filter((file) => /\.tsx?$/.test(file));
+    expect(files.length).toBeGreaterThan(0);
+    const offenders = files.flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(specifierPattern)]
+        .map((match) => match[1])
+        .filter((specifier) => specifier.startsWith("@tauri-apps"))
+        .map((specifier) => `${relative(root, file)}: ${specifier}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps the query entry out of the main entry: ui/src/index.ts neither imports nor re-exports ./query", () => {
+    const specifiers = [...readText("ui/src/index.ts").matchAll(specifierPattern)].map((match) => match[1]);
+    expect(specifiers.length).toBeGreaterThan(0);
+    expect(specifiers.filter((specifier) => /^\.\/query(\/|$)/.test(specifier))).toEqual([]);
+  });
+
   it("holds no path under a home folder in any tracked text file", () => {
     const homePath = new RegExp("/" + "Users/[A-Za-z0-9._-]+/");
     const binary = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".woff", ".woff2", ".pdf"]);
