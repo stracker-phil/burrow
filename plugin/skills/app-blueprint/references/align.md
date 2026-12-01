@@ -49,6 +49,8 @@ For the target app (default: the current repository):
    page named "Data" counts as Privacy & Data.
 6. Note where the app is **ahead** of the catalog: a better pattern, a newer decision. These are catalog
    candidates; they go into the plan's last section and to the owner, never into the catalog directly.
+7. List the app's own copies of modules Burrow ships (Burrow `docs/ui.md`, `docs/crates.md`). Each is a plan
+   item "adopt from Burrow" (`docs/adopting.md` says what the app changes), after the hardening phases.
 
 Fan out with Explore agents when the app is large (one per area: process, backend, frontend, docs), and keep
 their reports compact.

@@ -31,6 +31,9 @@ already said.
 - `git init` if it isn't a repository, then turn commit signing off for it:
   `git config --local commit.gpgsign false` and `git config --local user.signingkey ""` (catalog →
   Process → Git setup). Check `rustup` (keg-only: `/opt/homebrew/opt/rustup/bin`) and `bun`.
+- Enable the plugin for this app only: `claude plugin install burrow@burrow --scope project` in the new
+  folder (it writes `enabledPlugins` to `.claude/settings.json`, which is committed); never at user scope.
+  Without the CLI in reach, write that key and ask the owner to run the command once.
 
 ## 3. Copy the templates
 
@@ -59,6 +62,10 @@ Then adapt what the answers change: drop `security-framework` without secrets; a
 option; add `reqwest` (rustls) only with listed hosts; add Tauri plugins (`tray-icon`, `global-shortcut`,
 `autostart`) only for chosen capabilities; add `entitlements.plist` only when the app needs one. `grep -rn
 '__\|{{adr:'` must find nothing when done.
+
+Burrow's code, once Burrow has a release tag (`git -C ../burrow describe --tags --abbrev=0`): `@burrow/ui` in
+`package.json`, `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml`, pinned to that tag as Burrow's
+`docs/adopting.md` says. Without a tag, add none and note it in the step plan.
 
 ## 4. Founding ADRs
 
@@ -104,13 +111,15 @@ Write `docs/plan/steps.md` (gitignored): numbered steps, each one session, each 
 5. **First release**: `bun run release` signs, installs and tags; set the version to 1.0.0 when the owner
    calls it usable.
 
-Copy code from the reference implementations the catalog names (Taskboard first), keeping only what the app
-needs. Strip anything specific to the source app (Jira, vault, timers) instead of renaming it.
+A module Burrow ships (its `docs/ui.md` and `docs/crates.md` list every export) is used from Burrow and wrapped
+once in the app (`docs/adopting.md`), never copied. Everything else is copied from the reference the catalog
+names (Taskboard first), keeping only what the app needs: strip anything specific to the source app (Jira,
+vault, timers) instead of renaming it, and note the module in the step as a Burrow candidate.
 
 ## 7. Commit and hand over
 
 - `git status`, stage by path, commit "Set up the project" (the owner's git identity; never push).
 - Tell the owner: the agents, rules and skills in `.claude/` load when a Claude session starts in the new
-  folder, so step 1 runs in a new session there. Name the founding ADRs and the step plan.
+  folder, so step 1 runs in a new session there. Name the founding ADRs, the step plan and the Burrow tag the app pins (or that it pins none yet).
 - If the interview produced a decision that isn't in the catalog yet, offer to propose it (`record.md`);
   never add it yourself.
