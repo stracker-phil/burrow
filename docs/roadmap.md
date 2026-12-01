@@ -47,12 +47,10 @@ tag, modules land here without an adopting app (ADR 0011).
 | # | Module | Base and what the other copies add | Open before it starts |
 |---|---|---|---|
 | 1 | Settings kit: window shell with drill-down, `Group` / `Row` / `Switch` controls, fields, page registry and search, `ShortcutRecorder`, status values | Taskboard `src/components/settings/` (shell, controls, recorder); Hamster's drill-down and pure registry functions over a `pages` array; TimeTracker's `SettingsWindow` tests | D7 (Taskboard's fields change on adoption). Icons as components, so the package keeps lucide as a peer |
-| 2 | Chord functions and key dispatch: parse and format a binding, match a keydown, typing-target checks | Taskboard `src/commands/registry.ts` (IME check, ⇧+digit rule); overlay policy from `overlayTakesKeys` | D8 (Taskboard and TimeTracker change their order on adoption) |
 | 3 | Command registry and scopes on the page | Taskboard and TimeTracker share the `Command` type; TimeTracker adds `menu`, `checked`; Hamster receives translated `CommandInfo` from Rust | D5's shape for Hamster |
 | 4 | Palette shell: input, sections, key caps, footer, a key hook that queues Return until results arrive | TimeTracker's sections and footer, Taskboard's row kinds as data from the app | D9 (TimeTracker's palette wraps on adoption) |
 | 5 | Theme: scheme and accent applied to `<html>`, the `restyling` guard | Hamster `useAppearance(appearance, accent)` | TimeTracker's content and sidebar tones stay its own |
 | 6 | Query helpers: error policy, `invalidate` with one queued refetch, visibility pause | Taskboard `src/queries/queryClient.ts` | D6 |
-| 7 | `JsonStore` (a `JsonFile` behind a lock with `update`) | Taskboard `src-tauri/src/store/json_store.rs` (= TimeTracker plus `Clone`) | D10 |
 | 8 | IPC client and server, `instance` (single instance, CLI over a Unix socket) | Taskboard `src-tauri/src/ipc/`; Hamster's `wait_for_instance`; TimeTracker's `watch` stream needs a keep-open hook | D10 |
 | 9 | Command bus, menu bar building | Taskboard and TimeTracker `src-tauri/src/bus/` (extensions do not overlap); `CommandBus<H, E, T>` with a title type so Hamster's two-language titles stay checked by the compiler; the host's reporting as a closure, because an app cannot implement Burrow's trait for Tauri's `AppHandle` | D5's catalog entry; Hamster's keybindings file format changes on adoption |
 | 10 | Log setup: `log_plugin`, `init_logging`, a private log folder before the plugin starts | identical in all three; TimeTracker's `private_log_dir()` plugin | |
@@ -104,6 +102,8 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | Module | To check when an app adopts |
 |---|---|
 | `burrow-core`: `lock`, `fs`, `json_file`, `log_text`, `test_util` | each app's `From<SaveError> for AppError` (Hamster translates the unreadable-file message); Hamster's two writer wrappers stay in Hamster on top of `write_atomic` |
+| Keys: `parseBinding`, `chordLabel`, `chordOfEvent`, `matchesBinding`, `keyVerdict` | labels change (`⌘⇧K` to `⇧⌘K`, `↵` to `↩`, `␣` to `Space`), so tests that assert them do too; every app overlay registers with `useOverlay` or its keys leak through; Taskboard marks the commands that run above a sheet with `aboveOverlays`; Hamster's accelerators parse as they are and its checkboxes stop counting as typing |
+| `burrow-core`: `json_store` | Taskboard and TimeTracker swap their copy for a re-export (an unchanged update no longer writes the file); Hamster's two-file `SettingsStore` keeps its shape on `JsonFile`; a CLI or MCP path opens with `open_read_only` |
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | Taskboard's allow list for its gateway crates |
 | Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `PALETTE_TOKENS` | every app's palette rename; the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); TimeTracker's rem scaling |
 | Pure helpers: `rank`, `place`, `contrast`, `window/*`, the motion hooks | TimeTracker's palette ranks with another algorithm today |

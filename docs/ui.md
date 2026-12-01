@@ -85,6 +85,21 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class |
 | `motionMs(token)` | A motion token's duration in ms (0 under reduced motion) |
 
+## Keys (`keys/`)
+
+A binding is stored as `Mod+Ctrl+Alt+Shift+Key` (`Mod` is ⌘) and shown with its modifiers in macOS order,
+`⌃⌥⇧⌘` then the key (`⇧⌘K`). An app's key handler finds the command for a key press, asks `keyVerdict`, and
+on `run` or `swallow` calls `preventDefault` and `stopPropagation`.
+
+| Export | Does |
+|---|---|
+| `parseBinding(text)`, `formatBinding(chord)` | Reads a stored binding or a Tauri accelerator (`CmdOrCtrl+Shift+Up`) into a `Chord`, null when it is none; writes the stored form |
+| `chordLabel(chord or text)` | The label for menus, tooltips and Settings: `⇧⌘K`, `⌥↩`, `⌘Space`; empty for no binding |
+| `chordOfEvent(event)` | The chord of a key press, null for a bare modifier. With ⌥, a dead key or a non-Latin layout it reads the physical key; ⇧ with ⌘ or ⌃ on a digit gives the digit (`Mod+Shift+1`) |
+| `matchesBinding(event, binding)` | Whether the press is exactly this binding |
+| `keyVerdict(event, { repeatable, aboveOverlays })` | `pass`: the key is not the window's (text composition, a text or recording field, Return or Space on a focused control, an open sheet, popover or menu unless `aboveOverlays`). `swallow`: a held key of a command that is not `repeatable`. `run` otherwise |
+| `typingTakesKey(event)`, `activatesControl(event)`, `isTextInput(target)`, `isRecordingTarget(target)` | The parts of that verdict, for a handler of its own. In a text field only ⌘ and ⌃ combinations and a bare Escape reach shortcuts; in `[data-recording]` nothing does |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |

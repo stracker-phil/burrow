@@ -18,6 +18,8 @@ release collects under **Unreleased**.
 
 - `burrow-core`: `no_network` (`declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`).
 - `burrow-tauri`: `navigation` (`guard`, `is_app_page`).
+- `burrow-core`: `json_store` (`JsonStore` with `update`, `update_async`, `open_read_only`), `JsonFile::read_only`
+  and `SaveError::ReadOnly`; tokio enters `burrow-core` for `update_async` (ADR 0005).
 - `@burrow/ui` styles: `@burrow/ui/styles.css` (motion, metrics, base, controls and every component's
   stylesheet), the token contract `PALETTE_TOKENS`, BEM classes (ADR 0010).
 - `@burrow/ui` overlays: `Modal`, `confirm` with `ConfirmHost` and `ConfirmSheet`, `Popover`, `toast` with
@@ -28,6 +30,9 @@ release collects under **Unreleased**.
 - `@burrow/ui` helpers: the motion hooks (`usePresence`, `useGlide`, `useHeightGlide`, `useListGlide`,
   `useFlash`, `motionMs`), `ranked` / `matching` / `rankMatch` / `fold`, `contrastRatio` / `hexToRgb` / `over`,
   `trackWindowFocus`, `installNativeMenuGuard`, `isDocumentVisible` / `useDocumentVisible`.
+- `@burrow/ui` keys: `parseBinding`, `formatBinding`, `chordLabel` (modifiers in macOS order, `⇧⌘K`),
+  `chordOfEvent`, `matchesBinding`, `keyVerdict` and its parts (`typingTakesKey`, `activatesControl`,
+  `isTextInput`, `isRecordingTarget`).
 - Docs: `docs/ui.md` and `docs/crates.md` describe every export; ADRs 0009–0011.
 
 ### Migration

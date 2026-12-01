@@ -1,6 +1,17 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
 export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
+export { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
+export {
+  activatesControl,
+  isRecordingTarget,
+  isTextInput,
+  keyVerdict,
+  typingTakesKey,
+  type KeydownLike,
+  type KeyVerdict,
+  type KeyVerdictOptions,
+} from "./keys/dispatch";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
