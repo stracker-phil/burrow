@@ -1,0 +1,255 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  bindingHolders,
+  bindingOf,
+  getPageCommand,
+  listPageCommands,
+  registerPageCommands,
+  registerPageScope,
+  resetPageCommands,
+  setBindingOverrides,
+  type PageCommand,
+} from "../index";
+
+beforeEach(() => {
+  resetPageCommands();
+});
+
+const command = (id: string, extra: Partial<PageCommand> = {}): PageCommand => ({
+  id,
+  title: `Title of ${id}`,
+  run: () => {},
+  ...extra,
+});
+
+const scope = (id: string, parent?: string) => registerPageScope({ id, parent, label: `Scope ${id}`, isActive: () => true });
+
+const ids = (list: readonly PageCommand[]) => list.map((entry) => entry.id);
+
+describe("registerPageCommands", () => {
+  it("lists commands in the order they were registered and finds each by id", () => {
+    const first = command("garden.water");
+    const second = command("garden.prune");
+    registerPageCommands([first, second]);
+    expect(ids(listPageCommands())).toEqual(["garden.water", "garden.prune"]);
+    expect(getPageCommand("garden.prune")).toBe(second);
+    expect(getPageCommand("garden.mow")).toBeUndefined();
+  });
+
+  it("replaces a command registered again under the same id and keeps one entry", () => {
+    registerPageCommands([command("garden.water", { title: "Water" })]);
+    registerPageCommands([command("garden.water", { title: "Water the beds" })]);
+    expect(ids(listPageCommands())).toEqual(["garden.water"]);
+    expect(getPageCommand("garden.water")?.title).toBe("Water the beds");
+  });
+
+  it("throws on an unknown scope and registers nothing from that list", () => {
+    expect(() => registerPageCommands([command("garden.water"), command("garden.prune", { scope: "shed" })])).toThrow();
+    expect(listPageCommands()).toEqual([]);
+    expect(getPageCommand("garden.water")).toBeUndefined();
+  });
+
+  it("accepts a command whose scope is registered", () => {
+    scope("shed");
+    registerPageCommands([command("garden.prune", { scope: "shed" })]);
+    expect(ids(listPageCommands())).toEqual(["garden.prune"]);
+  });
+
+  describe("the unregister function", () => {
+    it("removes the commands of its list and leaves others", () => {
+      registerPageCommands([command("garden.mow")]);
+      const unregister = registerPageCommands([command("garden.water"), command("garden.prune")]);
+      unregister();
+      expect(ids(listPageCommands())).toEqual(["garden.mow"]);
+    });
+
+    it("is harmless when called twice", () => {
+      const unregister = registerPageCommands([command("garden.water")]);
+      unregister();
+      registerPageCommands([command("garden.water", { title: "Registered later" })]);
+      unregister();
+      expect(getPageCommand("garden.water")?.title).toBe("Registered later");
+    });
+
+    it("leaves a command that another registration replaced", () => {
+      const unregisterA = registerPageCommands([command("x", { title: "From A" })]);
+      registerPageCommands([command("x", { title: "From B" })]);
+      unregisterA();
+      expect(getPageCommand("x")?.title).toBe("From B");
+    });
+  });
+
+  describe("listPageCommands", () => {
+    it("keeps the same array between changes", () => {
+      registerPageCommands([command("garden.water")]);
+      expect(listPageCommands()).toBe(listPageCommands());
+    });
+
+    it("gives a new array after a register", () => {
+      const before = listPageCommands();
+      registerPageCommands([command("garden.water")]);
+      expect(listPageCommands()).not.toBe(before);
+    });
+
+    it("gives a new array after an unregister", () => {
+      const unregister = registerPageCommands([command("garden.water")]);
+      const before = listPageCommands();
+      unregister();
+      expect(listPageCommands()).not.toBe(before);
+    });
+
+    it("gives a new array after setBindingOverrides", () => {
+      registerPageCommands([command("garden.water")]);
+      const before = listPageCommands();
+      setBindingOverrides({ "garden.water": "Mod+W" });
+      expect(listPageCommands()).not.toBe(before);
+    });
+  });
+});
+
+describe("resetPageCommands", () => {
+  it("forgets commands", () => {
+    registerPageCommands([command("garden.water")]);
+    resetPageCommands();
+    expect(listPageCommands()).toEqual([]);
+    expect(getPageCommand("garden.water")).toBeUndefined();
+  });
+
+  it("forgets scopes, so a command naming the old scope throws", () => {
+    scope("shed");
+    resetPageCommands();
+    expect(() => registerPageCommands([command("garden.prune", { scope: "shed" })])).toThrow();
+  });
+
+  it("forgets the binding overrides", () => {
+    setBindingOverrides({ "garden.water": "Mod+J" });
+    resetPageCommands();
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+    expect(bindingOf("garden.water")).toBe("Mod+W");
+  });
+});
+
+describe("bindingOf", () => {
+  it("gives the default binding in its normal form", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "shift+mod+k" })]);
+    expect(bindingOf("garden.water")).toBe("Mod+Shift+K");
+  });
+
+  it("prefers the user's override over the default", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+K" })]);
+    setBindingOverrides({ "garden.water": "alt+j" });
+    expect(bindingOf("garden.water")).toBe("Alt+J");
+  });
+
+  it("gives null for an override of null, though a default exists", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+K" })]);
+    setBindingOverrides({ "garden.water": null });
+    expect(bindingOf("garden.water")).toBeNull();
+  });
+
+  it("gives null for an unreadable override", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+K" })]);
+    setBindingOverrides({ "garden.water": "Mod+" });
+    expect(bindingOf("garden.water")).toBeNull();
+  });
+
+  it("gives null for an unknown id and for a command without a default", () => {
+    registerPageCommands([command("garden.water")]);
+    expect(bindingOf("garden.mow")).toBeNull();
+    expect(bindingOf("garden.water")).toBeNull();
+  });
+
+  it("reads the custom overrides instead of the set ones when given", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+K" })]);
+    setBindingOverrides({ "garden.water": "Mod+J" });
+    expect(bindingOf("garden.water", { "garden.water": "Mod+L" })).toBe("Mod+L");
+    expect(bindingOf("garden.water", {})).toBe("Mod+K");
+  });
+});
+
+describe("setBindingOverrides", () => {
+  it("replaces the earlier overrides instead of merging", () => {
+    registerPageCommands([
+      command("garden.water", { defaultBinding: "Mod+W" }),
+      command("garden.prune", { defaultBinding: "Mod+P" }),
+    ]);
+    setBindingOverrides({ "garden.water": "Mod+1" });
+    setBindingOverrides({ "garden.prune": "Mod+2" });
+    expect(bindingOf("garden.water")).toBe("Mod+W");
+    expect(bindingOf("garden.prune")).toBe("Mod+2");
+  });
+
+  it("is not affected by changes to the passed object afterwards", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+    const given: Record<string, string | null> = { "garden.water": "Mod+1" };
+    setBindingOverrides(given);
+    given["garden.water"] = "Mod+2";
+    given["garden.prune"] = "Mod+3";
+    expect(bindingOf("garden.water")).toBe("Mod+1");
+    expect(bindingOf("garden.prune")).toBeNull();
+  });
+});
+
+describe("bindingHolders", () => {
+  it("returns a command with the same binding in the same scope", () => {
+    scope("shed");
+    registerPageCommands([
+      command("a", { scope: "shed", defaultBinding: "Mod+K" }),
+      command("b", { scope: "shed", defaultBinding: "Mod+K" }),
+      command("c", { scope: "shed", defaultBinding: "Mod+J" }),
+    ]);
+    expect(ids(bindingHolders("a", "mod+k"))).toEqual(["b"]);
+  });
+
+  it("does not return a command in a sibling scope", () => {
+    scope("house");
+    scope("shed", "house");
+    scope("greenhouse", "house");
+    registerPageCommands([
+      command("a", { scope: "shed", defaultBinding: "Mod+K" }),
+      command("b", { scope: "greenhouse", defaultBinding: "Mod+K" }),
+    ]);
+    expect(bindingHolders("a", "Mod+K")).toEqual([]);
+  });
+
+  it("returns a command in a parent scope and one in a child scope", () => {
+    scope("house");
+    scope("shed", "house");
+    scope("workbench", "shed");
+    registerPageCommands([
+      command("middle", { scope: "shed", defaultBinding: "Mod+K" }),
+      command("outer", { scope: "house", defaultBinding: "Mod+K" }),
+      command("inner", { scope: "workbench", defaultBinding: "Mod+K" }),
+    ]);
+    expect(ids(bindingHolders("middle", "Mod+K")).sort()).toEqual(["inner", "outer"]);
+  });
+
+  it("treats a command without a scope as overlapping every scope", () => {
+    scope("shed");
+    registerPageCommands([
+      command("a", { scope: "shed", defaultBinding: "Mod+K" }),
+      command("everywhere", { defaultBinding: "Mod+K" }),
+    ]);
+    expect(ids(bindingHolders("a", "Mod+K"))).toEqual(["everywhere"]);
+    expect(ids(bindingHolders("everywhere", "Mod+K"))).toEqual(["a"]);
+  });
+
+  it("excludes the command itself", () => {
+    registerPageCommands([command("a", { defaultBinding: "Mod+K" })]);
+    expect(bindingHolders("a", "Mod+K")).toEqual([]);
+  });
+
+  it("asks the custom overrides instead of the set ones when given", () => {
+    registerPageCommands([command("a"), command("b", { defaultBinding: "Mod+K" })]);
+    expect(ids(bindingHolders("a", "Mod+K"))).toEqual(["b"]);
+    expect(bindingHolders("a", "Mod+K", { b: "Mod+J" })).toEqual([]);
+    expect(bindingHolders("a", "Mod+K", { b: null })).toEqual([]);
+    expect(ids(bindingHolders("a", "Mod+Q", { b: "Mod+Q" }))).toEqual(["b"]);
+  });
+
+  it("returns nothing for an unknown id or an unreadable binding", () => {
+    registerPageCommands([command("a", { defaultBinding: "Mod+K" }), command("b", { defaultBinding: "Mod+K" })]);
+    expect(bindingHolders("missing", "Mod+K")).toEqual([]);
+    expect(bindingHolders("a", "Mod+")).toEqual([]);
+  });
+});

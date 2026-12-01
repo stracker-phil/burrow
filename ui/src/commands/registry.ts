@@ -1,0 +1,102 @@
+import { formatBinding, parseBinding } from "../keys/chord";
+import { clearScopes, getPageScope, scopesOverlap } from "./scopes";
+
+/** Something the page does on a key or when a menu item sends its id (`page:<id>`); app-level actions stay
+ *  commands of the app's bus. */
+export interface PageCommand {
+  id: string;
+  /** Its name on a Shortcuts page or in a palette, in the app's language. */
+  title: string;
+  /** The view, panel or window it applies in (`registerPageScope`); without one it applies in the whole window. */
+  scope?: string;
+  /** The key it has until the user chooses another, as a stored binding (`Mod+Shift+K`). */
+  defaultBinding?: string;
+  /** Whether it can run now; while false its key passes on and a menu item's request does nothing. */
+  when?: () => boolean;
+  /** Whether its menu item shows a check now. */
+  checked?: () => boolean;
+  /** Keeps running while its key is held (zoom, stepping); others run once per press. */
+  repeatable?: boolean;
+  /** Also runs while a sheet, popover or menu is open (zoom, undo, closing the overlay it opened). */
+  aboveOverlays?: boolean;
+  run: () => void | Promise<void>;
+}
+
+/** The user's own keys by command id: a binding, or null for "no key". A command that is not listed keeps
+ *  its default. */
+export type BindingOverrides = Readonly<Record<string, string | null>>;
+
+const commands = new Map<string, PageCommand>();
+let overrides: BindingOverrides = {};
+let listed: readonly PageCommand[] = [];
+const listeners = new Set<() => void>();
+
+function changed() {
+  listed = [...commands.values()];
+  for (const listener of listeners) listener();
+}
+
+export function subscribeCommands(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Adds commands to the window's registry and returns the function that takes them out again, so a component
+ *  can offer commands while it is mounted. A command with a known id replaces the earlier one; an unknown
+ *  scope throws. */
+export function registerPageCommands(list: readonly PageCommand[]): () => void {
+  for (const command of list) {
+    if (command.scope !== undefined && !getPageScope(command.scope)) {
+      throw new Error(`Command "${command.id}" has unknown scope "${command.scope}"`);
+    }
+  }
+  for (const command of list) commands.set(command.id, command);
+  changed();
+  return () => {
+    // A command that was replaced since belongs to whoever replaced it.
+    const own = list.filter((command) => commands.get(command.id) === command);
+    if (own.length === 0) return;
+    for (const command of own) commands.delete(command.id);
+    changed();
+  };
+}
+
+/** Every registered command in the order of registration, for a Shortcuts page, a palette or a menu's
+ *  enabled and checked state. The array is replaced, never changed, when commands or keys change. */
+export const listPageCommands = (): readonly PageCommand[] => listed;
+
+/** The command with this id, if one is registered. */
+export const getPageCommand = (id: string): PageCommand | undefined => commands.get(id);
+
+/** Takes the user's keys as the app loaded them or was told they changed; replaces the earlier ones. */
+export function setBindingOverrides(next: BindingOverrides) {
+  overrides = { ...next };
+  changed();
+}
+
+const stored = (binding: string | null | undefined): string | null => {
+  const chord = binding ? parseBinding(binding) : null;
+  return chord ? formatBinding(chord) : null;
+};
+
+/** The key a command has now, in the stored spelling: the user's override, else its default; null for none.
+ *  `custom` asks the same of overrides that are not saved yet (a Shortcuts page while editing). */
+export function bindingOf(id: string, custom: BindingOverrides = overrides): string | null {
+  return stored(Object.hasOwn(custom, id) ? custom[id] : commands.get(id)?.defaultBinding);
+}
+
+/** The other commands that have `binding` where the command `id` applies too, so a Shortcuts page can say
+ *  whom a new key would be taken from. Commands in scopes that never apply together may share a key. */
+export function bindingHolders(id: string, binding: string, custom: BindingOverrides = overrides): PageCommand[] {
+  const command = commands.get(id);
+  const wanted = stored(binding);
+  if (!command || !wanted) return [];
+  return listed.filter((other) => other.id !== id && bindingOf(other.id, custom) === wanted && scopesOverlap(other.scope, command.scope));
+}
+
+export function clearRegistry() {
+  commands.clear();
+  overrides = {};
+  clearScopes();
+  changed();
+}

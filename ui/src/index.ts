@@ -1,5 +1,26 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
+export { useBindingLabel, usePageCommands } from "./commands/hooks";
+export { handlePageKeydown, installPageKeys, pageCommandForKey, type PageKeydown } from "./commands/keys";
+export {
+  bindingHolders,
+  bindingOf,
+  getPageCommand,
+  listPageCommands,
+  registerPageCommands,
+  setBindingOverrides,
+  type BindingOverrides,
+  type PageCommand,
+} from "./commands/registry";
+export {
+  canRunPageCommand,
+  resetPageCommands,
+  runPageCommand,
+  setPageCommandErrorHandler,
+  type PageCommandErrorHandler,
+  type RunPageCommandOptions,
+} from "./commands/run";
+export { activePageScopes, getPageScope, registerPageScope, type PageScope } from "./commands/scopes";
 export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
 export { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
 export {

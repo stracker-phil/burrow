@@ -100,6 +100,35 @@ on `run` or `swallow` calls `preventDefault` and `stopPropagation`.
 | `keyVerdict(event, { repeatable, aboveOverlays })` | `pass`: the key is not the window's (text composition, a text or recording field, Return or Space on a focused control, an open sheet, popover or menu unless `aboveOverlays`). `swallow`: a held key of a command that is not `repeatable`. `run` otherwise |
 | `typingTakesKey(event)`, `activatesControl(event)`, `isTextInput(target)`, `isRecordingTarget(target)` | The parts of that verdict, for a handler of its own. In a text field only ⌘ and ⌃ combinations and a bare Escape reach shortcuts; in `[data-recording]` nothing does |
 
+## Page commands (`commands/`)
+
+The window's registry of page commands: the actions that live in the page and have a key (`ux.md` → Keys). The
+app's Rust bus stays the app's; a menu item reaches a page command through the app's `page_command` listener,
+which calls `runPageCommand`. One registry per window, as module state (ADR 0009).
+
+```ts
+registerPageScope({ id: "list", label: "In the list", isActive: () => listHasFocus() });
+registerPageCommands([{ id: "row:open", title: "Open", scope: "list", defaultBinding: "Enter", run: openRow }]);
+setBindingOverrides(await api.keybindings());   // again whenever they change
+setPageCommandErrorHandler((error) => toast({ kind: "error", message: String(error) }));
+useEffect(() => installPageKeys(), []);
+```
+
+| Export | Does |
+|---|---|
+| `PageCommand` | `id`, `title` (the app's text, translated or not), `scope?`, `defaultBinding?`, `when?()`, `checked?()` (for the app's menu sync), `repeatable?`, `aboveOverlays?`, `run()` |
+| `registerPageCommands(list)` | Adds commands and returns the function that removes them, so a component can offer commands while it is mounted. The same id replaces the earlier command; an unknown scope throws |
+| `listPageCommands()`, `getPageCommand(id)`, `usePageCommands()` | The commands in registration order, for a palette or a Shortcuts page; the hook renders again when commands or bindings change |
+| `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
+| `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
+| `bindingOf(id, custom?)`, `useBindingLabel(id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips |
+| `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by" |
+| `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
+| `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
+| `runPageCommand(id, { fromOverlay })`, `canRunPageCommand(id, …)` | Runs a command by id under the same rules as its key (scope, `when`, no open overlay unless `aboveOverlays`) and says whether it ran. A palette row passes `fromOverlay` |
+| `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
+| `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |
@@ -155,6 +184,6 @@ Motion tokens (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-high
 
 - `vite.config.ts` → `test.server.deps.inline: ["@burrow/ui"]`.
 - Reset the package's window state between tests, beside the app's own store reset:
-  `closeMenu(); resetToasts(); resetConfirm(); resetOverlays();`.
+  `closeMenu(); resetToasts(); resetConfirm(); resetOverlays(); resetPageCommands();`.
 - Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`) in the harness, as the
   window root does.

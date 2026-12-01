@@ -1,0 +1,59 @@
+import { overlayTakesKeys } from "../overlay/overlays";
+import { clearRegistry, getPageCommand, type PageCommand } from "./registry";
+import { isScopeActive } from "./scopes";
+
+/** What the app does with a command that threw or whose promise was rejected: show it and log it. */
+export type PageCommandErrorHandler = (error: unknown, command: PageCommand) => void;
+
+export interface RunPageCommandOptions {
+  /** The request comes from an overlay itself (a palette row, a shortcuts sheet), so an open overlay does
+   *  not hold the command back. */
+  fromOverlay?: boolean;
+}
+
+let onError: PageCommandErrorHandler | null = null;
+
+/** Sets where failed commands are reported, once per window; null takes it away. Without one a failure
+ *  becomes an unhandled rejection of the window, which `useWindowErrors` reports. */
+export function setPageCommandErrorHandler(handler: PageCommandErrorHandler | null) {
+  onError = handler;
+}
+
+function report(error: unknown, command: PageCommand) {
+  if (onError) onError(error, command);
+  else void Promise.reject(error instanceof Error ? error : new Error(String(error)));
+}
+
+/** Whether the command's scope applies and its `when` allows it, whatever is open above the page. */
+export const isEnabled = (command: PageCommand): boolean => isScopeActive(command.scope) && command.when?.() !== false;
+
+export function execute(command: PageCommand) {
+  try {
+    Promise.resolve(command.run()).catch((error: unknown) => report(error, command));
+  } catch (error) {
+    report(error, command);
+  }
+}
+
+/** Whether a command would run now, by the rules its key follows: registered, its scope active, enabled, and
+ *  no sheet, popover or menu open unless it is `aboveOverlays`. For a menu's enabled state and a palette's rows. */
+export function canRunPageCommand(id: string, options: RunPageCommandOptions = {}): boolean {
+  const command = getPageCommand(id);
+  if (!command || !isEnabled(command)) return false;
+  return options.fromOverlay === true || command.aboveOverlays === true || !overlayTakesKeys();
+}
+
+/** Runs a command by id when it can run now (`canRunPageCommand`) and says whether it did; this is what the
+ *  app's `page_command` listener and its palette call. A failure goes to the error handler. */
+export function runPageCommand(id: string, options: RunPageCommandOptions = {}): boolean {
+  const command = getPageCommand(id);
+  if (!command || !canRunPageCommand(id, options)) return false;
+  execute(command);
+  return true;
+}
+
+/** Forgets every command, scope and override and the error handler; for an app's test setup. */
+export function resetPageCommands() {
+  clearRegistry();
+  onError = null;
+}
