@@ -32,7 +32,12 @@ package-registry releases and no support. It is used from those apps by git tag.
 | `bun run lint` | exits 0: `tsc`, ESLint, `clippy -D warnings` |
 | `cargo fmt --all --check` | no differences |
 
+## Set up a new app
+
+[docs/new-app.md](docs/new-app.md): the blueprint's new mode plus Burrow's additions. All writes go to the new
+app's folder.
+
 ## Use from an app
 
-[docs/adopting.md](docs/adopting.md): the plugin install, the dependency lines, the Vite and Vitest
-settings, upgrading to a new tag.
+[docs/adopting.md](docs/adopting.md): the plugin enabled at project scope, the dependency lines, the Vite and
+Vitest settings, upgrading to a new tag.

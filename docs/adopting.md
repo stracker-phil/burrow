@@ -4,15 +4,21 @@ What an app of the family does to use Burrow, and to move to a newer release.
 
 ## The plugin
 
-Once per Mac, in Claude Code:
-
 ```sh
-/plugin marketplace add ~/Coding/Personal/burrow
-/plugin install burrow@burrow
+claude plugin marketplace add ~/Coding/Personal/burrow      # once per Mac, for the user; enables nothing
+claude plugin install burrow@burrow --scope project         # once per app, in the app's folder
 ```
 
-The skill is then `burrow:app-blueprint` in every app. The app's `CLAUDE.md` names it where it used to name
-the user-level `app-blueprint` skill. New commits reach the cache with `/plugin marketplace update burrow`.
+The install writes `"enabledPlugins": { "burrow@burrow": true }` to the app's `.claude/settings.json`; commit
+it. The skill is then `burrow:app-blueprint` in that app's sessions and nowhere else; never install at user
+scope, which would load it in every session on the Mac. The committed key enables but does not fetch: each
+fresh clone runs the install command once. The plugin loads in place from the Burrow checkout, so catalog
+changes arrive at the next session or on `/reload-plugins`. The app's `CLAUDE.md` names the plugin where it
+used to name the user-level `app-blueprint` skill.
+
+An app that existed before Burrow adopts the plugin in its own session: run the install, commit
+`.claude/settings.json`, and change the `app-blueprint` mentions in `CLAUDE.md`, `docs/README.md` and
+`.claude/skills/ship-step/SKILL.md`.
 
 ## The UI package
 

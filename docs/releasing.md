@@ -35,5 +35,5 @@ tag.
 ## After a release
 
 Each app moves to the new tag in its own session ([adopting.md](adopting.md) → Upgrading). The plugin part
-reaches every app at once with `/plugin marketplace update burrow`, because the catalog is meant to be
-current everywhere.
+needs no release: it loads in place from the checkout, so every app sees the current catalog at its next
+session.

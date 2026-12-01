@@ -6,7 +6,8 @@ For developers and coding agents working on Burrow or adopting it in an app. Wha
 | Page | Covers |
 |---|---|
 | [architecture.md](architecture.md) | The three products, how they reach an app, the design rules, the repository map |
-| [adopting.md](adopting.md) | For an app: installing the plugin, the dependency lines, Vite, Vitest and CSS, upgrading |
+| [new-app.md](new-app.md) | Setting up a new app on Burrow: the blueprint's new mode plus Burrow's additions |
+| [adopting.md](adopting.md) | For an app: enabling the plugin, the dependency lines, Vite, Vitest and CSS, upgrading |
 | [extracting.md](extracting.md) | Moving a component or module from an app into Burrow, step by step |
 | [releasing.md](releasing.md) | Versions, tags, the changelog and migration notes |
 | [testing.md](testing.md) | The suites, the agents, the repository checks, the playground |
