@@ -129,6 +129,28 @@ useEffect(() => installPageKeys(), []);
 | `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
 | `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
 
+## Theme (`theme/`)
+
+Which of the app's palettes applies. Burrow sets `data-scheme` and `data-accent` on `<html>` and knows no
+scheme or hue name beyond `light`, `dark` and the accent `system`; the palettes that key on them are the
+app's. While either changes, `<html>` carries `restyling` for one frame, so no color is caught mid-transition.
+
+```ts
+applyAppearance();                                   // each window's entry file, before the first render
+useAppearance(settings?.appearance, settings?.accent);   // the window root, once settings are loaded
+```
+
+| Export | Does |
+|---|---|
+| `Appearance`, `SchemePerMode`, `SchemeChoice` | The scheme setting: `"system" \| "light" \| "dark"`, or `{ light, dark }` with the app's own scheme names for each macOS mode |
+| `applyAppearance(scheme?, accent?)` | Resolves the setting for the current macOS mode and applies it; without arguments, Automatic with the system accent |
+| `followAppearance(scheme?, accent?)` | Applies it and again whenever macOS switches mode; returns the stop function. For a window without React |
+| `useAppearance(scheme?, accent?)` | The same as a hook for a window root, before paint |
+| `resolveScheme(choice, systemDark)`, `systemIsDark()` | The scheme name for a mode, for previews and code outside CSS |
+| `applyLook(scheme, accent?)` | Sets an already resolved scheme and accent, under the `restyling` guard |
+| `applyTextSize({ ui, data })` | Sets `--ui-font-size` and `--data-font-size` in px for a Text size setting; the size table is the app's |
+| `SYSTEM_ACCENT` | `"system"`: the accent that follows macOS; what it looks like is the app's `[data-accent="system"]` rule |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |
