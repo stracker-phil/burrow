@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Search } from "lucide-react";
+import { Moon, Search, Sidebar } from "lucide-react";
 import {
+  chordLabel,
   confirm,
   ConfirmHost,
   ErrorBoundary,
@@ -9,13 +10,17 @@ import {
   Modal,
   openContextMenu,
   openMenu,
+  Palette,
   PopUpButton,
+  ranked,
   SegmentedControl,
   Popover,
   toast,
   Toasts,
   TooltipHost,
   trackWindowFocus,
+  type PaletteRow,
+  type PaletteSection,
 } from "../ui/src/index";
 import "./palette.css";
 import "../ui/src/styles/index.css";
@@ -190,6 +195,95 @@ function Overlays() {
   );
 }
 
+interface DemoCommand extends PaletteRow {
+  menu: string;
+}
+
+const DEMO_COMMANDS: DemoCommand[] = [
+  { id: "list:new", title: "New List", menu: "File", keys: chordLabel("Mod+N") },
+  { id: "list:rename", title: "Rename List…", menu: "File" },
+  { id: "list:archive", title: "Archive List", menu: "File", disabled: true },
+  { id: "view:sidebar", title: "Show Sidebar", menu: "View", icon: <Sidebar size={16} />, keys: chordLabel("Mod+Alt+S") },
+  { id: "view:weekends", title: "Show Weekends", menu: "View", keys: chordLabel("Mod+Shift+W") },
+  { id: "view:dark", title: "Dark Scheme", menu: "View", icon: <Moon size={16} /> },
+  { id: "go:today", title: "Go to Today", menu: "Go", keys: chordLabel("Mod+T") },
+  { id: "go:errands", title: "Errands", menu: "Go", detail: "List · 4 entries" },
+  { id: "go:garden", title: "Garden", menu: "Go", detail: "List · 12 entries" },
+];
+const DEMO_PREFIXES = [
+  { char: ">", label: "Commands", menus: ["File", "View"] },
+  { char: "#", label: "Lists", menus: ["Go"] },
+];
+/** How long the made-up search takes, long enough to press Return before it ends. */
+const DEMO_SEARCH_MS = 900;
+
+function demoSections(text: string, weekends: boolean): PaletteSection[] {
+  const prefix = DEMO_PREFIXES.find((p) => text.startsWith(p.char));
+  const query = prefix ? text.slice(1) : text;
+  const commands = DEMO_COMMANDS.filter((command) => !prefix || prefix.menus.includes(command.menu)).map((command) =>
+    command.id === "view:weekends" ? { ...command, checked: weekends } : command,
+  );
+  if (query.trim()) return [{ caption: "Results", rows: ranked(commands, query, (c) => [c.title, c.menu]).map((c) => ({ ...c, detail: c.detail ?? c.menu })) }];
+  return ["File", "View", "Go"].map((menu) => ({ caption: menu, rows: commands.filter((command) => command.menu === menu) }));
+}
+
+function DemoPalette({ onClose, onRan }: { onClose: () => void; onRan: (title: string) => void }) {
+  const [text, setText] = useState("");
+  const [searched, setSearched] = useState("");
+  const [weekends, setWeekends] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearched(text), text ? DEMO_SEARCH_MS : 0);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const prefix = DEMO_PREFIXES.find((p) => text.startsWith(p.char));
+  const run = (row: PaletteRow) => {
+    onRan(row.title);
+    // An option stays in the palette, so it can be switched back.
+    if (row.id === "view:weekends") setWeekends((on) => !on);
+    else onClose();
+  };
+  return (
+    <Palette
+      query={text}
+      sections={demoSections(searched, weekends)}
+      loading={searched !== text}
+      onQueryChange={setText}
+      onRun={run}
+      onClose={onClose}
+      texts={{ placeholder: prefix ? `Search ${prefix.label.toLowerCase()}` : "Search lists and commands" }}
+      footer={(active) => (
+        <>
+          {DEMO_PREFIXES.map((p) => (
+            <button key={p.char} type="button" tabIndex={-1} className="palette__prefix" aria-pressed={prefix === p} onClick={() => setText(prefix === p ? "" : p.char)}>
+              <kbd className="keycap">{p.char}</kbd>
+              {p.label}
+            </button>
+          ))}
+          <span className="palette__spacer" />
+          <span>↩ {active?.checked === undefined ? "run" : "switch"}</span>
+          <span>esc close</span>
+        </>
+      )}
+    />
+  );
+}
+
+function PaletteDemo() {
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState("Nothing run yet");
+  return (
+    <Section title="Command palette">
+      <div className="playground__row">
+        <button className="btn" title="Type, then press Return before the results arrive" onClick={() => setOpen(true)}>
+          Open palette
+        </button>
+        <span style={{ minWidth: 140, color: "var(--text-secondary)" }}>{last}</span>
+      </div>
+      {open && <DemoPalette onClose={() => setOpen(false)} onRan={setLast} />}
+    </Section>
+  );
+}
+
 /** One section per `@burrow/ui` component, in both schemes, with made-up content (docs/testing.md). */
 function Playground() {
   const [scheme, setScheme] = useState<Scheme>("light");
@@ -208,6 +302,7 @@ function Playground() {
       <BaseControls />
       <Menus />
       <Overlays />
+      <PaletteDemo />
       <MenuHost />
       <ConfirmHost />
       <Toasts />

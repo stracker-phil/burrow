@@ -25,6 +25,9 @@ release collects under **Unreleased**.
 - `burrow-core`: `bus` (`CommandBus<H, E, T>`, `Command`, families, `BusError`, `CommandStatus`).
 - `burrow-tauri`: `menu` (`MenuSpec`, `plan`, `Plan::update_from`, `MenuBar`, `accelerator`): the menu bar from
   a table, updated in place and rebuilt only when items or keys change.
+- `burrow-core`: `keys` (`Chord`, `normalize`, `KeyOverrides`), `keybindings` (`KeybindingsStore`, `KeyEdit`,
+  `KeyDefaults`, `holders`) and `log_dir::prepare`; `burrow-tauri`: `log` (`private_log_dir`, `log_plugin`,
+  `init_logging`, `log_builder`).
 - `@burrow/ui` styles: `@burrow/ui/styles.css` (motion, metrics, base, controls and every component's
   stylesheet), the token contract `PALETTE_TOKENS`, BEM classes (ADR 0010).
 - `@burrow/ui` overlays: `Modal`, `confirm` with `ConfirmHost` and `ConfirmSheet`, `Popover`, `toast` with
@@ -43,6 +46,8 @@ release collects under **Unreleased**.
   `setPageCommandErrorHandler`, `usePageCommands`, `useBindingLabel`.
 - `@burrow/ui` theme: `applyAppearance`, `followAppearance`, `useAppearance`, `resolveScheme`, `applyLook`,
   `applyTextSize` (`data-scheme` and `data-accent` on `<html>`, the `restyling` guard).
+- `@burrow/ui` palette: `Palette` with `PaletteRow`, `PaletteSection`, `PaletteTexts`: the command palette's
+  shell with wrapping arrows and a Return that waits for loading results.
 - Docs: `docs/ui.md` and `docs/crates.md` describe every export; ADRs 0009–0011.
 
 ### Migration

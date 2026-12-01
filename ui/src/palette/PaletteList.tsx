@@ -1,0 +1,106 @@
+import { Check } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { keyCaps, rowsKey, type PaletteRow, type PaletteSection } from "./rows";
+
+/** Sized with the row's text, so a text size setting scales it. */
+const CHECK = "1.15em";
+
+interface Props {
+  /** The listbox's id, which the input controls; row ids start with it. */
+  id: string;
+  label: string;
+  sections: PaletteSection[];
+  active: PaletteRow | null;
+  loading: boolean;
+  /** Shown when no row is left and none is loading. */
+  empty: string;
+  onHighlight: (row: PaletteRow) => void;
+  onRun: (row: PaletteRow) => void;
+}
+
+/** The DOM id of a row, for the input's `aria-activedescendant`. */
+export const rowDomId = (listId: string, rows: PaletteRow[], row: PaletteRow | null) => (row ? `${listId}-${rows.indexOf(row)}` : undefined);
+
+/** The sections of a palette as a listbox; the highlighted row stays in view. */
+export function PaletteList({ id, label, sections, active, loading, empty, onHighlight, onRun }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const filled = sections.filter((section) => section.rows.length > 0);
+  const rows = filled.flatMap((section) => section.rows);
+  // Every row keeps the slot once one row fills it, so the titles line up.
+  const leads = rows.some((row) => row.icon !== undefined || row.checked !== undefined);
+  const activeId = active?.id;
+  const firstId = rows[0]?.id;
+  const shown = rowsKey(rows);
+
+  // Also when the rows change under the same highlight.
+  useEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    // Back at the first row its caption shows too.
+    if (activeId === undefined || activeId === firstId) list.scrollTop = 0;
+    else list.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId, firstId, shown]);
+
+  return (
+    <div ref={ref} id={id} className={leads ? "palette__list palette__list--leads scroller" : "palette__list scroller"} role="listbox" aria-label={label} aria-busy={loading}>
+      {filled.map((section, at) => {
+        const captionId = `${id}-caption-${at}`;
+        return (
+          <div
+            key={`${at}:${section.caption ?? ""}`}
+            className="palette__section"
+            role={section.caption === undefined ? "presentation" : "group"}
+            aria-labelledby={section.caption === undefined ? undefined : captionId}
+          >
+            {section.caption !== undefined && (
+              <div id={captionId} className="palette__caption">
+                {section.caption}
+              </div>
+            )}
+            {section.rows.map((row) => (
+              <Row key={row.id} row={row} domId={rowDomId(id, rows, row)} active={row.id === activeId} onHighlight={onHighlight} onRun={onRun} />
+            ))}
+          </div>
+        );
+      })}
+      {rows.length === 0 && !loading && <div className="palette__empty">{empty}</div>}
+    </div>
+  );
+}
+
+interface RowProps {
+  row: PaletteRow;
+  domId: string | undefined;
+  active: boolean;
+  onHighlight: (row: PaletteRow) => void;
+  onRun: (row: PaletteRow) => void;
+}
+
+function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
+  return (
+    <div
+      id={domId}
+      className="palette__row"
+      role="option"
+      aria-selected={active}
+      aria-checked={row.checked}
+      aria-disabled={row.disabled || undefined}
+      // Only a moved pointer highlights: a list that scrolls under a resting pointer keeps its highlight.
+      onMouseMove={() => onHighlight(row)}
+      onClick={() => !row.disabled && onRun(row)}
+    >
+      <span className="palette__lead">{row.checked ? <Check size={CHECK} strokeWidth={2.2} aria-hidden="true" /> : row.icon}</span>
+      <span className="palette__title">{row.title}</span>
+      {row.detail && <span className="palette__detail">{row.detail}</span>}
+      {row.keys && (
+        <span className="palette__keys">
+          {keyCaps(row.keys).map((cap, at) => (
+            <kbd key={at} className="keycap">
+              {cap}
+            </kbd>
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
