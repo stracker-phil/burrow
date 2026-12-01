@@ -48,5 +48,5 @@ instead of the empty list. Burrow checks itself the same way (`crates/burrow-cor
 
 ## Adding a module
 
-[extracting.md](extracting.md). A module without a Tauri type goes to `burrow-core`; whatever differs per app
+[extracting.md](extracting.md). A module without a Tauri type goes to `burrow-core` (tokio is allowed there, ADR 0005); whatever differs per app
 comes in as an argument, a generic parameter or a trait (ADR 0007).

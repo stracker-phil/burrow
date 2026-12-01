@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-01).
+Accepted (2026-12-01). Changed 2026-12-01: tokio is allowed in `burrow-core`.
 
 ## Context
 
@@ -13,7 +13,10 @@ promise no network requests unless their own ADR allows them.
 
 ## Decision
 
-- `crates/burrow-core`: no Tauri dependency. Compiles fast, tests without a window.
+- `crates/burrow-core`: no Tauri dependency. Compiles fast, tests without a window. It may depend on tokio
+  (default features off, only the features a module uses, added with the first module that needs it): the
+  JSON store's async update and the single-instance socket need a runtime and no Tauri type, and every app
+  already has tokio through Tauri.
 - `crates/burrow-tauri`: depends on `tauri = "2"` and `burrow-core`, added with its first module.
 - Both live in one Cargo workspace (`Cargo.toml`), version from `workspace.package`, `publish = false`.
 - Neither crate takes an HTTP client, server or socket library that reaches outside the machine. Generic
@@ -21,6 +24,10 @@ promise no network requests unless their own ADR allows them.
 
 - Rejected: one crate with a `tauri` feature: feature unification makes it easy to pull Tauri into code that
   should not need it, and tests of the core would compile Tauri.
+- Rejected: a third crate for what needs tokio but not Tauri: one more manifest, pin and release surface, and
+  no consumer exists that wants `burrow-core` without tokio.
+- Rejected: tokio behind a cargo feature of `burrow-core`: a second build to test, for the same missing
+  consumer.
 - Rejected: one crate per module: many manifests and versions for small modules.
 
 ## Consequences
