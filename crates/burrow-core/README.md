@@ -16,6 +16,8 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits, `open_read_only` for a second process |
 | `bus` | `CommandBus`: the app's commands by id, with families, enabled and checked checks, generic over host, error and title type |
 | `instance`, `ipc` | One instance per app (`forward_or_lock`) and its CLI over a private Unix socket (`bind`, `serve`, `request`) |
+| `keys`, `keybindings` | Key bindings as text (`Chord`, `normalize`) and the owner's bindings in a file (`KeybindingsStore`, `KeyEdit`) |
+| `log_dir` | `prepare`: a private log folder with private log files |
 | `log_text` | `sanitize_log_text`: bounds outside text and escapes line breaks before it is logged |
 | `no_network` | `declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`: the check behind an app's network decision |
 | `test_util` | `temp_config_dir()` for tests; in an app behind the `test-util` feature |

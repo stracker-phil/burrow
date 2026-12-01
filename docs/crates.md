@@ -29,6 +29,14 @@ app converts it once (`impl From<SaveError> for AppError`), in its own words and
 | `ipc` | `bind(socket, &lock)`, `serve(listener, handler, read_timeout)` | The owner's Unix socket: 0600 in a 0700 folder, a stale file replaced only with the lock, at most `MAX_CONNECTIONS` (32) at once, the peer's uid checked, one line of at most `MAX_MESSAGE_BYTES` (64 KiB) read within `read_timeout` |
 | | `Handler` | The app's side: its `Message`, `Result` and `Error` types, `handle(message)`, `kind(message)` for the log, `malformed()` for a line it cannot read, and `keep_open(message)` to take a connection over after the reply (a `watch` stream) |
 | | `try_forward(socket, message, timeout)`, `request(…)`, `open_request(…)` | The second process: a one-way message (`Forward::{Delivered, NoInstance, Rejected}`), a request with its `Result<R, E>` reply (`None` when nothing listens), and a request that keeps the connection for stream lines (`OpenReply`: the reply and a reader) |
+| `keys` | `Chord::parse(binding)`, `.binding()`, `.accelerator()`, `.key()`, `.is_function_key()`, the modifier flags | One key with its modifiers, read from the stored form (`Mod+Shift+K`) or a Tauri accelerator in any case and order; for an app's own rules about which keys a command may take |
+| | `normalize(binding)`, `effective_binding(command, default, overrides)`, `KeyOverrides` | The stored normal form; the binding a command has now; the owner's bindings by command id (`None` is "no key"), the map the menu plan takes |
+| `keybindings` | `KeybindingsStore::open(path, renamed)` | The owner's bindings in a JSON file, read tolerantly: other spellings are normalised, an unreadable entry is dropped, ids in `renamed` move to their new name. Clones share the value |
+| | `apply(&edit, &defaults)`, `apply_async(…)` | One change as one update and one save; `true` when something changed |
+| | `KeyEdit::{set, clear, reset, reset_all, replace}`, `.taking_from(holders)`, `.apply_to(map, defaults)` | The change: a key equal to the default removes the override; `taking_from` leaves the named holders without that key in the same step (Reassign); `apply_to` applies the same rules to a map kept elsewhere |
+| | `overrides()`, `effective(command, defaults)`, `holders(command, binding, defaults)` | Reads; `holders` names the other commands that hold a key, for "already used by" |
+| | `KeyDefaults::new(table)`, `KeyError::{NoCommand, InvalidBinding, Save}`, `repaired(overrides, renamed)` | The app's default table; the store's error for the app to convert; the tolerant read as a function |
+| `log_dir` | `prepare(dir, file_names)` | Makes the log folder 0700 and its log files 0600, creating the named ones without following a planted link |
 | `log_text` | `sanitize_log_text(text)` | Bounds outside text to 4096 bytes and escapes line breaks before it is logged |
 | `no_network` | `NETWORK_CRATES`, `declared_network_dependencies(manifest_text)`, `resolved_network_crates(manifest_path)` | The check behind an app's network decision; see below |
 | `test_util` (feature `test-util`) | `temp_config_dir()` | A private temp folder standing in for the config dir, in tests |
@@ -64,6 +72,8 @@ instead of the empty list. Burrow checks itself the same way (`crates/burrow-cor
 |---|---|---|
 | `navigation` | `guard()` | A plugin that keeps every webview on the app's own pages: `.plugin(burrow_tauri::navigation::guard())` |
 | | `is_app_page(url)` | The rule itself: the bundled pages, and in debug builds the dev server on port 1420 |
+| `log` | `private_log_dir()`, `log_plugin()`, `init_logging(level)` | Three plugins, registered in this order: the log folder made private before the log file opens, the log plugin with the family's settings (stdout and a file, 5 MB, three files kept), the level the app chose |
+| | `log_builder()` | The same settings unbuilt, for an app that adds a target or a module level |
 | `menu` | `MenuSpec::new(title, entries)`, `MenuSpec::grouped(title, groups)`, `Item::new(label, command).key(binding).check()`, `Native::*`, `Entry` | The menu bar as a table the app builds in a function: items name command ids, `Native` holds the macOS items (`Native::Hide.with_text(…)` for a translated label) |
 | | `plan(menus, commands, overrides)` → `Plan` | Pure: leaves out items of unknown commands and the separators and menus that leaves empty, and gives each item its state from the bus and its accelerator from the owner's bindings (`KeyOverrides`). `Plan::items()` feeds the palette |
 | | `Plan::update_from(shown)` → `Update::{InPlace(changes), Rebuild}` | What it takes to get from the shown bar to this plan: per-item enabled and checked changes, or a rebuild when items, labels or keys differ |

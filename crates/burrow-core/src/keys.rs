@@ -1,0 +1,300 @@
+//! Key bindings as text: the stored form (`Mod+Shift+K`), read from any spelling the page or a Tauri
+//! accelerator uses, and the accelerator text Tauri's menu items take (`CmdOrCtrl+Shift+K`).
+
+use std::collections::BTreeMap;
+
+/// The owner's bindings by command id; `None` means the command has no key.
+pub type KeyOverrides = BTreeMap<String, Option<String>>;
+
+/// `(typed character, Tauri's name)` for the punctuation keys an accelerator can name.
+const PUNCTUATION: &[(&str, &str)] = &[
+    (",", "Comma"),
+    (".", "Period"),
+    ("[", "BracketLeft"),
+    ("]", "BracketRight"),
+    ("-", "Minus"),
+    ("=", "Equal"),
+    ("\\", "Backslash"),
+    (";", "Semicolon"),
+    ("'", "Quote"),
+    ("/", "Slash"),
+    ("`", "Backquote"),
+];
+
+/// `(spelling, stored name)` for the named keys, each under its own name and its other spellings.
+const NAMED: &[(&str, &str)] = &[
+    ("Enter", "Enter"),
+    ("Return", "Enter"),
+    ("Escape", "Escape"),
+    ("Esc", "Escape"),
+    ("Tab", "Tab"),
+    ("Backspace", "Backspace"),
+    ("Delete", "Delete"),
+    ("Space", "Space"),
+    ("ArrowUp", "ArrowUp"),
+    ("Up", "ArrowUp"),
+    ("ArrowDown", "ArrowDown"),
+    ("Down", "ArrowDown"),
+    ("ArrowLeft", "ArrowLeft"),
+    ("Left", "ArrowLeft"),
+    ("ArrowRight", "ArrowRight"),
+    ("Right", "ArrowRight"),
+    ("Home", "Home"),
+    ("End", "End"),
+    ("PageUp", "PageUp"),
+    ("PageDown", "PageDown"),
+];
+
+/// One key with its modifiers, for an app's own rules about which keys a command may take.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Chord {
+    /// ⌘ is held (`Mod`).
+    pub command: bool,
+    /// ⌃ is held (`Ctrl`).
+    pub control: bool,
+    /// ⌥ is held (`Alt`).
+    pub option: bool,
+    /// ⇧ is held (`Shift`).
+    pub shift: bool,
+    /// In the stored spelling: `K`, `,`, `ArrowUp`, `F5`.
+    key: String,
+}
+
+impl Chord {
+    /// Reads a stored binding or a Tauri accelerator in any case and order; `None` without exactly one key.
+    pub fn parse(binding: &str) -> Option<Self> {
+        let mut chord = Self::default();
+        for part in split(binding.trim()) {
+            let part = part.trim();
+            if let Some(flag) = chord.modifier(part) {
+                *flag = true;
+            } else if chord.key.is_empty() {
+                chord.key = stored_key(part)?;
+            } else {
+                return None;
+            }
+        }
+        (!chord.key.is_empty()).then_some(chord)
+    }
+
+    fn modifier(&mut self, part: &str) -> Option<&mut bool> {
+        match part.to_ascii_lowercase().as_str() {
+            "mod" | "cmd" | "command" | "meta" | "super" | "cmdorctrl" | "commandorcontrol" => {
+                Some(&mut self.command)
+            }
+            "ctrl" | "control" => Some(&mut self.control),
+            "alt" | "option" => Some(&mut self.option),
+            "shift" => Some(&mut self.shift),
+            _ => None,
+        }
+    }
+
+    /// The key without its modifiers, as it is stored (`K`, `,`, `ArrowUp`, `F5`).
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    /// Whether the key is `F1` to `F24`, which a menu item may take without ⌘ or ⌃.
+    pub fn is_function_key(&self) -> bool {
+        function_key(&self.key).is_some()
+    }
+
+    /// The one spelling a binding is stored and compared in: `Mod+Ctrl+Alt+Shift+Key`.
+    pub fn binding(&self) -> String {
+        self.joined(["Mod", "Ctrl", "Alt", "Shift"], self.shift, &self.key)
+    }
+
+    /// Tauri's accelerator text, `CmdOrCtrl+Ctrl+Alt+Shift+Key`; `None` for a key Tauri cannot name.
+    pub fn accelerator(&self) -> Option<String> {
+        // Accelerators have no `+` key: it is ⇧ with the `=` key.
+        let (shift, key) = match self.key.as_str() {
+            "+" => (true, "Equal"),
+            key => (self.shift, accelerator_key(key)?),
+        };
+        Some(self.joined(["CmdOrCtrl", "Ctrl", "Alt", "Shift"], shift, key))
+    }
+
+    fn joined(&self, names: [&str; 4], shift: bool, key: &str) -> String {
+        let held = [self.command, self.control, self.option, shift];
+        let mut parts: Vec<&str> = names
+            .into_iter()
+            .zip(held)
+            .filter_map(|(name, held)| held.then_some(name))
+            .collect();
+        parts.push(key);
+        parts.join("+")
+    }
+}
+
+/// Splits on `+`; a trailing `++` (or a bare `+`) is the `+` key, as in `Mod+Shift++`.
+fn split(binding: &str) -> Vec<&str> {
+    if binding == "+" {
+        return vec!["+"];
+    }
+    match binding.strip_suffix("++") {
+        Some(modifiers) => modifiers.split('+').chain(["+"]).collect(),
+        None => binding.split('+').collect(),
+    }
+}
+
+/// The stored spelling of a key. A single character is any key the page can record; a longer name is a
+/// known key under any of its spellings, or a name of letters and digits kept as written.
+fn stored_key(part: &str) -> Option<String> {
+    let mut chars = part.chars();
+    if let (Some(c), None) = (chars.next(), chars.next()) {
+        let mut upper = c.to_uppercase();
+        return match (upper.next(), upper.next()) {
+            (Some(single), None) => Some(single.to_string()),
+            _ => Some(c.to_string()),
+        };
+    }
+    let known = PUNCTUATION
+        .iter()
+        .map(|(typed, name)| (*name, *typed))
+        .chain(NAMED.iter().copied())
+        .find(|(spelling, _)| spelling.eq_ignore_ascii_case(part))
+        .map(|(_, stored)| stored.to_string());
+    known.or_else(|| function_key(part)).or_else(|| {
+        let is_name = !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric());
+        is_name.then(|| part.to_string())
+    })
+}
+
+/// Tauri's name for a stored key.
+fn accelerator_key(key: &str) -> Option<&str> {
+    let mut chars = key.chars();
+    if let (Some(c), None) = (chars.next(), chars.next()) {
+        if c.is_ascii_alphanumeric() {
+            return Some(key);
+        }
+        return PUNCTUATION
+            .iter()
+            .find(|(typed, _)| *typed == key)
+            .map(|(_, name)| *name);
+    }
+    let named = NAMED.iter().any(|(_, stored)| *stored == key);
+    (named || function_key(key).is_some()).then_some(key)
+}
+
+/// `F1` to `F24`, in upper case.
+fn function_key(part: &str) -> Option<String> {
+    let number: u8 = part.strip_prefix(['F', 'f'])?.parse().ok()?;
+    (1..=24).contains(&number).then(|| format!("F{number}"))
+}
+
+/// A binding in its stored form, from any spelling; `None` for text that names no single key.
+pub fn normalize(binding: &str) -> Option<String> {
+    Chord::parse(binding).map(|chord| chord.binding())
+}
+
+/// The binding a command has now: the owner's when there is one (which may be "no key"), else `default`.
+pub fn effective_binding<'a>(
+    command: &str,
+    default: Option<&'a str>,
+    overrides: &'a KeyOverrides,
+) -> Option<&'a str> {
+    match overrides.get(command) {
+        Some(binding) => binding.as_deref(),
+        None => default,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_gives_one_stored_form_for_every_spelling() {
+        for (input, expected) in [
+            ("CmdOrCtrl+Shift+K", "Mod+Shift+K"),
+            ("shift+cmd+k", "Mod+Shift+K"),
+            ("CmdOrCtrl+Comma", "Mod+,"),
+            ("Mod+Up", "Mod+ArrowUp"),
+            ("Mod++", "Mod++"),
+            ("Mod+é", "Mod+É"),
+        ] {
+            assert_eq!(normalize(input).as_deref(), Some(expected), "{input}");
+        }
+    }
+
+    #[test]
+    fn normalize_refuses_text_without_exactly_one_key() {
+        for input in ["Mod+Shift", "", "Mod+K+J"] {
+            assert_eq!(normalize(input), None, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn a_plus_key_is_shift_and_equal_in_an_accelerator() {
+        let chord = Chord::parse("Mod++").unwrap();
+
+        assert_eq!(
+            chord.accelerator().as_deref(),
+            Some("CmdOrCtrl+Shift+Equal")
+        );
+        assert_eq!(chord.binding(), "Mod++");
+    }
+
+    #[test]
+    fn a_key_tauri_cannot_name_has_no_accelerator() {
+        assert_eq!(Chord::parse("Mod+é").unwrap().accelerator(), None);
+    }
+
+    #[test]
+    fn function_keys_run_from_f1_to_f24() {
+        for (input, expected) in [
+            ("F24", true),
+            ("F25", false),
+            ("f5", true),
+            ("Mod+K", false),
+        ] {
+            assert_eq!(
+                Chord::parse(input).unwrap().is_function_key(),
+                expected,
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_function_key_is_stored_in_upper_case() {
+        assert_eq!(Chord::parse("f5").unwrap().key(), "F5");
+    }
+
+    #[test]
+    fn the_modifier_flags_are_set_as_written() {
+        let chord = Chord::parse("ctrl+alt+Shift+k").unwrap();
+        assert!(!chord.command && chord.control && chord.option && chord.shift);
+
+        let chord = Chord::parse("Cmd+K").unwrap();
+        assert!(chord.command && !chord.control && !chord.option && !chord.shift);
+    }
+
+    #[test]
+    fn a_binding_lists_its_modifiers_in_a_fixed_order() {
+        assert_eq!(
+            Chord::parse("shift+alt+ctrl+cmd+ArrowUp")
+                .unwrap()
+                .binding(),
+            "Mod+Ctrl+Alt+Shift+ArrowUp"
+        );
+    }
+
+    #[test]
+    fn effective_binding_prefers_the_override_even_when_it_is_no_key() {
+        let mut overrides = KeyOverrides::new();
+        overrides.insert("a".into(), Some("Mod+J".into()));
+        overrides.insert("b".into(), None);
+
+        assert_eq!(
+            effective_binding("a", Some("Mod+K"), &overrides),
+            Some("Mod+J")
+        );
+        assert_eq!(effective_binding("b", Some("Mod+K"), &overrides), None);
+        assert_eq!(
+            effective_binding("c", Some("Mod+K"), &overrides),
+            Some("Mod+K")
+        );
+        assert_eq!(effective_binding("c", None, &overrides), None);
+    }
+}
