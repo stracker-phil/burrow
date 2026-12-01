@@ -11,5 +11,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+burrow-core = { path = "../burrow-core" }
 log = "0.4"
 tauri = "2"

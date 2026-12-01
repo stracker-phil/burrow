@@ -19,6 +19,11 @@ app converts it once (`impl From<SaveError> for AppError`), in its own words and
 | `json_store` | `JsonStore::{open, open_with(path, repair)}` | A `JsonFile` with its value in memory, for the app's own process; `repair` shapes the loaded value. Clones share the value |
 | | `JsonStore::open_read_only(path, repair)` | For a second process (CLI, MCP server, helper): never moves a file aside or writes; a changing update fails with `SaveError::ReadOnly` |
 | | `read(f)`, `update(f)`, `update_async(f)` | `update` is the one way to change the value: `f` changes a copy, the copy is saved, then swapped in, so a failed save or a panic keeps the old value; an unchanged value is not written. `update_async` saves on tokio's blocking pool, for async commands |
+| `bus` | `CommandBus<H, E, T>::new(report)` | The app's commands by id, without a Tauri type: `H` is the host handlers act on (an `AppHandle`, a test double), `E` the app's error (`From<BusError>`), `T` the title type (`&'static str`, or a translated text so a missing translation does not compile). `report` gets every failure of `run` |
+| | `Command::new(id, title)` → `.help`, `.hidden`, `.quits`, `.enabled_when`, `.checked_when`, `.run` / `.run_now` | One command. `.family(arg)` makes it a prefix family (`app:settings:<page>`) whose handler and checks get the argument (`.enabled_for`, `.checked_for`, `.choices`, `.argument_from_words`) |
+| | `add`, `add_family`, `knows`, `info`, `family`, `state`, `is_enabled`, `is_checked`, `list(host)` | Registration and lookup; an exact id goes before a family, the longest prefix wins. `list` gives every command with its state now, for the palette |
+| | `start(host, id)`, `run_or_err`, `run` | `start` refuses an unknown id or a disabled command with `E::from(BusError::Unknown \| Disabled)` before any work runs; `run` reports instead of returning |
+| | `available(host)`, `CommandStatus` | The bus as "does it exist, is it enabled, is it checked", which the menu plan reads |
 | `instance` | `forward_or_lock(config_dir, lock_name, socket, message, timeouts)` | The first thing a launch does: hand `message` to the running instance (`Launch::Forwarded`) or become it (`Launch::Owner(lock)`). A lock error is `LaunchError::Lock`: a launch never goes on unlocked. While another process holds the lock but does not answer yet, it waits up to `timeouts.startup` |
 | | `lock(config_dir, lock_name)`, `InstanceLock` | The instance lock alone; `None` while another process holds it. Dropping the value releases it |
 | `ipc` | `bind(socket, &lock)`, `serve(listener, handler, read_timeout)` | The owner's Unix socket: 0600 in a 0700 folder, a stale file replaced only with the lock, at most `MAX_CONNECTIONS` (32) at once, the peer's uid checked, one line of at most `MAX_MESSAGE_BYTES` (64 KiB) read within `read_timeout` |
@@ -59,6 +64,23 @@ instead of the empty list. Burrow checks itself the same way (`crates/burrow-cor
 |---|---|---|
 | `navigation` | `guard()` | A plugin that keeps every webview on the app's own pages: `.plugin(burrow_tauri::navigation::guard())` |
 | | `is_app_page(url)` | The rule itself: the bundled pages, and in debug builds the dev server on port 1420 |
+| `menu` | `MenuSpec::new(title, entries)`, `MenuSpec::grouped(title, groups)`, `Item::new(label, command).key(binding).check()`, `Native::*`, `Entry` | The menu bar as a table the app builds in a function: items name command ids, `Native` holds the macOS items (`Native::Hide.with_text(…)` for a translated label) |
+| | `plan(menus, commands, overrides)` → `Plan` | Pure: leaves out items of unknown commands and the separators and menus that leaves empty, and gives each item its state from the bus and its accelerator from the owner's bindings (`KeyOverrides`). `Plan::items()` feeds the palette |
+| | `Plan::update_from(shown)` → `Update::{InPlace(changes), Rebuild}` | What it takes to get from the shown bar to this plan: per-item enabled and checked changes, or a rebuild when items, labels or keys differ |
+| | `MenuBar::{new, begin, show(app, turn, plan), clicked(app, id)}` | The only code that calls Tauri's menu API, always on the main thread and never under a lock. `begin` before the state is read orders concurrent refreshes; `show` updates in place or rebuilds; `clicked` undoes macOS's own toggle of a check item |
+| | `accelerator(binding)`, `menu_accelerator(binding)`, `effective_binding(command, default, overrides)` | A stored binding as Tauri accelerator text; a menu item gets one only for ⌘ or ⌃ combinations and function keys |
+
+### Refreshing the menu bar
+
+```rust
+let turn = bar.begin();                       // before reading any state
+let menus = menus(&place);                    // the app's table, from its current state
+let plan = burrow_tauri::menu::plan(&menus, &bus.available(&app), &overrides);
+bar.show(&app, turn, plan);                   // from any thread
+```
+
+The caller only ever hands over a finished plan, so it cannot hold a lock across a menu call
+(the catalog's `main-thread-only-dispatches`).
 
 ## Adding a module
 
