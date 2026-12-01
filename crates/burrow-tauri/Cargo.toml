@@ -10,5 +10,6 @@ publish.workspace = true
 [lints]
 workspace = true
 
-# `tauri = "2"` and `burrow-core` join with the first module that needs them.
 [dependencies]
+log = "0.4"
+tauri = "2"

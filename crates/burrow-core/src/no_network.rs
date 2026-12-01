@@ -1,0 +1,173 @@
+//! The check behind an app's "no network" decision: no crate that opens a connection is declared in the
+//! manifest or resolved into the dependency tree. An app calls both functions from a test and asserts the
+//! results are empty (or equal to the crates its network decision allows).
+
+use std::path::Path;
+use std::process::Command;
+
+/// Crates that make network requests. A declared dependency whose name contains one of these counts too
+/// (`tauri-plugin-http-foo`, `reqwest-middleware`).
+pub const NETWORK_CRATES: [&str; 11] = [
+    "reqwest",
+    "hyper",
+    "ureq",
+    "isahc",
+    "surf",
+    "attohttpc",
+    "curl",
+    "tauri-plugin-updater",
+    "tauri-plugin-http",
+    "tauri-plugin-websocket",
+    "tungstenite",
+];
+
+/// The network dependencies a `Cargo.toml` text declares, in any `*dependencies` section.
+pub fn declared_network_dependencies(manifest: &str) -> Vec<String> {
+    dependency_names(manifest)
+        .into_iter()
+        .filter(|name| NETWORK_CRATES.iter().any(|banned| name.contains(banned)))
+        .collect()
+}
+
+fn dependency_names(manifest: &str) -> Vec<String> {
+    let mut in_dependencies = false;
+    let mut names = Vec::new();
+    for line in manifest.lines().map(str::trim) {
+        if let Some(header) = line.strip_prefix('[') {
+            let header = header.trim_end_matches(']');
+            in_dependencies = header.ends_with("dependencies");
+            if let Some((_, name)) = header.split_once("dependencies.") {
+                names.push(name.to_string());
+            }
+            continue;
+        }
+        if in_dependencies
+            && !line.starts_with('#')
+            && let Some((name, _)) = line.split_once('=')
+        {
+            names.push(name.trim().trim_matches('"').to_string());
+        }
+    }
+    names
+}
+
+/// The network crates in the resolved tree of normal dependencies for Apple Silicon, asked from
+/// `cargo tree --offline`. `Err` when cargo fails or prints an empty tree, so a broken call never passes
+/// as "no network".
+pub fn resolved_network_crates(manifest_path: &Path) -> Result<Vec<String>, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let output = Command::new(cargo)
+        .args(["tree", "--prefix", "none", "-e", "normal", "--offline"])
+        .args(["--target", "aarch64-apple-darwin", "--manifest-path"])
+        .arg(manifest_path)
+        .output()
+        .map_err(|e| format!("cargo tree did not run: {e}"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+    }
+    let tree = String::from_utf8_lossy(&output.stdout);
+    let crates: Vec<&str> = tree
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .collect();
+    if crates.is_empty() {
+        return Err("cargo tree printed no crate".into());
+    }
+    Ok(NETWORK_CRATES
+        .iter()
+        .filter(|banned| crates.contains(banned))
+        .map(|banned| banned.to_string())
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn declared(manifest: &str) -> Vec<String> {
+        declared_network_dependencies(manifest)
+    }
+
+    #[test]
+    fn a_manifest_with_only_safe_crates_declares_no_network_dependency() {
+        let manifest = r#"
+[package]
+name = "demo"
+
+[dependencies]
+serde = "1"
+serde_json = "1"
+log = "0.4"
+"#;
+        assert_eq!(declared(manifest), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_network_crate_under_dependencies_is_found() {
+        let manifest = "[dependencies]\nserde = \"1\"\nreqwest = \"0.13\"\n";
+        assert_eq!(declared(manifest), ["reqwest"]);
+    }
+
+    #[test]
+    fn the_table_header_form_is_found() {
+        let manifest = "[dependencies.reqwest]\nversion = \"0.13\"\nfeatures = [\"json\"]\n";
+        assert_eq!(declared(manifest), ["reqwest"]);
+    }
+
+    #[test]
+    fn every_kind_of_dependency_section_counts() {
+        for (section, name) in [
+            ("[dev-dependencies]", "ureq"),
+            ("[build-dependencies]", "curl"),
+            ("[target.'cfg(unix)'.dependencies]", "isahc"),
+            ("[workspace.dependencies]", "surf"),
+        ] {
+            let manifest = format!("{section}\n{name} = \"1\"\n");
+            assert_eq!(declared(&manifest), [name], "{section}");
+        }
+    }
+
+    #[test]
+    fn a_name_containing_a_network_crate_is_found() {
+        for (line, name) in [
+            ("reqwest-middleware = \"0.4\"", "reqwest-middleware"),
+            ("\"tauri-plugin-http\" = \"2\"", "tauri-plugin-http"),
+            (
+                "tauri-plugin-http-foo = { version = \"2\" }",
+                "tauri-plugin-http-foo",
+            ),
+        ] {
+            let manifest = format!("[dependencies]\n{line}\n");
+            assert_eq!(declared(&manifest), [name], "{line}");
+        }
+    }
+
+    #[test]
+    fn several_network_dependencies_are_listed_in_manifest_order() {
+        let manifest =
+            "[dependencies]\nhyper = \"1\"\nserde = \"1\"\n[dev-dependencies]\nureq = \"3\"\n";
+        assert_eq!(declared(manifest), ["hyper", "ureq"]);
+    }
+
+    #[test]
+    fn a_commented_out_line_is_ignored() {
+        let manifest = "[dependencies]\n# reqwest = \"0.13\"\n    # hyper = \"1\"\nserde = \"1\"\n";
+        assert_eq!(declared(manifest), Vec::<String>::new());
+    }
+
+    #[test]
+    fn keys_outside_dependency_sections_are_ignored() {
+        let manifest = r#"
+[package]
+name = "hyper-thing"
+
+[features]
+hyper = []
+net = ["reqwest"]
+
+[dependencies]
+serde = "1"
+"#;
+        assert_eq!(declared(manifest), Vec::<String>::new());
+    }
+}
