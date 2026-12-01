@@ -1,0 +1,50 @@
+# Extracting a module into Burrow
+
+How a component, hook or Rust module moves from the apps into Burrow (ADR 0008). One module per step; the
+step ends with a commit here and a commit in the reference app.
+
+## 1. Pick the reference
+
+The [roadmap](roadmap.md) row names the copies in the apps and how far they differ. Take the most complete
+copy as the base and list what the others do better (Hamster's checked-row start in menus, Launcher's paused
+toast timer). For a module whose copies disagree on behavior, the open decision goes to the owner first and
+is recorded in the catalog before any code moves (`record` mode).
+
+## 2. Cut the app out
+
+Find every place the module touches its app and turn it into an input
+([`public-api.md`](../.claude/rules/public-api.md)):
+
+| In the app | In Burrow |
+|---|---|
+| `useStore` (menu, palette, toasts) | a prop, a callback, or state inside the component |
+| `useT()`, English literals | a `texts` prop with English defaults |
+| `api.*` calls | a callback the app passes |
+| an app-only hook (Hamster's `useCoversPdf`) | an optional callback (`onOverlay(open, element)`) |
+| the app's IPC enum, command host | a generic parameter or trait |
+
+Keep the surface to what two apps use today.
+
+## 3. Move the code and its tests
+
+- Code into `ui/src/<module>/` or `crates/<crate>/src/<module>.rs`; export it from the one door.
+- The app's tests come along, rewritten against the public API by the `write-*-unit-test` agent; behaviors
+  the other copies added get tests too.
+- A UI module gets its section in `playground/main.tsx`.
+- Its styles move with it and use the family tokens.
+
+## 4. Adopt it in the reference app
+
+In the same piece of work, the reference app replaces its copy with the Burrow version through a local path
+([adopting.md](adopting.md) → Working on Burrow and an app at once), wraps it, and its tests and debug app
+stay green. Only then is the module done.
+
+## 5. Record it
+
+- `CHANGELOG.md` → Unreleased: the new export.
+- [roadmap.md](roadmap.md): the row moves to Done with the release it ships in.
+- [architecture.md](architecture.md) → Repository map, and the crate or package README.
+- Propose to the owner pointing the catalog entry's **Reference** at the Burrow module
+  ([`catalog.md`](../.claude/rules/catalog.md)).
+- Release when the owner asks ([releasing.md](releasing.md)); the reference app then moves from the path to
+  the tag. Other apps adopt it in their own sessions, from the changelog.

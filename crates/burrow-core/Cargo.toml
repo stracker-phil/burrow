@@ -1,0 +1,13 @@
+[package]
+name = "burrow-core"
+description = "App-agnostic infrastructure for the family's macOS apps, without Tauri"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

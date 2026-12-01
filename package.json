@@ -1,0 +1,51 @@
+{
+  "name": "@burrow/ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared React components, styles and hooks for the family's macOS apps",
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:stracker-phil/burrow",
+  "exports": {
+    ".": "./ui/src/index.ts"
+  },
+  "files": [
+    "ui/src",
+    "!ui/src/**/*.test.ts",
+    "!ui/src/**/*.test.tsx",
+    "!ui/src/test-setup.ts"
+  ],
+  "scripts": {
+    "test": "bun run test:ui && bun run test:rust",
+    "test:ui": "vitest run",
+    "test:rust": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test --workspace",
+    "lint": "tsc --noEmit && eslint . && PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo clippy --workspace --lib -- -D warnings",
+    "playground": "vite playground",
+    "release": "scripts/release.sh"
+  },
+  "peerDependencies": {
+    "lucide-react": "^1.57.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.8",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.0.2",
+    "eslint": "10.12.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "^30.1.3",
+    "lucide-react": "^1.57.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.71.0",
+    "vite": "^8.0.16",
+    "vitest": "^5.0.5"
+  }
+}

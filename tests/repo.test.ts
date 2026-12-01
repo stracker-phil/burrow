@@ -1,0 +1,107 @@
+// @vitest-environment node
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(import.meta.dirname, "..");
+
+const readText = (path: string) => readFileSync(join(root, path), "utf8");
+const readJson = (path: string) => JSON.parse(readText(path));
+
+interface MarketplaceEntry {
+  name: string;
+  source: string;
+  version: string;
+}
+
+const pkg = readJson("package.json");
+const marketplaceEntries: MarketplaceEntry[] = readJson(".claude-plugin/marketplace.json").plugins;
+
+function workspaceVersion(): string | undefined {
+  const section = readText("Cargo.toml").match(/^\[workspace\.package\]\s*\n([\s\S]*?)(?=^\[|(?![\s\S]))/m);
+  return section?.[1].match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+}
+
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? filesUnder(path) : [path];
+  });
+}
+
+function frontmatterName(markdown: string): string | undefined {
+  const frontmatter = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+  return frontmatter?.match(/^name:\s*["']?(.+?)["']?\s*$/m)?.[1];
+}
+
+const specifierPattern = /(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
+
+describe("repository", () => {
+  it("carries one version in package.json, Cargo.toml, plugin.json and marketplace.json", () => {
+    const versions = {
+      "package.json": pkg.version,
+      "Cargo.toml": workspaceVersion(),
+      "plugin.json": readJson("plugin/.claude-plugin/plugin.json").version,
+      ...Object.fromEntries(marketplaceEntries.map((entry) => [`marketplace ${entry.name}`, entry.version])),
+    };
+    expect(marketplaceEntries.length).toBeGreaterThan(0);
+    expect(new Set(Object.values(versions)), JSON.stringify(versions)).toEqual(new Set([pkg.version]));
+  });
+
+  it.each(marketplaceEntries.map((entry) => [entry.name, entry] as const))(
+    "points the marketplace entry %s at a plugin folder whose manifest has the same name",
+    (_name, entry) => {
+      const manifest = join(entry.source, ".claude-plugin/plugin.json");
+      expect(existsSync(join(root, manifest)), `${manifest} is missing`).toBe(true);
+      expect(readJson(manifest).name).toBe(entry.name);
+    },
+  );
+
+  it("names every skill's folder in its SKILL.md frontmatter", () => {
+    const skillsDir = join(root, "plugin/skills");
+    const folders = readdirSync(skillsDir).filter((name) => statSync(join(skillsDir, name)).isDirectory());
+    expect(folders.length).toBeGreaterThan(0);
+    for (const folder of folders) {
+      const skillFile = join(skillsDir, folder, "SKILL.md");
+      expect(existsSync(skillFile), `${folder}/SKILL.md is missing`).toBe(true);
+      expect(frontmatterName(readFileSync(skillFile, "utf8")), `${folder}/SKILL.md`).toBe(folder);
+    }
+  });
+
+  it("keeps ui/src free of Tauri imports and of relative imports leaving ui/", () => {
+    const uiDir = join(root, "ui");
+    const offenders = filesUnder(join(uiDir, "src"))
+      .filter((file) => /\.tsx?$/.test(file))
+      .flatMap((file) =>
+        [...readFileSync(file, "utf8").matchAll(specifierPattern)]
+          .map((match) => match[1])
+          .filter((specifier) => {
+            if (specifier.startsWith("@tauri-apps/")) return true;
+            if (!specifier.startsWith(".")) return false;
+            return relative(uiDir, resolve(dirname(file), specifier)).startsWith("..");
+          })
+          .map((specifier) => `${relative(root, file)}: ${specifier}`),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it("holds no path under a home folder in any tracked text file", () => {
+    const homePath = new RegExp("/" + "Users/[A-Za-z0-9._-]+/");
+    const binary = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".woff", ".woff2", ".pdf"]);
+    const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter((file) => file && !binary.has(extname(file).toLowerCase()) && existsSync(join(root, file)));
+    expect(files.length).toBeGreaterThan(0);
+    const offenders = files.filter((file) => homePath.test(readText(file)));
+    expect(offenders).toEqual([]);
+  });
+
+  it("exports an existing entry file and expects react and react-dom as peers", () => {
+    expect(existsSync(join(root, pkg.exports["."]))).toBe(true);
+    expect(Object.keys(pkg.peerDependencies)).toEqual(expect.arrayContaining(["react", "react-dom"]));
+  });
+});

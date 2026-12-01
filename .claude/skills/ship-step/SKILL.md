@@ -1,0 +1,29 @@
+---
+name: ship-step
+description: Finish a step in Burrow - clean up and review the code, check the public API and the changelog, run tests and lint through the ci agent, look at UI changes in the playground, then commit. Use at the end of every change.
+---
+
+1. Run the `clean-up-code` skill on the uncommitted changes.
+2. Spawn one `review-code-cleanliness` agent per changed source file (`review CHANGES in <file>`), in
+   parallel. Apply the findings that hold; weigh the `Consider` questions and mention open ones in the report.
+3. Read the diff against `.claude/rules/public-api.md`: does shared code import anything of an app? Did an
+   export, a prop's meaning or a `pub` item change? A breaking change needs its migration steps under
+   **Unreleased → Migration** in `CHANGELOG.md`; every change gets a line under **Unreleased**.
+4. Run `cargo fmt --all`, then spawn one `ci` agent for "All unit tests", then "Lint" (one after the other).
+   If the change touches a module with `#[ignore]` integration tests, also run "Integration". Fix failures
+   (test fixes go back to the `write-*-unit-test` agent) and run `ci` again until green.
+5. For a UI change: add or update the component's section in `playground/main.tsx`, start
+   `bun run playground` in the background, check both schemes and click every changed control twice
+   (`.claude/rules/stable-controls.md`). Stop the dev server when done. Say in the report what was looked at
+   and what only tests cover.
+6. Update the affected `docs/` page (a new module goes into `docs/architecture.md` → Repository map and its
+   roadmap row moves to Done); add an ADR for a new decision about Burrow itself. Check that no real data
+   slipped in (`.claude/rules/demo-data.md`).
+7. A change under `plugin/skills/app-blueprint/` happens only with the owner's yes to the exact text
+   (`.claude/rules/catalog.md`) and is committed on its own.
+8. Stage the step's files by path (check `git status` for stray files), then commit following
+   `.claude/rules/commits.md`. Never push.
+9. When the change is something an app should adopt now, say so and offer `scripts/release.sh`
+   (`docs/releasing.md`); release only when the owner asks.
+10. Report: what changed, the `ci` summary, what was checked in the playground and what by tests only, any
+    step skipped and why, open review questions, the changelog and migration lines.

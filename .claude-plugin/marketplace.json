@@ -1,0 +1,17 @@
+{
+  "name": "burrow",
+  "owner": {
+    "name": "Philipp Stracker"
+  },
+  "metadata": {
+    "description": "The agentic framework of a family of personal macOS apps (Tauri 2, Rust, React)"
+  },
+  "plugins": [
+    {
+      "name": "burrow",
+      "source": "./plugin",
+      "description": "The family blueprint: decision catalog, design language, hardening rules and templates for setting up, aligning and reviewing the apps",
+      "version": "0.1.0"
+    }
+  ]
+}

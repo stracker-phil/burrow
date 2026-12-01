@@ -1,0 +1,15 @@
+.DS_Store
+target/
+node_modules/
+dist/
+*.local
+*.log
+
+# Working documents, not part of the repo
+docs/plan/
+
+# Track project Claude tooling (overrides global ignore), but not local settings
+!.claude/
+.claude/settings.local.json
+.claude/worktrees/
+.claude/scheduled_tasks.lock
