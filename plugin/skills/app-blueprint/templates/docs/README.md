@@ -20,17 +20,13 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 - [`commits.md`](../.claude/rules/commits.md)
 - [`demo-data.md`](../.claude/rules/demo-data.md)
 - [`stable-controls.md`](../.claude/rules/stable-controls.md)
+- [`robustness.md`](../.claude/rules/robustness.md)
 - [`rust-test-conventions.md`](../.claude/rules/rust-test-conventions.md)
 - [`ts-test-conventions.md`](../.claude/rules/ts-test-conventions.md)
 
-## Sibling apps
+## Sibling apps and Burrow
 
-__App__ is one app of the owner's family and shares their stack, process and look (family catalog: the
-user-level `app-blueprint` skill). When this repo has no answer yet, look there (read-only):
-
-| App | Path | Take from it |
-|---|---|---|
-| Taskboard | `../taskboard` | the newest decisions: scripts, ship-step, demo seed, menus, palette, motion, tooltips, Settings window, status bar, CSP and navigation guard, network gateway, rusqlite |
-| Daybook | `../daybook` | the Rust command bus (`docs/commands.md`), extra windows on a native layer, menu-bar app, global shortcuts, local HTTP API, JSON stores with repair |
-| TimeTracker | `../timetracker` | SQLite through sqlx, undo as ops, the seeds and showcase, performance tests, socket `watch`, the MCP server |
-| DataBee | `../databee` | optional features as inline plugins, ports with fakes (`Database`, `SecretStore`), the `Secret` type |
+__App__ is one app of the owner's family and shares their stack, process and look. When this repo has no
+answer yet, look in the family catalog (the `burrow` plugin's `app-blueprint` skill, `../burrow`): its
+`references/apps.md` lists the sibling apps and what each is the reference for. Read them; never write to
+them.
