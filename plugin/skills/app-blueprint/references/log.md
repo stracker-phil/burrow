@@ -1,6 +1,13 @@
 # Catalog log
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
+
+- 2026-12-01: Cleanup after a full check against the seven apps: the log moved to `log.md`; per-app ADR
+  numbers dropped (options name their apps, an app's ADR names the slug); references corrected and pointed at
+  Burrow where it ships the code; entries point at `ux.md` and `hardening.md` instead of repeating them;
+  template corrections and one sibling list in `apps.md`; Burrow folded into the new and align modes; `ux.md`
+  Tokens points at Burrow's token contract; one ADR per decision, updated when it changes (was: never edited,
+  a new record supersedes). Shown as eight commits, approved by the owner.
 - 2026-11-27: After the first review round of all seven apps (`review-<app>.md`): new `hardening.md` (rules,
   checks, references, shared helpers, the review mode) and the template rule `robustness.md`; new entries
   main-thread-only-dispatches, idle-means-idle, links-navigate-and-prefill, logs-carry-no-content,
