@@ -1,10 +1,9 @@
-//! App-agnostic infrastructure for the family's macOS apps that needs no Tauri: locks, private folders,
-//! atomic JSON files, log text (`docs/roadmap.md`). Modules arrive as apps extract them
-//! (`docs/extracting.md`).
+//! App-agnostic infrastructure for the family's macOS apps that needs no Tauri (`docs/crates.md`).
 
 pub mod fs;
 pub mod json_file;
 pub mod lock;
 pub mod log_text;
+pub mod no_network;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
