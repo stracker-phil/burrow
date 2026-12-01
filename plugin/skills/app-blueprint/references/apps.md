@@ -35,6 +35,6 @@ app folders (not in any repository); its Open table lists what that app still ow
 
 ## ADR numbering
 
-Each app numbers its own ADRs from 0001; the same decision has different numbers in different apps (the
-catalog's Apps line maps them). New apps write their founding ADRs in the order of `decisions.md` sections 1–9,
+Each app numbers its own ADRs from 0001; the same decision has different numbers in different apps. An ADR
+that inherits a family decision names the slug under Status, which is how a record is found. New apps write their founding ADRs in the order of `decisions.md` sections 1–9,
 so their low numbers read like the catalog.

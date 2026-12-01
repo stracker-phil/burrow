@@ -14,7 +14,7 @@ latest state and older apps can be brought up to date.
 
 | File | Holds | Read when |
 |---|---|---|
-| `references/decisions.md` | The catalog: every family decision (slug, decision, why, rejected, options, reference code, per-app ADR numbers) | Always; it is the source of truth |
+| `references/decisions.md` | The catalog: every family decision (slug, decision, why, rejected, options, reference code) | Always; it is the source of truth |
 | `references/apps.md` | The apps, their paths, what each is the reference for, identity conventions | Before reading any app's code |
 | `references/ux.md` | The family design language | Any UI work, new app, or align |
 | `references/hardening.md` | The rules the code reviews produced: failure, check, code to copy, shared helpers; the review procedure | Any backend or page code, align, mode `review` |
@@ -42,7 +42,7 @@ Pick the mode from the request; ask only when it is unclear.
 
 The files of this skill are the owner's single source for every app. Never edit them on your own judgment:
 not while setting up or aligning an app, not because something "clearly" belongs in the catalog, not to fix
-an Apps line or a typo. Propose the exact text, wait for an explicit yes to that text, then apply exactly
+a reference or a typo. Propose the exact text, wait for an explicit yes to that text, then apply exactly
 that (`references/record.md`). When new or align work turns up something catalog-worthy, mention it to the
 owner as a candidate and stop there.
 
@@ -52,7 +52,7 @@ owner as a candidate and stop there.
   code; write only to the app the task is about, inside its own process (its `CLAUDE.md`, rules, `ship-step`).
 - The catalog names a reference file for each decision. Paths drift: confirm a file exists before pointing
   a plan or a copy at it, and prefer the symbol name over the path when they disagree.
-- Each app numbers its ADRs itself; the catalog's Apps line maps a decision to each app's number.
+- Each app numbers its ADRs itself; an ADR that inherits a family decision names the slug under Status.
 - Demo data only: nothing written into any repo (plans, ADRs, docs, templates) may carry the owner's real
   data, names, customers, paths under the home folder or tokens.
 

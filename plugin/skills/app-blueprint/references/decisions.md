@@ -5,11 +5,11 @@ are copies adapted to each app. It changes only with the owner's explicit consen
 approved change is listed in `log.md`.
 
 Each entry has a stable **slug** (templates reference it as `{{adr:<slug>}}`), its **Decision**, the **Why**,
-what was **Rejected**, **Options** where apps legitimately differ, a **Reference** implementation to copy, and
-the **Apps** line: each app's ADR number, `–` when the app has no record, `n/a` when the decision doesn't
-apply, `dev` for a recorded deviation, `– (page)` when docs hold it without an ADR (counts as adopted). A short note in parentheses may follow any value.
-A `–` on a **Choice** means the app hasn't recorded its pick yet: an owner decision for the align plan. App abbreviations: TB Taskboard, DY Daybook, TT TimeTracker,
-DB DataBee, LA Launcher, HA Hamster, CM Claude Manager (paths in `apps.md`).
+what was **Rejected**, **Options** where apps legitimately differ, and a **Reference** to copy from: the app
+and the symbol, a path only where no symbol names the place. An option names the apps that took it. The
+catalog does not track each app's ADR numbers: an app's ADR names the slug it inherits under Status, so
+`grep -rl '<slug>' docs/adr` in the app finds its record. App abbreviations: TB Taskboard, DY Daybook, TT
+TimeTracker, DB DataBee, LA Launcher, HA Hamster, CM Claude Manager (folders in `apps.md`).
 
 The failure modes behind many entries (what went wrong in an app before the rule existed, the check that
 finds it, the code to copy) are in `hardening.md`; entries point there as "Hardening §n".
@@ -48,7 +48,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** One copy of each rule, unit-tested without a DOM.
 - **Rejected:** Splitting logic between Rust and the page; the rule ends up duplicated or untested.
 - **Reference:** any feature folder in TB `src-tauri/src/`; `docs/architecture.md` → Design rules.
-- **Apps:** TB 0001 · DY 0001 · TT 0001 · DB 0001 · LA 0001 · HA 0001 · CM 0001
 
 ### ipc-in-api-files (Core)
 - **Decision:** Only `src/api/index.ts` and `src/<module>/api.ts` import `@tauri-apps/*`; everything else
@@ -57,7 +56,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** One mockable, visible contract per module; a module can be removed as a folder.
 - **Rejected:** `invoke`/`listen` scattered through components; one shared API file for all modules.
 - **Reference:** TB `src/api/index.ts`, `src/test/apiMock.ts`, `src/test/boundary.test.ts`.
-- **Apps:** TB 0002 · DY 0002 · TT 0002 · DB 0002 · LA 0002 · HA 0002 · CM 0002
 
 ### errors-as-kinds (Core)
 - **Decision:** Every command returns `Result<T, AppError>`; `AppError` (thiserror) serializes to a stable
@@ -66,7 +64,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   shape.
 - **Why:** Parsing English messages is fragile.
 - **Reference:** TB `src-tauri/src/error.rs`, `toAppError` in `src/api/index.ts`.
-- **Apps:** TB 0003 · DY 0003 · TT 0003 · DB 0003 · LA 0003 · HA 0003 · CM 0003
 
 ### generated-ipc-types (Core)
 - **Decision:** Every IPC type derives `ts_rs::TS` and exports camelCase to `src/api/types.gen.ts` (one
@@ -76,7 +73,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Hand-written mirrors drift.
 - **Rejected:** Hand-written TS types; specta/tauri-specta; JSON Schema.
 - **Reference:** templates `.cargo/config.toml`, `package.json` (`types`, `lint`).
-- **Apps:** TB 0004 · DY 0004 · TT 0004 · DB 0014 · LA 0004 · HA 0004 · CM 0004
 
 ### panics-unwind (Core)
 - **Decision:** The release profile keeps `panic = "unwind"`, so a bug fails one command. Locks go through
@@ -87,7 +83,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Rejected:** `panic = "abort"` (the template default); manual `catch_unwind`.
 - **Reference:** TB `src-tauri/src/lock.rs`, template `Cargo.toml` `[profile.release]`; LA `devenv/mod.rs`
   `Finally`.
-- **Apps:** TB 0005 · DY 0005 · TT 0014 · DB 0017/0047 · LA 0005 · HA 0005 · CM 0005
 
 ### small-feature-modules (Core)
 - **Decision:** Folders by feature: `src-tauri/src/<feature>/` with pure logic, a thin `commands.rs` and its
@@ -100,7 +95,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The earlier apps stayed changeable exactly where this held.
 - **Rejected:** Layering by type (all commands in one place); a trait per module.
 - **Reference:** TB `src-tauri/src/handlers.rs`, `src/modules.ts`; DB `src/modules.ts` + registries.
-- **Apps:** TB 0014 · DY 0034 · TT – (docs/adapting.md) · DB 0010/0015 · LA 0006 · HA 0006 · CM 0006
 
 ### one-write-path (Core)
 - **Decision:** Every change to the app's data goes through one write function of the data layer, which
@@ -113,7 +107,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   (Hardening §2).
 - **Why:** One place for validation, events and undo; no lost concurrent edits.
 - **Reference:** TB `Db::write`; TT `recordings::ops`; DY `vault::writer` (`NoteWriter::edit_note`).
-- **Apps:** TB 0019 · DY 0015 · TT 0010 · DB 0007 · LA 0007 · HA 0007 · CM 0007
 
 ### commands-in-rust (Core)
 - **Decision:** App-level actions are commands of one Rust bus: colon ids with prefix families
@@ -126,9 +119,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   hidden.
 - **Rejected:** A handler wired per surface; everything in the page; page logic moved into Rust.
 - **Options:** A smaller *catalog* variant (ids, titles, keys, `Runs::Page`/`Runs::Rust`, no arguments) is
-  fine for an app whose commands take no arguments (DB 0036).
+  fine for an app whose commands take no arguments (DB).
 - **Reference:** DY `src-tauri/src/bus/` + `docs/commands.md` (most complete); TB `src-tauri/src/bus/`.
-- **Apps:** TB 0012 · DY 0017 · TT 0038 · DB 0036 (catalog) · LA 0008 · HA 0008/0046 (catalog) · CM 0008
 
 ### cli-asks-the-running-app (Core)
 - **Decision:** The app binary is also the CLI. The first process binds `<app>.sock` (0600, peer-uid check)
@@ -143,8 +135,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   fails instead of going on as an unlocked owner.
 - **Why:** One implementation of every action, with undo; no second writer racing the app.
 - **Rejected:** A CLI that opens the data itself; `tauri-plugin-single-instance` (argv lands in logs).
-- **Reference:** TB `src-tauri/src/instance.rs`, `ipc/`, `cli/`, `remote/`; DB 0005 for secret-safe handoff.
-- **Apps:** TB 0008 · DY 0008 · TT 0017 · DB 0005 · LA 0009 · HA 0009 · CM 0009
+- **Reference:** TB `src-tauri/src/instance.rs`, `ipc/`, `cli/`, `remote/`; DB for the secret-safe handoff.
 
 ### rust-formats-time-and-dates (Recommended)
 - **Decision:** Timestamps are stored as UTC milliseconds (`i64`) or UTC text with ms; date math (local days,
@@ -155,8 +146,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The platform knows the region's rules; no dependency and no hand-kept locale code.
 - **Rejected:** A JS date library; hand-rolled formatting; local wall-clock storage.
 - **Reference:** TT `db/time.rs`, `calendar/locale.rs`, `calendar/titles.rs`.
-- **Apps:** TB – · DY – (`locale.rs` reads AppleLocale, no NSDateFormatter) · TT 0011/0025 · DB n/a · LA 0010
-  · HA 0010 · CM 0010
 
 ### sibling-apps-talk-through-the-cli (Core)
 - **Decision:** Apps of the family integrate only through each other's CLI (`--json`), `watch` stream or URL
@@ -169,8 +158,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The owning app keeps its validation and single writer; the CLI is the contract.
 - **Reference:** DY `timetracker/client.rs`, `jira/taskboard.rs`, `docs/adapting.md` → External tools;
   LA `src-tauri/src/cli/tests.rs` (`list_json_keeps_the_fields_daybook_reads`).
-- **Apps:** TB – (receiving: Daybook opens issues) · DY 0022/0031 · TT 0009 (receiving) · DB n/a · LA
-  0011/0047 · HA 0011 · CM 0011
 
 ### main-thread-only-dispatches (Core)
 - **Decision:** A Tauri command that touches a file, a database, a subprocess, the network, the tray or a
@@ -186,9 +173,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   "because the read is small".
 - **Reference:** DY `tray.rs` (`refresh`, `show`), `shortcuts/mod.rs` (`apply`, `apply_now`); TB
   `menu/place.rs` `refresh`; `store/json_store.rs` `update_async`. Hardening §1.
-- **Apps:** – in every app (rule from the 2026-11-27 reviews, no ADR yet; the tray, menu and shortcut part
-  holds in all seven since TT 1.6.0, LA 1.4.0 and CM 1.6.0; sync commands with I/O remain: TT review O2, HA
-  O13 and keybindings, DY O17)
 
 ### idle-means-idle (Recommended)
 - **Decision:** A hidden window stops its polls, clocks and event reloads and catches up once when it is
@@ -201,9 +185,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Rejected:** Polling regardless of visibility; an unbounded debounce.
 - **Reference:** TT `src/lib/useDocumentVisible.ts` (`useNow`, `useLiveReload`); DY `src/lib/visible.ts`,
   the vault watcher's cap, the call check's tick behavior. Hardening §1.
-- **Apps:** TB – (since 1.27.1) · DY – (open: review O12–O15) · TT – (open: review O2) · DB – (Stage poll) ·
-  LA – (open: review O12–O14) · HA – (no timers in the page) · CM – (watcher capped; refetch while hidden
-  unchecked)
 
 ## 2. Data
 
@@ -211,14 +192,14 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Decision:** App data lives in `~/Library/Application Support/<identifier>/`, files 0600 in a 0700 dir.
   Pick the lightest store that fits:
 - **Options:**
-  - **JSON files only** (DY 0012): settings and small state through `JsonStore`; no database until rows
+  - **JSON files only** (DY, LA, CM): settings and small state through `JsonStore`; no database until rows
     or queries demand one.
-  - **SQLite through rusqlite** (TB 0019): bundled SQLite (FTS5), WAL, one writer + readers on blocking
+  - **SQLite through rusqlite** (TB, HA): bundled SQLite (FTS5), WAL, one writer + readers on blocking
     threads, numbered embedded migrations under `user_version`, a newer file refused. Split owner data from
     disposable caches into separate files (ATTACH) so a cache reset never deletes the owner's work.
     Pragmas are set per connection and per attached schema; the reader pool tries every reader before it
     waits.
-  - **SQLite through sqlx** (TT 0006): async pool, `sqlx::migrate!` over `src-tauri/migrations/`,
+  - **SQLite through sqlx** (TT): async pool, `sqlx::migrate!` over `src-tauri/migrations/`,
     `open_read_only` for side processes (MCP), `open_memory` for tests, one repository module per table;
     `[profile.dev.package.libsqlite3-sys] opt-level = 3`.
   Settings, keybindings and UI state stay JSON in every option (they load before any database).
@@ -227,8 +208,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   index and per-write lookups read by key; the performance test measures today on a seeded large database
   (Hardening §3).
 - **Reference:** DY `store/json_file.rs`; TB `src-tauri/src/db/` (`migrate.rs`); TT `src-tauri/src/db/mod.rs`.
-- **Apps:** TB 0019 (rusqlite) · DY 0012 (JSON) · TT 0006 (sqlx) · DB n/a (user's databases) · LA 0012 (JSON)
-  · HA 0012 (rusqlite) · CM 0012 (JSON)
 
 ### json-stores-repair-on-load (Core)
 - **Decision:** JSON stores go through `JsonStore` over `JsonFile`: atomic writes (a temp file with a random
@@ -244,41 +223,38 @@ options and recording which. **Optional** capabilities are adopted only when the
   the repairing loader in a side process (an old MCP process renamed the running app's live file).
 - **Reference:** TB `src-tauri/src/store/`; DY `store/settings/`; DB `stage/settings.rs`, `JsonStore::open_read_only`; TT
   `Settings::peek`; LA `store/json_file.rs` `write_atomic`; HA `profiles::open`. Hardening §2.
-- **Apps:** TB – (docs/architecture.md) · DY 0013 · TT 0006 · DB 0016 · LA 0013 · HA 0013 · CM 0013
 
 ### reads (Choice)
 - **Options:**
-  - **TanStack Query** (TB 0018, TT 0040): page reads go through hooks in `src/queries/` (`staleTime:
+  - **TanStack Query** (TB, TT, LA, HA, CM): page reads go through hooks in `src/queries/` (`staleTime:
     Infinity`, no retry, one `queryClient` per window); `useEvents.ts` maps Rust events to the query keys
     they invalidate. zustand keeps UI-only state and writes. Best when the page pulls a lot of data.
     `invalidate` reruns a query that was fetching when the event came (a running read may have taken its
     rows before the change); every key is in the invalidation map or has a stated refresh trigger; no
     `useQuery` or effect fetch outside `src/queries/`; the client toasts every failed read unless a query
     opts out (`meta.quiet`).
-  - **Store + pushes** (DY 0042, DB 0034): zustand slices, `useApiResult` for one-shot pulls, `usePushed`
+  - **Store + pushes** (DY, DB): zustand slices, `useApiResult` for one-shot pulls, `usePushed`
     for Rust-pushed state. Best when Rust pushes most data or already decides staleness. Loads go through
     one versioned loader (the latest request wins; one in flight, one queued); per-session state carries its
     session id and leaves with the session.
   Both: while the next results load the previous ones stay, and nothing acts on them until the read settled
   (Hardening §5).
-- **Rejected:** Version counters with hand-written re-reads (TT before 0040).
+- **Rejected:** Version counters with hand-written re-reads (TT's first approach).
 - **Reference:** TB `src/queries/`; TT `src/queries/queryClient.ts` (`invalidate`); HA
   `src/queries/queryClient.ts` (errors); DY
   `src/lib/useApiResult.ts`, `usePushed.ts`, the coalescing `loadHub`.
-- **Apps:** TB 0018 · DY 0042 dev · TT 0040 · DB 0034 dev · LA 0014 · HA 0014 · CM 0014 (all TanStack Query)
 
 ### undo (Choice)
 - **Options:**
-  - **Ops with inverses** (TT 0010): every write is an `Op` with a computed inverse, applied in one
+  - **Ops with inverses** (TT, LA, HA): every write is an `Op` with a computed inverse, applied in one
     transaction; a bounded, non-persisted undo/redo stack in `AppState`; every write path (UI, CLI, MCP)
     goes through ops. The history lock is held from reading the entry to applying it; a restore drops
     references to rows deleted since, so a failed undo never blocks the stack.
-  - **Plan, review, apply** (DB 0007/0012): writes are planned in Rust with undo statements, held by id,
+  - **Plan, review, apply** (DB, CM): writes are planned in Rust with undo statements, held by id,
     shown for review, applied in one transaction. The webview applies by id only.
-  - **No undo, "Change back to X"** (TB 0044): for writes to a remote service; the revert is a new write,
+  - **No undo, "Change back to X"** (TB, DY): for writes to a remote service; the revert is a new write,
     labelled "Change back to …", never "Undo".
 - **Reference:** TT `recordings::ops`, `tags::kept_on`; HA `Db::undo`; DB `db/plans.rs`.
-- **Apps:** TB 0044 · DY – · TT 0010 · DB 0007 · LA 0015 (ops) · HA 0015 (ops) · CM 0015 (plans)
 
 ## 3. Security and network
 
@@ -288,24 +264,22 @@ options and recording which. **Optional** capabilities are adopted only when the
   telemetry, update check or crash reporting. `docs/adapting.md` → Network hosts lists every host and
   listener; a new one needs an ADR and a row there.
 - **Options:**
-  - **No network** (TT 0013): no HTTP client in the crate; unit tests scan `cargo tree` and `Cargo.toml` for
+  - **No network** (TT, LA, HA, CM): no HTTP client in the crate; unit tests scan `cargo tree` and `Cargo.toml` for
     reqwest/hyper/ureq/updater.
-  - **Listed hosts** (TB 0013, DY 0020): one HTTP client module (reqwest + rustls): DY `net.rs` with a fixed
-    `HOSTS` list; TB `jira/gateway/http.rs` with a host list built per connection at runtime (TB 0020) and
+  - **Listed hosts** (TB, DY): one HTTP client module (reqwest + rustls): DY `net.rs` with a fixed
+    `HOSTS` list; TB `jira/gateway/http.rs` with a host list built per connection at runtime and
     host helpers in `net.rs`. https only and no redirects in every client (an allowed host could otherwise
     forward a request with its headers anywhere); loopback http only under `cfg(test)`/debug. A clippy fence
     (`clippy.toml` `disallowed-types`) keeps reqwest inside that module.
     Remote APIs with broad tokens go through a typed gateway: a closed `Endpoint` enum, a guard table
-    checked before the wire, no redirects, a size cap (TB 0025). An app that calls a remote API with a token
+    checked before the wire, no redirects, a size cap. An app that calls a remote API with a token
     lists every endpoint it uses with the token scope it needs in `docs/scopes.md`; a new endpoint adds its
     row in the same commit (TB `docs/scopes.md`).
-  - **User-configured hosts only** (DB 0033): the only traffic is to hosts the owner typed in; no HTTP
+  - **User-configured hosts only** (DB): the only traffic is to hosts the owner typed in; no HTTP
     client at all. Decide and record what a non-loopback host gets: TLS, a warning or a refusal.
   A file saved from the network into a folder the owner opens carries `com.apple.quarantine`.
 - **Reference:** DY `src-tauri/src/net.rs`; TB `issues/download.rs`; TB `src-tauri/src/jira/gateway/`, `src-tauri/clippy.toml`; TT
   `lib.rs` no-network tests.
-- **Apps:** TB 0013/0020/0025 · DY 0020 · TT 0013 · DB 0033 (TLS open: review O1) · LA 0016 (none) · HA 0016
-  (none) · CM 0016 (none)
 
 ### secrets-in-keychain (Core, when the app has secrets)
 - **Decision:** Tokens and passwords live only in the Keychain behind a `SecretStore` trait (`Keychain` via
@@ -317,7 +291,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Secrets never reach a file, log, page or JSON reply.
 - **Rejected:** The `keyring` crate; a token file; derived `Debug`/`Serialize` on secret-holding types.
 - **Reference:** TB `src-tauri/src/secrets.rs`, `net::redact`; DB `connection.rs` `Secret`, `secrets/`.
-- **Apps:** TB 0021 · DY 0020 (inside the network record; Keychain service = identifier) · TT n/a · DB 0004
 
 ### hardened-runtime (Core)
 - **Decision:** `scripts/sign-app.sh` signs with `--options runtime`, plus `src-tauri/entitlements.plist`
@@ -332,7 +305,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   `<style>` elements, e.g. CodeMirror (DY, DB). Under the hardened runtime a missing entitlement fails
   silently (AppleScript error -1743): test every AppleScript/EventKit path in the **release** build.
 - **Reference:** TB `src-tauri/src/window/navigation.rs`, template `tauri.conf.json`; TT `entitlements.plist`.
-- **Apps:** TB 0049 · DY 0037 · TT 0033 · DB 0030 · LA 0017 · HA 0017 · CM 0017
 
 ### untrusted-content (Core, when the app shows outside content)
 - **Decision:** The webview never sends executable payloads: it references backend-held intents by id (a
@@ -350,8 +322,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Reference:** DB `db/plans.rs`, `save_paths.rs`, `TableFocus.tsx`; TB `src/lib/jiraHtml.ts`,
   `jira/gateway/avatar.rs`, `issues/inline_image.rs`; CM scan reads and the trust check before
   `claude mcp list`; DY `vault::commands::open_note`. Hardening §4.
-- **Apps:** TB 0027/0032/0042 · DY 0037 (notes) · TT 0033 (titles) · DB 0012 · LA 0018 (trust marker open:
-  review O1–O3) · HA 0018 · CM 0018 (allowed roots open: review S6, S7)
 
 ### links-navigate-and-prefill (Core)
 - **Decision:** A URL-scheme link, and anything else a web page, a mail or a note can start, only shows a
@@ -365,9 +335,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   histories).
 - **Reference:** TB `links.rs` (`LINKABLE_COMMANDS`, `LINKABLE_FAMILIES`); DB `db_commands.rs`
   `confirm_writes_from_outside`, `bus/catalog.rs` `CommandDef.writes`.
-- **Apps:** TB – · DY dev (links run automation actions; owner decision open: review O1) · TT dev (links
-  pause, stop and add rows; open: review O1) · DB 0049 · LA – (docs/architecture.md) · HA – (links only
-  navigate) · CM – (URL ignored)
 
 ### logs-carry-no-content (Core)
 - **Decision:** Log lines carry kinds, ids, counts and lengths: never a title, a name, a path under the home
@@ -378,8 +345,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Logs are files the owner shares when something breaks, and they outlive the data.
 - **Reference:** TB `commands.rs` `sanitize_log_text`, the gateway's parse errors; DB `error.rs`
   `AppError::log_summary` (kind and code); DY `NoteOp::kind`, `WriteError::kind`.
-- **Apps:** TB – (.claude/rules/no-issue-data-on-disk.md; open: review O1) · DY – (since 1.6.0;
-  `Actions.log` keeps content on purpose) · TT – · DB – (`AppError::log_summary`) · LA – · HA – · CM –
 
 ### tools-run-through-one-helper (Core, when the app runs other programs)
 - **Decision:** Every subprocess goes through one helper: a timeout; SIGTERM, a grace period, then SIGKILL;
@@ -394,8 +359,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Reference:** LA `run/system.rs` (`capture`, `finish_reading`, `wait_until`), `run/shell.rs` (`quote`,
   `open_with`), `stats/git.rs` (`--no-optional-locks -c core.fsmonitor=false -c core.hooksPath=/dev/null`,
   checked against a real hook); CM `connectors/run.rs`; DY `music/script.rs` `tell` (`--`).
-- **Apps:** TB – (`gh`; single flight open: review O12) · DY – (group kill open: review O19) · TT n/a · DB
-  n/a · LA – (the reference) · HA – (`tmutil` with a timeout) · CM – (`connectors/run.rs`, a copy of LA's)
 
 ## 4. Build and release
 
@@ -413,7 +376,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Note:** The first build with a new identity resets privacy grants (Accessibility, Automation,
   Calendars); warn the owner.
 - **Reference:** templates `scripts/sign-app.sh`, `scripts/create-signing-cert.sh`.
-- **Apps:** TB 0053 · DY 0036 · TT 0032 · DB 0029 · LA 0019 · HA 0019 · CM 0019
 
 ### release-versions (Core)
 - **Decision:** `bun run release major|minor|patch|X.Y.Z` (`scripts/release.sh`) is the only way to release.
@@ -431,7 +393,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   majors for breaking changes (signals breakage to consumers these personal tools don't have).
 - **Reference:** templates `scripts/release.sh`, `install.sh`, `clean-build.sh`, `app-pids.sh`, `stop-app.sh`;
   TT/DB `lib.rs` `version_is_the_same_in_cargo_tauri_config_and_package_json`.
-- **Apps:** TB 0054 · DY 0035 · TT 0043, 0047 · DB 0038 · LA 0020 · HA 0020 · CM 0020
 
 ### test-doubles-behind-test-util (Core)
 - **Decision:** Test doubles, fixtures and the demo seed compile under
@@ -441,7 +402,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Integration tests and the debug build need the doubles; release must not carry them.
 - **Rejected:** Compiling them unconditionally; a separate crate.
 - **Reference:** template `Cargo.toml` (`[features]`, `[dev-dependencies]`); TB `src-tauri/src/test_support/`.
-- **Apps:** TB 0006 · DY 0006 · TT 0015 · DB 0019 · LA 0021 · HA 0021 · CM 0021
 
 ## 5. Debug build
 
@@ -457,12 +417,11 @@ options and recording which. **Optional** capabilities are adopted only when the
   scripted check per release on a throwaway target.
 - **Why:** The repo is public; screenshots, e2e runs and agents must only ever see made-up data.
 - **Rejected:** One shared identity; a shared data folder plus a flag; seeding only by hand.
-- **Options:** A remote service can be faked as a loopback server the real client talks to (TB 0022:
+- **Options:** A remote service can be faked as a loopback server the real client talks to (TB:
   exercises the real sync path), or as a stand-in CLI script for sibling apps (DY).
 - **Reference:** TB for the identity consts and their tests (`src-tauri/src/lib.rs`, `tauri.debug.conf.json`)
   and the loopback fake (`test_support/demo/`, `fake_jira/`); TT for the first-run seed, `dev seed` and the
   `_REAL_` switch (`test_support/showcase/`, `dev.rs` `seed_first_run`, `real_capture`).
-- **Apps:** TB 0011 · DY 0014/0033 · TT 0031 · DB 0028 · 0046 dev · LA 0022 · HA 0022 · CM 0022
 
 ### debug-secrets-in-memory (Core, when the app has secrets)
 - **Decision:** Debug builds use an in-memory `SecretStore` seeded with a demo secret and never touch the
@@ -470,7 +429,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** No Keychain prompt on every rebuild; no real token in a debug build.
 - **Rejected:** A token file.
 - **Reference:** TB `state.rs` `secret_store`; DB `secrets/mod.rs` `app_store()`.
-- **Apps:** TB 0026 · DY dev (Keychain per identifier, 0033) · TT n/a · DB 0028
 
 ### debug-hooks (Core)
 - **Decision:** Debug-only hooks (`#[cfg(debug_assertions)]`, `dev.rs` or `dev/`): `<APP>_WINDOW_FRAME="x,y,w,h"`,
@@ -481,7 +439,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   panel, toolbar, first row or a clicked control), `screenshot-looks.sh`, a README-screenshots script.
   Never AppleScript clicks or keystrokes; never `open` (steals focus).
 - **Reference:** templates `scripts/dev/*`; TB `src-tauri/src/dev/`, `scripts/dev/e2e.sh`.
-- **Apps:** TB 0011 · DY – (docs/backend.md → Dev hooks) · TT 0031 · DB 0028 · LA 0023 · HA 0023 · CM 0023
 
 ## 6. Look
 
@@ -492,11 +449,10 @@ options and recording which. **Optional** capabilities are adopted only when the
   accent only on interactive things, the sheet's default button the only filled one. Details in `ux.md`.
 - **Why:** It sits beside Calendar and System Settings; the earlier web look was a dead end.
 - **Rejected:** Cards with borders, filled web buttons, chips, repeated toolbars.
-- **Options:** A main window may follow an owner-approved mockup in pixels (TB 0017, DY 0026); Settings
+- **Options:** A main window may follow an owner-approved mockup in pixels (TB, DY); Settings
   and behavior still follow the family language. A tool whose content is code may keep editor fonts and
-  schemes (DB 0035 dev).
+  schemes (DB).
 - **Reference:** TB `docs/ux.md`, `src/styles/base.css`.
-- **Apps:** TB 0010/0017 · DY 0011/0026 · TT 0024 · DB 0035 dev · LA 0024 · HA 0024 · CM 0024/0037
 
 ### color-palettes (Core)
 - **Decision:** Every color is a CSS custom property defined in `src/styles/palettes/`; palettes of a kind
@@ -505,22 +461,20 @@ options and recording which. **Optional** capabilities are adopted only when the
   3:1 meta and large text). Data colors are named hues (Apple system colors), never free hex.
 - **Why:** A new look is a palette file, not a refactor; a missing dark value fails a test, not a user.
 - **Reference:** TB `src/styles/palettes/`, `src/styles/colors.test.ts`, `contrast.test.ts`, `contrast.ts`.
-- **Apps:** TB 0007 · DY 0007 · TT 0016 · DB 0024/0041 · LA 0025 · HA 0025 · CM 0025
 
 ### appearance (Choice)
 - **Options:**
-  - **Automatic / Light / Dark, one palette each** (TB 0028): `light.css` and `dark.css` cover the whole
+  - **Automatic / Light / Dark, one palette each** (no app today): `light.css` and `dark.css` cover the whole
     window; `settings.appearance` = system | light | dark; `lib/theme.ts` sets `data-scheme` before first
     render and follows macOS on Automatic; no accent choice. Simplest; fits one designed look.
-  - **Automatic / Light / Dark, one palette each, plus an accent** (LA 0026/0042): as above, plus
+  - **Automatic / Light / Dark, one palette each, plus an accent** (TB, LA, HA): as above, plus
     `settings.accent` System or one of nine hues, changed through the one writer; the current Settings page
     is filled with the accent. Fits one designed look that still lets the owner pick a color.
-  - **A scheme per macOS mode plus an accent** (DY 0009/0010/0038, TT 0021/0022/0035): schemes Default
+  - **A scheme per macOS mode plus an accent** (DY, TT, CM): schemes Default
     (dark sidebar, light content), Light and Dark from four palettes (content/sidebar × light/dark);
     `lightScheme`/`darkScheme` settings, no app mode override; accent System or one of nine hues. Fits apps
     with a sidebar look or accent-driven tints.
-  - **Editor schemes** (DB 0024/0035): complete scheme files picked for light and dark.
-- **Apps:** TB 0028 · DY 0038 dev · TT 0035 dev · DB 0035 dev · LA 0042 · HA 0026 (accent) · CM 0026
+  - **Editor schemes** (DB): complete scheme files picked for light and dark.
 
 ### overlay-scrollbars (Recommended)
 - **Decision:** No `::-webkit-scrollbar` rule anywhere (it makes WebKit draw a permanent bar). Avoid
@@ -532,7 +486,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Native overlay bars appear only while scrolling, as on the Mac.
 - **Rejected:** Styled bars; JS-faded bars; a stable gutter.
 - **Reference:** DB `src/styles/app.css` `.scroller`; TB `src/styles/base.css`; `ux.md` → Scrollbars.
-- **Apps:** TB – (ux.md) · DY – (ux.md) · TT – (ux.md) · DB 0032 · LA 0027 · HA 0027 · CM 0027
 
 ### motion-and-stable-controls (Core)
 - **Decision:** Motion tokens only (`src/styles/motion.css`: `--motion-fast` 120ms, `--motion-base` 150ms,
@@ -548,7 +501,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   once where a glide would mislead, e.g. a row of controls switching to another view (TT `src/styles/motion.css`).
 - **Why:** Nothing jumps; the same click does the same thing again.
 - **Reference:** TB `src/lib/motion.ts` (+ tests), `src/styles/motion.css`, `.claude/rules/stable-controls.md`.
-- **Apps:** TB – (ux.md) · DY – (ux.md) · TT – (ux.md) · DB 0041 · LA 0028 · HA 0028 · CM 0028
 
 ### tooltip-host (Core)
 - **Decision:** One `TooltipHost` per window takes over every `title`: after 450ms, instantly within 600ms of
@@ -558,7 +510,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** Native tooltips are slow, inconsistent and can hang over overlays.
 - **Rejected:** Native `title`; a `<Tooltip>` wrapper per control.
 - **Reference:** TB `src/components/TooltipHost.tsx`.
-- **Apps:** TB – (ux.md) · DY 0039 · TT 0052 · DB 0040 · LA 0029 · HA 0029 · CM 0029
 
 ## 7. Interaction
 
@@ -571,7 +522,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** One look and keyboard behavior that follows the palettes and is testable.
 - **Rejected:** Native menus with custom icons (no captions, tiles or palette colors; IPC per menu).
 - **Reference:** TB `src/components/menu/`, `src/state/slices/menu.ts`, `ux.md` → Menus; TT `PopUpButton`.
-- **Apps:** TB 0034 · DY 0040 (on first need) · TT 0037 · DB 0045 · LA 0030 · HA 0030 · CM 0030
 
 ### palette-runs-the-menus (Core)
 - **Decision:** ⌘K opens a command palette that lists every enabled menu-bar item from the same `MENUS`
@@ -581,7 +531,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The palette and the menu bar can't disagree.
 - **Rejected:** A separate palette list; page commands listed in Rust.
 - **Reference:** TB `src-tauri/src/menu/palette.rs`, `src/palette/`.
-- **Apps:** TB 0043 · DY 0041 · TT 0039 · DB 0036 dev/0042 · LA 0031 · HA 0031 · CM 0031
 
 ### menu-bar-updated-in-place (Core)
 - **Decision:** The menu bar and tray are built once and then updated item by item: `set_enabled` and
@@ -592,9 +541,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Rejected:** Rebuilding the bar on every state change.
 - **Reference:** TB `src-tauri/src/menu/place.rs` (`show`, `update`, `BUILT_VIEWS`); TT `menu/sync.rs`;
   LA `src-tauri/src/menu/mod.rs` (`refresh`), `tray.rs`.
-- **Apps:** TB – (commit "Switch views instantly; update menus in place") · DY – · TT – · DB –
-  (docs/backend.md → Native menu) · LA – (commit "Rebuild the menu bar and tray only when they change") · HA
-  0032 · CM 0032
 
 ### keyboard-first (Core)
 - **Decision:** Every action is a command with a menu item, a palette entry and a rebindable shortcut (one
@@ -611,7 +557,6 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Reference:** DY `src/commands/index.ts` (`handleKeydown`), TB `takenByOverlay`, HA
   `commands/pageKeys.ts` and `components/Modal.tsx` (sheet stack), LA `components/InlineText.tsx` (IME);
   `ux.md` → Keys; LA `src/settings/shortcuts/` (Reassign, Reset); HA `lib/oneAtATime.ts`.
-- **Apps:** TB – (ux.md) · DY – (ux.md) · TT 0050 · DB 0036/0042 · LA 0032/0045 · HA 0033 · CM 0033
 
 ### settings-window (Core)
 - **Decision:** Settings is a window of its own (label `settings`, ~880×720, min 760×560, not
@@ -643,8 +588,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   `src/settings/controls.tsx` (`useScrollTarget`), `src/settings/searchIndex.test.tsx`;
   TB src/components/settings/status/StatusPage.tsx (DiagnosticValue), src/lib/clipboard.ts (copyWithToast),
   src-tauri/src/diagnostics/groups.rs (DiagnosticRow).
-- **Apps:** TB 0010 · DY – (ux.md, original) · TT 0034/0049/0051 · DB 0031/0042 · LA 0033/0045/0046 · HA 0034
-  · CM 0034
 
 ## 8. Windows and lifecycle
 
@@ -653,29 +596,26 @@ options and recording which. **Optional** capabilities are adopted only when the
   without a code is ignored; windows are declared `visible: false` and shown by Rust, so `--hidden` never
   flashes them. Launch requests are queued in Rust and pulled by the page (`take_launch_events`).
 - **Options:**
-  - **Dock app** (TB 0016, DB 0037): no tray; the Dock icon, `show` or `focus` brings it back.
-  - **Menu-bar app** (DY, TT 0007): a tray icon; the Dock icon only while a main or Settings window is
+  - **Dock app** (TB, DB, HA, CM): no tray; the Dock icon, `show` or `focus` brings it back.
+  - **Menu-bar app** (DY, TT, LA): a tray icon; the Dock icon only while a main or Settings window is
     open; launch at login as a LaunchAgent with `--hidden`.
 - **Reference:** TB `src-tauri/src/app.rs`, `launch.rs`; DY `tray.rs`, `window/mod.rs` `set_dock_icon`.
-- **Apps:** TB 0016 · DY – (ux.md) · TT 0007 · DB 0037 · LA 0034 (menu bar) · HA 0035 · CM 0035 (Dock)
 
 ### status-bar (Choice)
 - **Options:**
-  - **A status bar for app facts** (TB 0060, TT 0036): a ~32px row under the content panel on
+  - **A status bar for app facts** (TB, TT, DB, CM): a ~32px row under the content panel on
     `--window-bg` for app-wide facts only (background work, sync state, a running timer, totals); view
     facts stay with the view; details in tooltips; the empty bar drags the window; remote activity fades in
     after 300ms. Use it when app facts need a home with the sidebar hidden.
-  - **No status bar** (the earlier default of `native-look`).
-- **Apps:** TB 0060 · DY – · TT 0036 · DB 0043 · LA 0035 (none) · HA 0036 (none) · CM 0036
+  - **No status bar** (DY, LA, HA).
 
 ### global-shortcuts-release-only (Core, when the app has global shortcuts)
 - **Decision:** Only release builds register global shortcuts (and the login item and CLI link); debug
   builds show no global hints and run commands through the CLI, palette or `js.sh`. Registration pauses
   while a shortcut is being recorded.
 - **Why:** The debug app must not steal keys from the installed one.
-- **Rejected:** Debug-only shortcuts (DY 0018, superseded).
+- **Rejected:** Debug-only shortcuts (DY's first approach).
 - **Reference:** DY `src-tauri/src/shortcuts/`.
-- **Apps:** TB n/a (none) · DY 0030 · TT 0031 · DB n/a · LA 0036
 
 ### notifications-must-stay (Core, when the app posts notifications)
 - **Decision:** The app reads its own notification settings from the UserNotifications framework
@@ -693,7 +633,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   only (easy to miss).
 - **Reference:** HA `src-tauri/src/platform/notifications.rs` (`read`, `ask`, `permission`, `settings_url`),
   `notify/commands.rs` (`refresh`, `fix_notifications`), `today/steps.rs` `notifications_step`.
-- **Apps:** TB – · DY – · TT n/a · DB n/a · LA n/a · HA 0093 · CM n/a
 
 ## 9. Optional capabilities
 
@@ -710,14 +649,12 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Note:** Not every app should expose its data to AI tools; Taskboard deliberately has none (company data
   goes through the company's own channels). Ask before adding one.
 - **Reference:** TT `src-tauri/src/mcp/`; DB `src-tauri/src/mcp/`, `is_read_only`, `JsonStore::open_read_only`.
-- **Apps:** TB n/a (owner's choice: none) · DY n/a · TT 0048 · DB 0025
 
 ### outside-writes-are-suggestions (Optional)
 - **Decision:** Writes from scripts, other apps or models land as stored suggestions with a `source`, shown
   for approval; `--final` writes directly, `--draft` wins over `--final`; approve and dismiss are undoable.
 - **Why:** Scripts and models must not change the owner's data unseen.
 - **Reference:** TT `db/stored_suggestions.rs`, `recordings/stored.rs`, `mcp/writes.rs`.
-- **Apps:** TB n/a · DY n/a · TT 0028/0041 · DB n/a
 
 ### socket-watch (Optional)
 - **Decision:** A `watch` socket request keeps its connection: first the current state, then one JSON line
@@ -725,7 +662,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   dropped; `<app> watch` exits 2 when the app quits.
 - **Why:** Siblings follow changes without polling.
 - **Reference:** TT `src-tauri/src/watch.rs`.
-- **Apps:** TB – · DY n/a (uses TT's) · TT 0029 · DB –
 
 ### local-http-api (Optional)
 - **Decision:** Off by default; `127.0.0.1:<port>/v1/<action>` runs the same actions as the CLI and links;
@@ -735,7 +671,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   and when the feature goes off, by its computed path.
 - **Why:** Automation tools that can't run a CLI; any local process and browser can reach the port.
 - **Reference:** DY `src-tauri/src/http_api/`, `docs/automation.md`.
-- **Apps:** TB – · DY 0021 · TT – · DB – (Stage listener only)
 
 ### inline-plugins (Optional)
 - **Decision:** An optional feature is an inline `tauri::plugin::Builder` plugin with `init(config_dir)`, its
@@ -745,7 +680,6 @@ options and recording which. **Optional** capabilities are adopted only when the
   `build.rs` and `modules.ts`.
 - **Rejected:** Cargo features; separate crates.
 - **Reference:** DB `src-tauri/src/stage/`, `src-tauri/build.rs`, `src/stage/`.
-- **Apps:** TB – · DY – · TT – · DB 0010/0015/0016
 
 ### native-window-layer (Optional)
 - **Decision:** Panels, overlays and screen-edge windows beyond what Tauri offers go through one objc2
@@ -754,14 +688,12 @@ options and recording which. **Optional** capabilities are adopted only when the
   ready/painted handshake at alpha 0. Each window is its own page under `src/windows/<name>/` and its own
   Vite input. Overlays never navigate the main window.
 - **Reference:** DY `window/native.rs`, `window/panel/`, `docs/windows.md`.
-- **Apps:** TB – · DY 0016/0027 · TT – (timer and away panels) · DB – · LA 0037
 
 ### outbound-action-log (Optional)
 - **Decision:** Every action the app performs on the owner's behalf outside itself (a remote write, a
   sibling command, a status change) is recorded locally as metadata, not content, pruned by age, shown in
   Settings → Status, exportable (CSV with formula cells defused).
 - **Reference:** TB `diagnostics/sent.rs`; DY `action_log/`.
-- **Apps:** TB 0048 · DY – (docs/backend.md) · TT – · DB –
 
 ## 10. Process (carried by `.claude/` and docs, not ADRs)
 

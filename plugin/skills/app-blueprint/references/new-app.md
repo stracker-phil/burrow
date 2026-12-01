@@ -62,7 +62,7 @@ option; add `reqwest` (rustls) only with listed hosts; add Tauri plugins (`tray-
 Write one ADR per adopted decision, in the order of `decisions.md` sections 1–9: every Core decision, each
 Choice with the chosen option (naming the rejected options), each chosen Optional capability. Use the
 template `docs/adr/0000-template.md` and delete it afterwards. Status: `Accepted (<date>). Inherited from the family catalog
-(app-blueprint: <slug>); reference implementation: <App> ADR <NNNN>.` Write the decision as it holds for this
+(app-blueprint: <slug>).` Write the decision as it holds for this
 app, not a copy of another app's wording. Fill `docs/adr/README.md`'s index. Then resolve every
 `{{adr:<slug>}}` in the copied files to the new numbers (and link paths where the template links).
 
