@@ -1,3 +1,63 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
-export {};
+export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
+export { confirm, resetConfirm, type Question } from "./modal/confirm";
+export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
+export { Modal, type ModalProps } from "./modal/Modal";
+export {
+  isTopOverlay,
+  openOverlays,
+  overlayTakesKeys,
+  resetOverlays,
+  useOverlay,
+  useOverlays,
+  type Overlay,
+  type OverlayKind,
+} from "./overlay/overlays";
+export { Popover, type PopoverProps } from "./popover/Popover";
+export { Toasts, type ToastTexts } from "./toasts/Toasts";
+export {
+  dismissToast,
+  resetToasts,
+  shownToasts,
+  toast,
+  useToasts,
+  type Toast,
+  type ToastAction,
+  type ToastKind,
+} from "./toasts/toastStore";
+export { TooltipHost } from "./tooltip/TooltipHost";
+export {
+  motionMs,
+  useFlash,
+  useGlide,
+  useHeightGlide,
+  useListGlide,
+  usePresence,
+  type ListGlideOptions,
+  type MotionToken,
+  type Presence,
+} from "./motion/motion";
+export { fold, matching, ranked, rankMatch } from "./rank/rank";
+export { MenuHost, type MenuHostProps, type MenuTexts } from "./menu/MenuHost";
+export {
+  closeMenu,
+  isMenuOpen,
+  openContextMenu,
+  openMenu,
+  useMenuOpenOn,
+  type MenuAt,
+  type MenuEntry,
+  type MenuItem,
+  type MenuOptions,
+} from "./menu/menuState";
+export { place, type Box, type Placement } from "./menu/placement";
+export { PopUpButton, type PopUpButtonProps, type PopUpOption } from "./menu/PopUpButton";
+export { SegmentedControl, type SegmentedControlProps } from "./segmented/SegmentedControl";
+export { PALETTE_TOKENS, type PaletteToken } from "./styles/contract";
+export { contrastRatio, hexToRgb, over, type Rgb } from "./styles/contrast";
+export { isDocumentVisible } from "./window/documentVisible";
+export { installNativeMenuGuard } from "./window/nativeMenu";
+export { useDocumentVisible } from "./window/useDocumentVisible";
+export { useWindowErrors } from "./window/useWindowErrors";
+export { trackWindowFocus } from "./window/windowFocus";

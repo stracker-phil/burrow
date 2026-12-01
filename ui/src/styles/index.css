@@ -1,0 +1,13 @@
+/* Every shared stylesheet in cascade order. An app imports this after its palettes and before its own
+   files, or picks single files in the same order. */
+@import "./motion.css";
+@import "./metrics.css";
+@import "./base.css";
+@import "./controls.css";
+@import "../tooltip/tooltip.css";
+@import "../error/crash.css";
+@import "../modal/modal.css";
+@import "../popover/popover.css";
+@import "../toasts/toasts.css";
+@import "../menu/menu.css";
+@import "../segmented/segmented.css";

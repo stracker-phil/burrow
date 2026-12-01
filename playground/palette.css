@@ -1,0 +1,76 @@
+/* The playground's own palette: made-up values for every token of the contract (ui/src/styles/contract.ts),
+   one block per scheme. The only place in this repository where a color literal may appear. */
+:root {
+  color-scheme: light;
+  --window-bg: #ededef;
+  --panel-bg: #ffffff;
+  --fill-subtle: #f4f4f5;
+  --fill-hover: #e4e4e8;
+  --fill-pressed: rgba(0, 0, 0, 0.1);
+  --scrim: rgba(20, 20, 22, 0.38);
+  --tooltip-bg: #27272a;
+  --tooltip-text: #fafafa;
+  --tooltip-border: transparent;
+  --text: #18181b;
+  --text-strong: #000000;
+  --text-secondary: #3f3f46;
+  --text-muted: #71717a;
+  --text-on-accent: #ffffff;
+  --danger-text: #dc2626;
+  --positive-text: #15803d;
+  --control: #ffffff;
+  --control-pressed: #ebebeb;
+  --control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --field: #ffffff;
+  --field-line: rgba(0, 0, 0, 0.16);
+  --knob: #ffffff;
+  --border: #e4e4e7;
+  --hairline: #ededf0;
+  --accent: #2f6fed;
+  --accent-text: #1d5fe0;
+  --focus-ring-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.16);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --window-bg: #19191b;
+  --panel-bg: #232326;
+  --fill-subtle: #2c2c30;
+  --fill-hover: #34343a;
+  --fill-pressed: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --tooltip-bg: #3a3a3f;
+  --tooltip-text: #f4f4f5;
+  --tooltip-border: #4a4a52;
+  --text: #f4f4f5;
+  --text-strong: #ffffff;
+  --text-secondary: #d4d4d8;
+  --text-muted: #9a9aa3;
+  --text-on-accent: #ffffff;
+  --danger-text: #f87171;
+  --positive-text: #4ade80;
+  --control: #545454;
+  --control-pressed: #636363;
+  --control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.25);
+  --field: #262626;
+  --field-line: rgba(255, 255, 255, 0.14);
+  --knob: #e5e5e5;
+  --border: #3a3a40;
+  --hairline: #2f2f34;
+  --accent: #4b8bff;
+  --accent-text: #7fb0ff;
+  --focus-ring-color: color-mix(in srgb, var(--accent-text) 55%, transparent);
+  --shadow-popover: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* The page itself: a scrolling column of sections. */
+.playground { height: 100%; padding: 24px 32px 64px; }
+.playground__bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.playground__bar h1 { margin: 0 auto 0 0; font-size: 17px; }
+.playground section { margin-bottom: 32px; }
+.playground h2 { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
+.playground__row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.playground__panel { padding: 16px; border-radius: var(--radius-lg); background: var(--panel-bg); border: 1px solid var(--border); }

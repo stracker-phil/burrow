@@ -1,0 +1,94 @@
+import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+
+/** A row of a menu: runs `run` when chosen, or opens `items` as a submenu. */
+export interface MenuItem {
+  text: string;
+  /** A second, smaller line under the text. */
+  detail?: string;
+  /** The row's tooltip. */
+  title?: string;
+  /** False greys the row out; it can't be chosen and the keys skip it. */
+  enabled?: boolean;
+  /** Makes the row a choice; true shows the check. */
+  checked?: boolean;
+  /** With `checked`: an on/off switch rather than one choice of a group. */
+  toggle?: boolean;
+  /** Before the text: a line icon or a tile. */
+  icon?: ReactNode;
+  /** At the right: a short hint or a key. */
+  hint?: string;
+  /** A destructive action, in red. */
+  danger?: boolean;
+  run?: () => void;
+  items?: MenuEntry[];
+}
+
+/** A row, a separator line, or a caption that starts a group of rows. */
+export type MenuEntry = MenuItem | "separator" | { caption: string };
+
+/** Where a menu opens: at a point (a right-click) or under an element (a button, which also gets the focus back). */
+export type MenuAt = { x: number; y: number } | HTMLElement;
+
+export interface MenuOptions {
+  /** A search field's placeholder: the menu opens with the field focused and narrows its rows as you type. */
+  search?: string;
+}
+
+export interface OpenMenu {
+  /** Tells menus apart, so a new one starts fresh. */
+  id: number;
+  entries: MenuEntry[];
+  at: MenuAt;
+  /** Its accessible name; the host's default without one. */
+  label: string | undefined;
+  /** Where the focus goes back to when it closes. */
+  opener: HTMLElement | null;
+  search?: string;
+}
+
+let menu: OpenMenu | null = null;
+let opened = 0;
+const listeners = new Set<() => void>();
+
+function set(next: OpenMenu | null) {
+  menu = next;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Shows a menu at a point or under an element (through the window's `MenuHost`), replacing an open one;
+ *  opening it again on the same element closes it. `label` is its accessible name. */
+export function openMenu(entries: MenuEntry[], at: MenuAt, label?: string, options: MenuOptions = {}) {
+  if (at instanceof HTMLElement && menu?.at === at) return set(null);
+  const focused = document.activeElement;
+  const opener = at instanceof HTMLElement ? at : focused instanceof HTMLElement && focused !== document.body ? focused : null;
+  opened += 1;
+  set({ id: opened, entries, at, label, opener, search: options.search });
+}
+
+/** A right-click's menu, at the mouse; the WebView's own menu stays shut. */
+export function openContextMenu(e: MouseEvent, entries: MenuEntry[], label?: string) {
+  e.preventDefault();
+  e.stopPropagation();
+  openMenu(entries, { x: e.clientX, y: e.clientY }, label);
+}
+
+export function closeMenu() {
+  if (menu) set(null);
+}
+
+export const isMenuOpen = (): boolean => menu !== null;
+
+const current = () => menu;
+
+/** The open menu, for `MenuHost`. */
+export const useOpenMenu = (): OpenMenu | null => useSyncExternalStore(subscribe, current);
+
+/** True while `element`'s menu is open, for its `aria-expanded`. */
+export function useMenuOpenOn(element: HTMLElement | null): boolean {
+  return useSyncExternalStore(subscribe, () => element !== null && menu?.at === element);
+}

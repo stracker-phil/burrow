@@ -1,0 +1,122 @@
+// @vitest-environment node
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { PALETTE_TOKENS } from "../ui/src/index";
+
+const root = resolve(import.meta.dirname, "..");
+const stylesDir = join(root, "ui/src/styles");
+
+const readText = (path: string) => readFileSync(path, "utf8");
+const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? filesUnder(path) : [path];
+  });
+}
+
+const cssFiles = filesUnder(join(root, "ui/src")).filter((file) => file.endsWith(".css"));
+const sources = cssFiles.map((file) => ({ file: relative(root, file), css: stripComments(readText(file)) }));
+
+const colorLiteralPattern = new RegExp(
+  [
+    String.raw`#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])`,
+    String.raw`(?<![\w-])(?:rgba?|hsla?|oklch|oklab)\(`,
+    String.raw`(?<![\w.#-])(?:white|black)(?![\w-])`,
+  ].join("|"),
+  "gi",
+);
+const readPattern = /var\(\s*(--[\w-]+)/g;
+const definitionPattern = /(?<![\w-])(--[\w-]+)\s*:/g;
+
+const definedIn = (css: string) => new Set([...css.matchAll(definitionPattern)].map((match) => match[1]));
+const palette: readonly string[] = PALETTE_TOKENS;
+
+describe("shared stylesheets", () => {
+  it("finds the shared stylesheets", () => {
+    expect(sources.length).toBeGreaterThan(0);
+  });
+
+  it("hold no color literal", () => {
+    const offenders = sources.flatMap(({ file, css }) =>
+      [...css.matchAll(colorLiteralPattern)].map((match) => `${file}: ${match[0]}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("read only palette tokens or custom properties some shared stylesheet defines", () => {
+    const defined = new Set(sources.flatMap(({ css }) => [...definedIn(css)]));
+    const unknown = sources.flatMap(({ file, css }) =>
+      [...new Set([...css.matchAll(readPattern)].map((match) => match[1]))]
+        .filter((name) => !palette.includes(name) && !defined.has(name))
+        .map((name) => `${file}: ${name}`),
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it("define no palette token, which belongs to the app", () => {
+    const offenders = sources.flatMap(({ file, css }) =>
+      [...definedIn(css)].filter((name) => palette.includes(name)).map((name) => `${file}: ${name}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  describe("index.css", () => {
+    const index = stripComments(readText(join(stylesDir, "index.css")));
+    const imported = [...index.matchAll(/@import\s+["']([^"']+)["']/g)].map((match) => match[1]);
+
+    it("imports every other stylesheet in the folder", () => {
+      const others = readdirSync(stylesDir).filter((name) => name.endsWith(".css") && name !== "index.css");
+      expect(others.length).toBeGreaterThan(0);
+      expect(imported.map((path) => resolve(stylesDir, path))).toEqual(
+        expect.arrayContaining(others.map((name) => join(stylesDir, name))),
+      );
+    });
+
+    it("imports only files that exist", () => {
+      const missing = imported.filter((path) => !existsSync(resolve(stylesDir, path)));
+      expect(missing).toEqual([]);
+    });
+  });
+});
+
+describe("PALETTE_TOKENS", () => {
+  it("lists no token twice", () => {
+    const duplicates = palette.filter((name, index) => palette.indexOf(name) !== index);
+    expect(duplicates).toEqual([]);
+  });
+
+  it("starts every entry with two dashes", () => {
+    expect(palette.length).toBeGreaterThan(0);
+    expect(palette.filter((name) => !name.startsWith("--"))).toEqual([]);
+  });
+});
+
+describe("playground palette", () => {
+  const css = stripComments(readText(join(root, "playground/palette.css")));
+  const darkSelector = ':root[data-scheme="dark"]';
+  const split = css.indexOf(darkSelector);
+  const blocks = {
+    light: split === -1 ? css : css.slice(0, split),
+    dark: split === -1 ? "" : css.slice(split),
+  };
+
+  it("has a dark block", () => {
+    expect(split).toBeGreaterThan(-1);
+  });
+
+  it.each(Object.entries(blocks))("defines every palette token in its %s block", (_scheme, block) => {
+    const defined = definedIn(block);
+    expect(palette.filter((name) => !defined.has(name))).toEqual([]);
+  });
+});
+
+describe("package.json exports", () => {
+  it('points "./styles.css" at an existing file', () => {
+    const target = JSON.parse(readText(join(root, "package.json"))).exports["./styles.css"];
+    expect(typeof target).toBe("string");
+    expect(existsSync(join(root, target))).toBe(true);
+  });
+});

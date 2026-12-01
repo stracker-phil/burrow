@@ -1,0 +1,53 @@
+import { useSyncExternalStore } from "react";
+
+/** A question that interrupts before something is lost. */
+export interface Question {
+  title: string;
+  text: string;
+  /** The action button's label, e.g. "Delete". */
+  action: string;
+  /** Nothing is lost: the action button is the primary one, not the red one. */
+  safe?: boolean;
+}
+
+export interface Confirmation extends Question {
+  answer: (confirmed: boolean) => void;
+}
+
+let asked: Confirmation | null = null;
+const listeners = new Set<() => void>();
+
+function set(next: Confirmation | null) {
+  asked = next;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Shows the sheet (through the window's `ConfirmHost`); resolves true when the person confirms, false on
+ *  Cancel or Escape. A new question answers the one still open with false. */
+export function confirm(question: Question): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    asked?.answer(false);
+    const confirmation: Confirmation = {
+      ...question,
+      answer: (confirmed) => {
+        if (asked === confirmation) set(null);
+        resolve(confirmed);
+      },
+    };
+    set(confirmation);
+  });
+}
+
+/** The open question, for `ConfirmHost`. */
+export const useConfirmation = (): Confirmation | null => useSyncExternalStore(subscribe, () => asked);
+
+/** Answers an open question with false and forgets it; for an app's test setup. */
+export function resetConfirm() {
+  asked?.answer(false);
+  set(null);
+}

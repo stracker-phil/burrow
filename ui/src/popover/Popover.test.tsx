@@ -1,0 +1,296 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { openOverlays, Popover, resetOverlays, useOverlay } from "../index";
+
+/** Another popover-kind overlay an app might draw: a context menu, a date picker. */
+function OtherLayer({ onDone }: { onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useOverlay("popover", ref);
+  return (
+    <div ref={ref} role="menu" aria-label="Row actions">
+      <button type="button" onClick={onDone}>
+        Close layer
+      </button>
+    </div>
+  );
+}
+
+function Harness({ onClose, focusElsewhereOnClose = false }: { onClose: () => void; focusElsewhereOnClose?: boolean }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const elsewhere = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [layer, setLayer] = useState(false);
+  return (
+    <>
+      <button ref={anchor} type="button" onClick={() => setOpen((o) => !o)}>
+        Columns
+      </button>
+      <button ref={elsewhere} type="button">
+        Elsewhere
+      </button>
+      {layer && <OtherLayer onDone={() => setLayer(false)} />}
+      {open && (
+        <Popover
+          label="Columns for this view"
+          anchor={anchor}
+          className="demo"
+          style={{ width: 320 }}
+          onClose={() => {
+            onClose();
+            if (focusElsewhereOnClose) elsewhere.current?.focus();
+            setOpen(false);
+          }}
+        >
+          <button type="button">First choice</button>
+          <button type="button">Second choice</button>
+          <button type="button" onClick={() => setLayer(true)}>
+            Open layer
+          </button>
+          <div data-recording>
+            <input aria-label="Shortcut" />
+          </div>
+        </Popover>
+      )}
+    </>
+  );
+}
+
+async function openPopover(options: { focusElsewhereOnClose?: boolean } = {}) {
+  const onClose = vi.fn();
+  render(<Harness onClose={onClose} {...options} />);
+  await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+  return onClose;
+}
+
+afterEach(() => {
+  resetOverlays();
+  vi.restoreAllMocks();
+});
+
+describe("Popover", () => {
+  describe("the panel", () => {
+    it("is a dialog named by its label", async () => {
+      await openPopover();
+
+      expect(screen.getByRole("dialog", { name: "Columns for this view" })).toBeInTheDocument();
+    });
+
+    it("passes className and style on to the panel", async () => {
+      await openPopover();
+
+      const panel = screen.getByRole("dialog");
+      expect(panel).toHaveClass("demo");
+      expect(panel).toHaveStyle({ width: "320px" });
+    });
+
+    it("registers a popover overlay with the panel as its element while open", async () => {
+      await openPopover();
+
+      const panel = screen.getByRole("dialog");
+      expect(openOverlays().some((overlay) => overlay.kind === "popover" && overlay.element === panel)).toBe(true);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(openOverlays()).toEqual([]);
+    });
+  });
+
+  describe("focus", () => {
+    it("moves to the first focusable control in the panel when it opens", async () => {
+      await openPopover();
+
+      expect(screen.getByRole("button", { name: "First choice" })).toHaveFocus();
+    });
+
+    it("returns to the anchor when it closes", async () => {
+      await openPopover();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByRole("button", { name: "Columns" })).toHaveFocus();
+    });
+
+    it("stays where the app moved it on purpose when it closes", async () => {
+      await openPopover({ focusElsewhereOnClose: true });
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
+    });
+  });
+
+  describe("Escape", () => {
+    it("closes it", async () => {
+      const onClose = await openPopover();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("does nothing while an input method is composing", async () => {
+      const onClose = await openPopover();
+
+      fireEvent.keyDown(screen.getByRole("button", { name: "First choice" }), { key: "Escape", isComposing: true });
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("does nothing from inside a shortcut recorder", async () => {
+      const onClose = await openPopover();
+      await userEvent.click(screen.getByRole("textbox", { name: "Shortcut" }));
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+  });
+
+  describe("a press", () => {
+    it("outside closes it", async () => {
+      const onClose = await openPopover();
+
+      fireEvent.mouseDown(screen.getByRole("button", { name: "Elsewhere" }));
+
+      expect(onClose).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("inside leaves it open", async () => {
+      const onClose = await openPopover();
+
+      fireEvent.mouseDown(screen.getByRole("button", { name: "Second choice" }));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("on the anchor is left to the anchor's own toggle", async () => {
+      const onClose = await openPopover();
+
+      fireEvent.mouseDown(screen.getByRole("button", { name: "Columns" }));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+  });
+
+  describe("while another popover-kind overlay is open above it", () => {
+    async function openLayerAbove() {
+      const onClose = await openPopover();
+      await userEvent.click(screen.getByRole("button", { name: "Open layer" }));
+      expect(screen.getByRole("menu", { name: "Row actions" })).toBeInTheDocument();
+      return onClose;
+    }
+
+    it("does not close on Escape", async () => {
+      const onClose = await openLayerAbove();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("does not close on a press outside", async () => {
+      const onClose = await openLayerAbove();
+
+      fireEvent.mouseDown(screen.getByRole("button", { name: "Elsewhere" }));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("closes on Escape again once the other overlay is gone", async () => {
+      const onClose = await openLayerAbove();
+      await userEvent.click(screen.getByRole("button", { name: "Close layer" }));
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("Popover placement", () => {
+  const WINDOW_EDGE = { left: 0, right: window.innerWidth };
+
+  /** Lays the popover's box out at `box` (`width` is its width before the opening animation scales it) and the
+   *  boundary element at `area`. Everything else is zero-sized. */
+  function layout(box: { left: number; right: number; width: number }, area = { left: 0, right: 1000 }) {
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "dialog") return rect(box.left, box.right);
+      if (this.hasAttribute("data-area")) return rect(area.left, area.right);
+      return rect(0, 0);
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(box.width);
+  }
+
+  function renderPopover(boundary?: string, insideArea = true) {
+    const popover = (
+      <Popover label="Columns for this view" anchor={{ current: null }} boundary={boundary} onClose={vi.fn()}>
+        <button type="button">First choice</button>
+      </Popover>
+    );
+    render(insideArea ? <div data-area>{popover}</div> : popover);
+    return screen.getByRole("dialog", { name: "Columns for this view" });
+  }
+
+  it("keeps its own placement while it fits inside the boundary", () => {
+    layout({ left: 100, right: 400, width: 300 });
+
+    const panel = renderPopover("[data-area]");
+
+    expect(panel.style.left).toBe("");
+    expect(panel.style.right).toBe("");
+  });
+
+  it.each([
+    ["past the right edge", { left: 800, right: 1100, width: 300 }, { left: "auto", right: "0px", origin: "top right" }],
+    ["past the left edge", { left: -50, right: 250, width: 300 }, { left: "0px", right: "auto", origin: "top left" }],
+    ["within the edge margin of the right side", { left: 700, right: 995, width: 295 }, { left: "auto", right: "0px", origin: "top right" }],
+    ["past the right edge only at full size, while the opening animation still shrinks it", { left: 810, right: 1000, width: 300 }, { left: "auto", right: "0px", origin: "top right" }],
+  ])("opens toward the other side of its button when it reaches %s of the boundary", (_case, box, expected) => {
+    layout(box);
+
+    const panel = renderPopover("[data-area]");
+
+    expect(panel.style.left).toBe(expected.left);
+    expect(panel.style.right).toBe(expected.right);
+    expect(panel.style.transformOrigin).toBe(expected.origin);
+  });
+
+  it("measures against the boundary element, not the window, when it is narrower", () => {
+    layout({ left: 500, right: 700, width: 200 }, { left: 200, right: 600 });
+
+    const panel = renderPopover("[data-area]");
+
+    expect(panel.style.right).toBe("0px");
+    expect(panel.style.left).toBe("auto");
+  });
+
+  it("measures against the window when no boundary is given", () => {
+    layout({ left: WINDOW_EDGE.right - 100, right: WINDOW_EDGE.right + 200, width: 300 }, { left: 0, right: WINDOW_EDGE.right * 4 });
+
+    const panel = renderPopover(undefined);
+
+    expect(panel.style.right).toBe("0px");
+    expect(panel.style.left).toBe("auto");
+  });
+
+  it("measures against the window when the boundary selector matches no ancestor", () => {
+    layout({ left: WINDOW_EDGE.right - 100, right: WINDOW_EDGE.right + 200, width: 300 });
+
+    const panel = renderPopover("[data-missing]", false);
+
+    expect(panel.style.right).toBe("0px");
+    expect(panel.style.left).toBe("auto");
+  });
+});
