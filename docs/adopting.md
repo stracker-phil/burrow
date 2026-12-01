@@ -16,6 +16,18 @@ fresh clone runs the install command once. The plugin loads in place from the Bu
 changes arrive at the next session or on `/reload-plugins`. The app's `CLAUDE.md` names the plugin where it
 used to name the user-level `app-blueprint` skill.
 
+### Which marketplace source
+
+| Source | Register with | Apps see | For |
+|---|---|---|---|
+| The local checkout | `claude plugin marketplace add ~/Coding/Personal/burrow` | the plugin as checked out, drafts and the current branch included, at the next session or `/reload-plugins` | whoever edits Burrow: the checkout is the catalog's source of truth |
+| GitHub | `claude plugin marketplace add stracker-phil/burrow` | what was pushed, copied into the cache; updates with `claude plugin marketplace update burrow` or auto-update, gated by the `version` in `plugin.json` | every other Mac and every other person's clone |
+
+Both sources carry the marketplace name `burrow`, and an app commits only `"burrow@burrow": true`, never the
+source. Switching a Mac from one to the other (`claude plugin marketplace remove burrow`, then `add` the
+other) moves every app at once without touching any of them. Switch the editor's Mac to GitHub when
+uncommitted catalog drafts should stop reaching the apps: then only what the owner pushes arrives.
+
 An app that existed before Burrow adopts the plugin in its own session: run the install, commit
 `.claude/settings.json`, and change the `app-blueprint` mentions in `CLAUDE.md`, `docs/README.md` and
 `.claude/skills/ship-step/SKILL.md`.
