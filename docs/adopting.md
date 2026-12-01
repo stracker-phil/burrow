@@ -76,6 +76,10 @@ server: { deps: { inline: ["@burrow/ui"] } },   // Vitest transforms it instead 
 ESLint and `tsconfig.json` need nothing: `node_modules` is not linted, and the package is written for the
 family template's compiler settings (strict, bundler resolution, `react-jsx`).
 
+An app that reads through TanStack Query also imports `@burrow/ui/query` ([ui.md](ui.md) → Query helpers); its
+own `@tanstack/react-query` dependency satisfies the package's optional peer. An app without it imports
+nothing from that entry.
+
 Styles are imported once, in the app's style entry, after the app's palettes and before its own stylesheets:
 
 ```ts

@@ -48,6 +48,12 @@ release collects under **Unreleased**.
   `applyTextSize` (`data-scheme` and `data-accent` on `<html>`, the `restyling` guard).
 - `@burrow/ui` palette: `Palette` with `PaletteRow`, `PaletteSection`, `PaletteTexts`: the command palette's
   shell with wrapping arrows and a Return that waits for loading results.
+- `@burrow/ui/query` (a second entry point; `@tanstack/react-query` is an optional peer): `createQueryClient`,
+  `invalidate`, `invalidateEvent`, `catchUpOnShow`, `ReadMeta`.
+- `@burrow/ui` settings: `SettingsWindow` with `SettingsPage` and `SettingsRow`, `searchSettings`,
+  `resolveSettingsTarget`, `settingsIndexProblems`, `Group`, `Row`, `Switch`, `SegmentedRow`, `DrillRow`,
+  `TextField`, `NumberField`, `DraftField`, `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion`, `StatusValue`.
+- The token contract gained `--warning-text` (a warning's icon).
 - Docs: `docs/ui.md` and `docs/crates.md` describe every export; ADRs 0009–0011.
 
 ### Migration

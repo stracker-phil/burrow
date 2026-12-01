@@ -18,6 +18,7 @@
   --text-on-accent: #ffffff;
   --danger-text: #dc2626;
   --positive-text: #15803d;
+  --warning-text: #b45309;
   --control: #ffffff;
   --control-pressed: #ebebeb;
   --control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
@@ -51,6 +52,7 @@
   --text-on-accent: #ffffff;
   --danger-text: #f87171;
   --positive-text: #4ade80;
+  --warning-text: #fbbf24;
   --control: #545454;
   --control-pressed: #636363;
   --control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.25);
@@ -74,3 +76,5 @@
 .playground h2 { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
 .playground__row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 .playground__panel { padding: 16px; border-radius: var(--radius-lg); background: var(--panel-bg); border: 1px solid var(--border); }
+/* A box of a small window's size for a component that fills its window (the Settings kit). */
+.playground__window { height: 560px; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border); }

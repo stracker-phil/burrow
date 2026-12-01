@@ -1,0 +1,142 @@
+import { useId, type ReactNode } from "react";
+import { textsOf } from "../texts";
+import { Row } from "./blocks";
+import { useDraft, type FieldCommit } from "./useDraft";
+
+export interface FieldTexts {
+  /** The message for a number that is not whole or outside its range. */
+  range: (min: number, max: number) => string;
+}
+
+const TEXTS: FieldTexts = { range: (min, max) => `Enter a whole number from ${min} to ${max}.` };
+
+export interface DraftFieldProps {
+  /** The saved value. */
+  value: string;
+  /** Called on blur or Return with a changed draft; a returned message refuses it. */
+  onCommit: FieldCommit<string>;
+  /** For a `<label htmlFor>` naming it. */
+  id?: string;
+  "aria-label"?: string;
+  placeholder?: string;
+  /** An empty draft is not saved: the saved value comes back. */
+  required?: boolean;
+  /** Room for a URL or a command. */
+  wide?: boolean;
+  /** Machine text: a path, a key, a command. */
+  mono?: boolean;
+  /** A unit after the field. */
+  suffix?: string;
+  disabled?: boolean;
+}
+
+interface NumberRange {
+  min: number;
+  max: number;
+  message: string;
+}
+
+const inRange = (draft: string, { min, max }: NumberRange) => {
+  const number = Number(draft);
+  return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
+};
+
+function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix, disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
+  const errorId = useId();
+  const draft = useDraft({
+    value,
+    onCommit,
+    required: required || !!range,
+    commitSteps: !!range,
+    check: range && ((text) => (inRange(text, range) ? null : range.message)),
+  });
+  const className = ["input", "settings-field__input", range && "settings-field__input--number", wide && "settings-field__input--wide", mono && "input--mono"]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <span className="settings-field">
+      <span className="settings-field__line">
+        <input
+          {...input}
+          id={id}
+          className={className}
+          type={range ? "number" : "text"}
+          min={range?.min}
+          max={range?.max}
+          placeholder={placeholder}
+          spellCheck={false}
+          disabled={disabled}
+          aria-invalid={draft.error ? true : undefined}
+          aria-describedby={draft.error ? errorId : undefined}
+          value={draft.text}
+          onChange={draft.onChange}
+          onBlur={draft.onBlur}
+          onKeyDown={draft.onKeyDown}
+        />
+        {suffix && <span className="settings-field__suffix">{suffix}</span>}
+      </span>
+      {draft.error && (
+        <span id={errorId} className="settings-field__error" role="alert">
+          {draft.error}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A text field that holds a draft and commits it on blur or Return. A value the app refuses stays in the
+ *  field with the app's message below it; Escape brings the saved value back; a saved value that changes
+ *  elsewhere shows unless a draft is being typed. */
+export function DraftField(props: DraftFieldProps) {
+  return <Field {...props} />;
+}
+
+interface FieldRowProps {
+  label: string;
+  description?: ReactNode;
+  /** Its id in the page's `rows`, for the search. */
+  anchor?: string;
+  /** The field goes below the label instead of beside it. */
+  stacked?: boolean;
+}
+
+export type TextFieldProps = FieldRowProps & Omit<DraftFieldProps, "id" | "aria-label">;
+
+/** A row with a `DraftField` named by the row's label. */
+export function TextField({ label, description, anchor, stacked, ...field }: TextFieldProps) {
+  const id = useId();
+  return (
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} disabled={field.disabled}>
+      <Field {...field} id={id} />
+    </Row>
+  );
+}
+
+export interface NumberFieldProps extends FieldRowProps {
+  value: number;
+  onCommit: FieldCommit<number>;
+  min: number;
+  max: number;
+  suffix?: string;
+  disabled?: boolean;
+  texts?: Partial<FieldTexts>;
+}
+
+/** A row with a field for a whole number from `min` to `max`; anything else stays in the field with the range
+ *  below it and never reaches the app. Arrow-key steps commit after a pause. */
+export function NumberField({ label, description, anchor, stacked, value, onCommit, min, max, suffix, disabled, texts }: NumberFieldProps) {
+  const id = useId();
+  const { range } = textsOf(TEXTS, texts);
+  return (
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} disabled={disabled}>
+      <Field
+        id={id}
+        value={String(value)}
+        onCommit={(text) => onCommit(Number(text))}
+        range={{ min, max, message: range(min, max) }}
+        suffix={suffix}
+        disabled={disabled}
+      />
+    </Row>
+  );
+}

@@ -18,6 +18,7 @@ export const PALETTE_TOKENS = [
   "--text-on-accent",
   "--danger-text",
   "--positive-text",
+  "--warning-text",
   "--control",
   "--control-pressed",
   "--control-shadow",

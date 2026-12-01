@@ -1,0 +1,512 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { DraftField, NumberField, TextField, type FieldVerdict } from "../index";
+
+type Commit = (value: string) => FieldVerdict | Promise<FieldVerdict>;
+
+interface FieldHarnessProps {
+  value?: string;
+  onCommit?: Commit;
+  required?: boolean;
+  onEscapeSeen?: () => void;
+}
+
+function FieldHarness({ value = "Alpha", onCommit = () => undefined, required, onEscapeSeen }: FieldHarnessProps) {
+  return (
+    <div
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onEscapeSeen?.();
+      }}
+    >
+      <TextField label="Project name" value={value} onCommit={onCommit} required={required} />
+    </div>
+  );
+}
+
+const field = () => screen.getByRole("textbox", { name: "Project name" });
+
+async function replaceText(user: ReturnType<typeof userEvent.setup>, text: string) {
+  await user.clear(field());
+  if (text) await user.type(field(), text);
+}
+
+describe("DraftField", () => {
+  it("shows the saved value", () => {
+    render(<DraftField aria-label="Server" value="example.com" onCommit={() => undefined} />);
+
+    expect(screen.getByRole("textbox", { name: "Server" })).toHaveValue("example.com");
+  });
+
+  it("shows a unit after the field", () => {
+    render(<DraftField aria-label="Timeout" value="30" suffix="seconds" onCommit={() => undefined} />);
+
+    expect(screen.getByText("seconds")).toBeInTheDocument();
+  });
+});
+
+describe("TextField", () => {
+  it("names the field by the row's label", () => {
+    render(<FieldHarness />);
+
+    expect(screen.getByLabelText("Project name")).toBe(field());
+  });
+
+  describe("committing", () => {
+    it("commits a changed draft on blur", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      expect(onCommit).not.toHaveBeenCalled();
+      await user.tab();
+
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      expect(onCommit).toHaveBeenCalledWith("Beta");
+    });
+
+    it("commits a changed draft on Return", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Enter}");
+
+      expect(onCommit).toHaveBeenCalledWith("Beta");
+    });
+
+    it("commits once when Return is followed by blur", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Enter}");
+      await user.tab();
+
+      expect(onCommit).toHaveBeenCalledTimes(1);
+    });
+
+    it("commits once when Return is followed by blur while the save is still pending", async () => {
+      const user = userEvent.setup();
+      let finish: () => void = () => undefined;
+      const pending = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      const onCommit = vi.fn(() => pending);
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Enter}");
+      await user.tab();
+      await act(async () => finish());
+
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      expect(field()).toHaveValue("Beta");
+    });
+
+    it("makes no call when the draft was never changed", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await user.click(field());
+      await user.keyboard("{Enter}");
+      await user.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("makes no call and keeps the saved value when the draft is typed back to it", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await user.type(field(), "x");
+      await user.keyboard("{Backspace}");
+      await user.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("Alpha");
+    });
+
+    it("does not commit on Return while a composition is going on", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      fireEvent.keyDown(field(), { key: "Enter", isComposing: true });
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("required", () => {
+    it("restores the saved value for an empty draft without a call", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness required onCommit={onCommit} />);
+
+      await replaceText(user, "");
+      await user.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("Alpha");
+    });
+
+    it("restores the saved value for a draft of only spaces", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness required onCommit={onCommit} />);
+
+      await replaceText(user, "   ");
+      await user.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("Alpha");
+    });
+
+    it("commits an empty draft when the field is not required", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "");
+      await user.tab();
+
+      expect(onCommit).toHaveBeenCalledWith("");
+    });
+  });
+
+  describe.each([
+    ["a returned message", (): Commit => () => "That name is taken."],
+    ["a message answered by a promise", (): Commit => () => Promise.resolve("That name is taken.")],
+  ])("%s", (_name, makeCommit) => {
+    it("keeps the typed text and shows the message as an alert", async () => {
+      const user = userEvent.setup();
+      render(<FieldHarness onCommit={makeCommit()} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("That name is taken.");
+      expect(field()).toHaveValue("Beta");
+    });
+
+    it("marks the field invalid and described by the message", async () => {
+      const user = userEvent.setup();
+      render(<FieldHarness onCommit={makeCommit()} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+
+      await screen.findByRole("alert");
+      expect(field()).toHaveAttribute("aria-invalid", "true");
+      expect(field()).toHaveAccessibleDescription("That name is taken.");
+    });
+
+    it("does not ask again when blurred again with the same refused text", async () => {
+      const user = userEvent.setup();
+      const commit = vi.fn(makeCommit());
+      render(<FieldHarness onCommit={commit} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+      await screen.findByRole("alert");
+      await user.click(field());
+      await user.tab();
+
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    it("clears the message when a corrected value is accepted", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn((text: string) => (text === "Beta" ? makeCommit()(text) : undefined));
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+      await screen.findByRole("alert");
+      await user.click(field());
+      await replaceText(user, "Gamma");
+      await user.tab();
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(field()).not.toHaveAttribute("aria-invalid");
+      expect(field()).toHaveValue("Gamma");
+    });
+
+    it("restores the saved value and clears the message on Escape", async () => {
+      const user = userEvent.setup();
+      render(<FieldHarness onCommit={makeCommit()} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+      await screen.findByRole("alert");
+      await user.click(field());
+      await user.keyboard("{Escape}");
+
+      expect(field()).toHaveValue("Alpha");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Escape", () => {
+    it("restores the saved value while the draft is dirty and keeps the key from the parent", async () => {
+      const user = userEvent.setup();
+      const onEscapeSeen = vi.fn();
+      render(<FieldHarness onEscapeSeen={onEscapeSeen} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Escape}");
+
+      expect(field()).toHaveValue("Alpha");
+      expect(onEscapeSeen).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while the field is clean and lets the parent see the key", async () => {
+      const user = userEvent.setup();
+      const onEscapeSeen = vi.fn();
+      render(<FieldHarness onEscapeSeen={onEscapeSeen} />);
+
+      await user.click(field());
+      await user.keyboard("{Escape}");
+
+      expect(field()).toHaveValue("Alpha");
+      expect(onEscapeSeen).toHaveBeenCalled();
+    });
+
+    it("lets the parent see the second Escape after the first restored the value", async () => {
+      const user = userEvent.setup();
+      const onEscapeSeen = vi.fn();
+      render(<FieldHarness onEscapeSeen={onEscapeSeen} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Escape}{Escape}");
+
+      expect(onEscapeSeen).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not call onCommit for the restored value on blur", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<FieldHarness onCommit={onCommit} />);
+
+      await replaceText(user, "Beta");
+      await user.keyboard("{Escape}");
+      await user.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a saved value that changes elsewhere", () => {
+    it("is shown while the field is clean", () => {
+      const { rerender } = render(<FieldHarness value="Alpha" />);
+
+      rerender(<FieldHarness value="Gamma" />);
+
+      expect(field()).toHaveValue("Gamma");
+    });
+
+    it("leaves the draft alone while it is dirty, and Escape then shows the new saved value", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<FieldHarness value="Alpha" />);
+
+      await replaceText(user, "Beta");
+      rerender(<FieldHarness value="Gamma" />);
+      expect(field()).toHaveValue("Beta");
+
+      await user.keyboard("{Escape}");
+      expect(field()).toHaveValue("Gamma");
+    });
+
+    it("leaves a refused draft and its message alone, and Escape then shows the new saved value", async () => {
+      const user = userEvent.setup();
+      const refuse = () => "That name is taken.";
+      const { rerender } = render(<FieldHarness value="Alpha" onCommit={refuse} />);
+
+      await replaceText(user, "Beta");
+      await user.tab();
+      rerender(<FieldHarness value="Gamma" onCommit={refuse} />);
+      expect(field()).toHaveValue("Beta");
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      await user.click(field());
+      await user.keyboard("{Escape}");
+      expect(field()).toHaveValue("Gamma");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+});
+
+interface NumberHarnessProps {
+  value?: number;
+  onCommit?: (value: number) => FieldVerdict | Promise<FieldVerdict>;
+  texts?: Parameters<typeof NumberField>[0]["texts"];
+}
+
+function NumberHarness({ value = 8, onCommit = () => undefined, texts }: NumberHarnessProps) {
+  return <NumberField label="Parallel jobs" value={value} onCommit={onCommit} min={1} max={64} texts={texts} />;
+}
+
+const numberField = () => screen.getByRole("spinbutton", { name: "Parallel jobs" });
+
+describe("NumberField", () => {
+  it("shows the saved number in a field named by the row's label", () => {
+    render(<NumberHarness value={8} />);
+
+    expect(numberField()).toHaveValue(8);
+  });
+
+  it("calls onCommit with the number for a value in range", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<NumberHarness onCommit={onCommit} />);
+
+    await user.clear(numberField());
+    await user.type(numberField(), "42");
+    await user.tab();
+
+    expect(onCommit).toHaveBeenCalledWith(42);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["above the range", "250"],
+    ["below the range", "0"],
+    ["not a whole number", "2.5"],
+  ])("shows the range and makes no call for a value %s", async (_name, typed) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<NumberHarness onCommit={onCommit} />);
+
+    await user.clear(numberField());
+    await user.type(numberField(), typed);
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 64.");
+    expect(numberField()).toHaveAttribute("aria-invalid", "true");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("restores the saved number for an empty field without a call", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<NumberHarness value={8} onCommit={onCommit} />);
+
+    await user.clear(numberField());
+    await user.tab();
+
+    expect(numberField()).toHaveValue(8);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the app's own range text when it passes one", async () => {
+    const user = userEvent.setup();
+    render(<NumberHarness texts={{ range: (min, max) => `Zwischen ${min} und ${max}.` }} />);
+
+    await user.clear(numberField());
+    await user.type(numberField(), "999");
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Zwischen 1 und 64.");
+  });
+
+  it("shows a message the app returns", async () => {
+    const user = userEvent.setup();
+    render(<NumberHarness onCommit={() => "Too many for this machine."} />);
+
+    await user.clear(numberField());
+    await user.type(numberField(), "40");
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Too many for this machine.");
+  });
+
+  describe("steps", () => {
+    it("commits a stepped value after 300 ms", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const onCommit = vi.fn();
+        render(<NumberHarness value={8} onCommit={onCommit} />);
+
+        fireEvent.change(numberField(), { target: { value: "9" } });
+        await act(async () => {
+          vi.advanceTimersByTime(299);
+        });
+        expect(onCommit).not.toHaveBeenCalled();
+
+        await act(async () => {
+          vi.advanceTimersByTime(1);
+        });
+        expect(onCommit).toHaveBeenCalledWith(9);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("commits only the last of several quick steps", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const onCommit = vi.fn();
+        render(<NumberHarness value={8} onCommit={onCommit} />);
+
+        fireEvent.change(numberField(), { target: { value: "9" } });
+        await act(async () => {
+          vi.advanceTimersByTime(200);
+        });
+        fireEvent.change(numberField(), { target: { value: "10" } });
+        await act(async () => {
+          vi.advanceTimersByTime(400);
+        });
+
+        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit).toHaveBeenCalledWith(10);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not commit a typed value without a blur or Return", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const onCommit = vi.fn();
+        render(<NumberHarness value={8} onCommit={onCommit} />);
+
+        await user.clear(numberField());
+        await user.type(numberField(), "12");
+        await act(async () => {
+          vi.advanceTimersByTime(1000);
+        });
+
+        expect(onCommit).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not commit a stepped value that is out of range", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const onCommit = vi.fn();
+        render(<NumberHarness value={8} onCommit={onCommit} />);
+
+        fireEvent.change(numberField(), { target: { value: "65" } });
+        await act(async () => {
+          vi.advanceTimersByTime(1000);
+        });
+
+        expect(onCommit).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+});

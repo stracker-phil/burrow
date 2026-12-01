@@ -1,0 +1,125 @@
+import { ChevronRight } from "lucide-react";
+import { useContext, useId, type ReactNode } from "react";
+import { SegmentedControl, type SegmentedControlProps } from "../segmented/SegmentedControl";
+import { OpenSettingsContext, useRevealAnchor } from "./reveal";
+
+export interface GroupProps {
+  /** The heading above the block; a page with one group may leave it out. */
+  title?: string;
+  description?: ReactNode;
+  /** Its id in the page's `rows`, for the search. */
+  anchor?: string;
+  children: ReactNode;
+}
+
+/** An inset block of rows under an optional heading. */
+export function Group({ title, description, anchor, children }: GroupProps) {
+  const ref = useRevealAnchor<HTMLElement>(anchor);
+  return (
+    <section ref={ref} className="settings-group" aria-label={title} data-anchor={anchor}>
+      {title && <h3 className="settings-group__title">{title}</h3>}
+      {description && <p className="settings-group__description">{description}</p>}
+      <div className="settings-group__card">{children}</div>
+    </section>
+  );
+}
+
+export interface RowProps {
+  label: ReactNode;
+  description?: ReactNode;
+  /** Its id in the page's `rows`, for the search. */
+  anchor?: string;
+  /** The id of the control the label names. */
+  htmlFor?: string;
+  /** The control goes below the label instead of beside it. */
+  stacked?: boolean;
+  /** Dimmed: it has no effect with the current settings. */
+  disabled?: boolean;
+  children?: ReactNode;
+}
+
+/** One row of a group: label and description on the left, the control (a value, a button, a field) on the right. */
+export function Row({ label, description, anchor, htmlFor, stacked, disabled, children }: RowProps) {
+  const ref = useRevealAnchor<HTMLDivElement>(anchor);
+  return (
+    <div ref={ref} className={stacked ? "settings-row settings-row--stacked" : "settings-row"} data-anchor={anchor} data-disabled={disabled || undefined}>
+      <div className="settings-row__text">
+        {htmlFor ? (
+          <label className="settings-row__label" htmlFor={htmlFor}>
+            {label}
+          </label>
+        ) : (
+          <div className="settings-row__label">{label}</div>
+        )}
+        {description && <div className="settings-row__description">{description}</div>}
+      </div>
+      <div className="settings-row__control">{children}</div>
+    </div>
+  );
+}
+
+export interface SwitchInputProps {
+  id?: string;
+  "aria-label"?: string;
+  disabled?: boolean;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}
+
+/** A bare switch for a place that brings its own label (a table cell, a row with two controls). */
+export function SwitchInput({ checked, onChange, ...input }: SwitchInputProps) {
+  return <input {...input} className="switch" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />;
+}
+
+export interface SwitchProps {
+  label: string;
+  description?: ReactNode;
+  anchor?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}
+
+/** A row whose control is a switch named by the row's label; its state shows by color only. */
+export function Switch({ label, description, anchor, checked, disabled, onChange }: SwitchProps) {
+  const id = useId();
+  return (
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} disabled={disabled}>
+      <SwitchInput id={id} checked={checked} disabled={disabled} onChange={onChange} />
+    </Row>
+  );
+}
+
+export type SegmentedRowProps<T extends string> = SegmentedControlProps<T> & { description?: ReactNode; anchor?: string };
+
+/** A row whose control is a segmented control named like the row. */
+export function SegmentedRow<T extends string>({ description, anchor, ...control }: SegmentedRowProps<T>) {
+  return (
+    <Row label={control.label} description={description} anchor={anchor} disabled={control.disabled}>
+      <SegmentedControl {...control} />
+    </Row>
+  );
+}
+
+export interface DrillRowProps {
+  label: string;
+  description?: ReactNode;
+  anchor?: string;
+  /** The address it opens: `<page id>/<detail id>`. */
+  target: string;
+}
+
+/** A row that opens a page one level down, marked by a chevron; the window's back button returns. */
+export function DrillRow({ label, description, anchor, target }: DrillRowProps) {
+  const ref = useRevealAnchor<HTMLButtonElement>(anchor);
+  const open = useContext(OpenSettingsContext);
+  return (
+    <button ref={ref} type="button" className="settings-row settings-row--drill" data-anchor={anchor} onClick={() => open(target)}>
+      <span className="settings-row__text">
+        <span className="settings-row__label">{label}</span>
+        {description && <span className="settings-row__description">{description}</span>}
+      </span>
+      <ChevronRight className="settings-row__chevron" size={15} aria-hidden="true" />
+    </button>
+  );
+}
