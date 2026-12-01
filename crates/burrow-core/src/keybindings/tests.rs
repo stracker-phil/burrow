@@ -1,0 +1,599 @@
+use super::*;
+use crate::test_util::temp_config_dir;
+use serde_json::json;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+fn defaults() -> KeyDefaults {
+    KeyDefaults::new([("a", Some("Mod+K")), ("b", Some("Mod+J")), ("c", None)])
+}
+
+fn ov(entries: &[(&str, Option<&str>)]) -> KeyOverrides {
+    entries
+        .iter()
+        .map(|(id, binding)| (id.to_string(), binding.map(str::to_string)))
+        .collect()
+}
+
+fn open(dir: &Path) -> KeybindingsStore {
+    KeybindingsStore::open(dir.join("keybindings.json"), &[])
+}
+
+fn file_json(dir: &Path) -> serde_json::Value {
+    serde_json::from_slice(&fs::read(dir.join("keybindings.json")).unwrap()).unwrap()
+}
+
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn corrupt_siblings(dir: &Path) -> Vec<String> {
+    names_in(dir)
+        .into_iter()
+        .filter(|n| n.starts_with("keybindings.json.") && n.ends_with(".corrupt"))
+        .collect()
+}
+
+fn store_with(dir: &Path, content: &str) -> KeybindingsStore {
+    fs::write(dir.join("keybindings.json"), content).unwrap();
+    open(dir)
+}
+
+fn break_saving(dir: &Path) {
+    let path = dir.join("keybindings.json");
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("inside"), "x").unwrap();
+}
+
+mod reading {
+    use super::*;
+
+    #[test]
+    fn a_missing_file_gives_no_overrides_and_creates_nothing() {
+        let dir = temp_config_dir();
+
+        let store = open(dir.path());
+
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert!(names_in(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_file_in_accelerator_spelling_is_read_as_is_and_rewritten_with_the_next_change() {
+        let dir = temp_config_dir();
+        let raw = r#"{"a":"CmdOrCtrl+Shift+K","b":null}"#;
+        let store = store_with(dir.path(), raw);
+
+        assert_eq!(
+            store.overrides(),
+            ov(&[("a", Some("Mod+Shift+K")), ("b", None)])
+        );
+        assert_eq!(
+            fs::read_to_string(dir.path().join("keybindings.json")).unwrap(),
+            raw
+        );
+
+        store
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+
+        assert_eq!(
+            file_json(dir.path()),
+            json!({"a": "Mod+Shift+K", "b": null, "c": "Mod+L"})
+        );
+    }
+
+    #[test]
+    fn unreadable_entries_are_dropped_one_by_one_without_moving_the_file_aside() {
+        let dir = temp_config_dir();
+        let store = store_with(
+            dir.path(),
+            r#"{"a":"Mod+K","b":5,"c":["x"],"d":"Mod+Shift","e":"","  ":"Mod+J"}"#,
+        );
+
+        assert_eq!(store.overrides(), ov(&[("a", Some("Mod+K"))]));
+        assert!(corrupt_siblings(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_file_that_is_not_an_object_is_moved_aside() {
+        for content in ["[1,2]", "{ not json"] {
+            let dir = temp_config_dir();
+
+            let store = store_with(dir.path(), content);
+
+            assert_eq!(store.overrides(), KeyOverrides::new(), "{content}");
+            assert_eq!(corrupt_siblings(dir.path()).len(), 1, "{content}");
+        }
+    }
+
+    #[test]
+    fn renamed_commands_keep_their_binding_under_the_new_id() {
+        let dir = temp_config_dir();
+        fs::write(dir.path().join("keybindings.json"), r#"{"old":"Mod+J"}"#).unwrap();
+
+        let store = KeybindingsStore::open(dir.path().join("keybindings.json"), &[("old", "new")]);
+
+        assert_eq!(store.overrides(), ov(&[("new", Some("Mod+J"))]));
+    }
+
+    #[test]
+    fn an_entry_under_the_new_id_wins_over_a_renamed_one() {
+        let dir = temp_config_dir();
+        fs::write(
+            dir.path().join("keybindings.json"),
+            r#"{"old":"Mod+J","new":"Mod+L"}"#,
+        )
+        .unwrap();
+
+        let store = KeybindingsStore::open(dir.path().join("keybindings.json"), &[("old", "new")]);
+
+        assert_eq!(store.overrides(), ov(&[("new", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn command_ids_are_trimmed() {
+        let dir = temp_config_dir();
+
+        let store = store_with(dir.path(), r#"{" a ":"Mod+J"}"#);
+
+        assert_eq!(store.overrides(), ov(&[("a", Some("Mod+J"))]));
+    }
+
+    #[test]
+    fn an_unreadable_default_counts_as_no_default() {
+        let defaults = KeyDefaults::new([("a", Some("Mod+Shift")), ("b", Some("cmd+j"))]);
+
+        assert_eq!(defaults.of("a"), None);
+        assert_eq!(defaults.of("b"), Some("Mod+J"));
+        assert_eq!(defaults.of("unknown"), None);
+    }
+}
+
+mod editing {
+    use super::*;
+
+    fn mode_of(path: &Path) -> u32 {
+        fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[test]
+    fn setting_a_key_saves_it_privately_and_the_same_edit_again_changes_nothing() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        let path = dir.path().join("keybindings.json");
+
+        let first = store.apply(&KeyEdit::set("c", "Mod+L"), &defaults());
+
+        assert!(matches!(first, Ok(true)));
+        assert_eq!(file_json(dir.path()), json!({"c": "Mod+L"}));
+        assert_eq!(mode_of(&path), 0o600);
+
+        fs::remove_file(&path).unwrap();
+        let second = store.apply(&KeyEdit::set("c", "Mod+L"), &defaults());
+
+        assert!(matches!(second, Ok(false)));
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn setting_the_default_in_another_spelling_removes_the_override() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+
+        let changed = store.apply(&KeyEdit::set("a", "cmd+k"), &defaults());
+
+        assert!(matches!(changed, Ok(true)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert_eq!(file_json(dir.path()), json!({}));
+    }
+
+    #[test]
+    fn setting_the_default_without_an_override_changes_nothing() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let changed = store.apply(&KeyEdit::set("a", "Mod+K"), &defaults());
+
+        assert!(matches!(changed, Ok(false)));
+        assert!(names_in(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_binding_that_names_no_single_key_is_refused_and_nothing_changes() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+        let before = fs::read(dir.path().join("keybindings.json")).unwrap();
+
+        for binding in ["Mod+Shift", "", "Mod+K+J"] {
+            let result = store.apply(&KeyEdit::set("a", binding), &defaults());
+
+            assert!(
+                matches!(result, Err(KeyError::InvalidBinding(ref text)) if text == binding),
+                "{binding:?}"
+            );
+        }
+
+        assert_eq!(store.overrides(), ov(&[("c", Some("Mod+L"))]));
+        assert_eq!(
+            fs::read(dir.path().join("keybindings.json")).unwrap(),
+            before
+        );
+    }
+
+    #[test]
+    fn an_empty_command_id_is_refused() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let result = store.apply(&KeyEdit::set("  ", "Mod+K"), &defaults());
+
+        assert!(matches!(result, Err(KeyError::NoCommand)));
+        assert!(names_in(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn clearing_a_command_with_a_default_stores_null() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let changed = store.apply(&KeyEdit::clear("a"), &defaults());
+
+        assert!(matches!(changed, Ok(true)));
+        assert_eq!(store.overrides(), ov(&[("a", None)]));
+        assert_eq!(file_json(dir.path()), json!({"a": null}));
+    }
+
+    #[test]
+    fn clearing_a_command_without_a_default_stores_no_override() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let changed = store.apply(&KeyEdit::clear("c"), &defaults());
+
+        assert!(matches!(changed, Ok(false)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+    }
+
+    #[test]
+    fn clearing_a_command_without_a_default_removes_its_override() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+
+        let changed = store.apply(&KeyEdit::clear("c"), &defaults());
+
+        assert!(matches!(changed, Ok(true)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+    }
+
+    #[test]
+    fn reset_removes_the_override_and_without_one_changes_nothing() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+
+        let first = store.apply(&KeyEdit::reset("a"), &defaults());
+        let second = store.apply(&KeyEdit::reset("a"), &defaults());
+
+        assert!(matches!(first, Ok(true)));
+        assert!(matches!(second, Ok(false)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+    }
+
+    #[test]
+    fn reset_all_empties_the_file_and_on_empty_changes_nothing() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+        store.apply(&KeyEdit::clear("b"), &defaults()).unwrap();
+
+        let first = store.apply(&KeyEdit::reset_all(), &defaults());
+        let second = store.apply(&KeyEdit::reset_all(), &defaults());
+
+        assert!(matches!(first, Ok(true)));
+        assert!(matches!(second, Ok(false)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert_eq!(file_json(dir.path()), json!({}));
+    }
+
+    #[test]
+    fn taking_a_key_leaves_its_holder_without_one_in_the_same_write() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let changed = store.apply(&KeyEdit::set("a", "Mod+J").taking_from(["b"]), &defaults());
+
+        assert!(matches!(changed, Ok(true)));
+        assert_eq!(file_json(dir.path()), json!({"a": "Mod+J", "b": null}));
+        assert_eq!(store.effective("a", &defaults()).as_deref(), Some("Mod+J"));
+        assert_eq!(store.effective("b", &defaults()), None);
+    }
+
+    #[test]
+    fn a_holder_with_an_overridden_key_and_no_default_loses_its_override_instead_of_getting_null() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+
+        store
+            .apply(&KeyEdit::set("a", "Mod+L").taking_from(["c"]), &defaults())
+            .unwrap();
+
+        assert_eq!(store.overrides(), ov(&[("a", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn the_command_taking_a_key_is_never_stripped_of_it_as_a_holder() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q").taking_from(["a"]), &defaults())
+            .unwrap();
+
+        assert_eq!(store.effective("a", &defaults()).as_deref(), Some("Mod+Q"));
+    }
+
+    #[test]
+    fn an_empty_holder_id_refuses_the_whole_edit() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let result = store.apply(&KeyEdit::set("a", "Mod+Q").taking_from([" "]), &defaults());
+
+        assert!(matches!(result, Err(KeyError::NoCommand)));
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert!(names_in(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn resetting_a_command_can_take_over_a_holder_of_its_default() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+        store
+            .apply(&KeyEdit::set("b", "Mod+K"), &defaults())
+            .unwrap();
+
+        store
+            .apply(&KeyEdit::reset("a").taking_from(["b"]), &defaults())
+            .unwrap();
+
+        assert_eq!(store.overrides(), ov(&[("b", None)]));
+        assert_eq!(store.effective("a", &defaults()).as_deref(), Some("Mod+K"));
+        assert_eq!(store.effective("b", &defaults()), None);
+    }
+
+    #[test]
+    fn replace_keeps_readable_entries_that_differ_from_their_default() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        store
+            .apply(
+                &KeyEdit::replace(ov(&[
+                    ("a", Some("Mod+K")),
+                    ("b", Some("cmdorctrl+x")),
+                    ("c", Some("nope+")),
+                ])),
+                &defaults(),
+            )
+            .unwrap();
+
+        assert_eq!(store.overrides(), ov(&[("b", Some("Mod+X"))]));
+    }
+
+    #[test]
+    fn replace_keeps_a_null_override_of_a_command_that_has_a_default() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        store
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+
+        store
+            .apply(&KeyEdit::replace(ov(&[("a", None)])), &defaults())
+            .unwrap();
+
+        assert_eq!(file_json(dir.path()), json!({"a": null}));
+    }
+}
+
+mod reads {
+    use super::*;
+
+    #[test]
+    fn effective_is_the_default_the_override_or_none() {
+        let dir = temp_config_dir();
+        let store = store_with(dir.path(), r#"{"b":null,"c":"Mod+L"}"#);
+        let defaults = defaults();
+
+        assert_eq!(store.effective("a", &defaults).as_deref(), Some("Mod+K"));
+        assert_eq!(store.effective("c", &defaults).as_deref(), Some("Mod+L"));
+        assert_eq!(store.effective("b", &defaults), None);
+        assert_eq!(store.effective("unknown", &defaults), None);
+    }
+
+    #[test]
+    fn holders_lists_the_other_commands_on_that_key() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        assert_eq!(store.holders("a", "Mod+J", &defaults()), ["b"]);
+
+        store.apply(&KeyEdit::clear("b"), &defaults()).unwrap();
+
+        assert_eq!(
+            store.holders("a", "Mod+J", &defaults()),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn holders_finds_a_command_known_only_through_an_override() {
+        let overrides = ov(&[("z", Some("Mod+J"))]);
+
+        assert_eq!(holders(&overrides, &defaults(), "a", "Mod+J"), ["b", "z"]);
+    }
+
+    #[test]
+    fn holders_never_contains_the_asked_command() {
+        assert_eq!(
+            holders(&KeyOverrides::new(), &defaults(), "b", "Mod+J"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn holders_ignores_spelling() {
+        assert_eq!(
+            holders(&KeyOverrides::new(), &defaults(), "a", "cmdorctrl+j"),
+            ["b"]
+        );
+    }
+
+    #[test]
+    fn holders_of_an_unreadable_binding_is_empty() {
+        assert_eq!(
+            holders(&KeyOverrides::new(), &defaults(), "a", "Mod+Shift"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn repaired_normalizes_and_drops_unreadable_entries() {
+        let overrides = ov(&[
+            (" a ", Some("shift+cmd+k")),
+            ("b", Some("Mod+K+J")),
+            ("", Some("Mod+J")),
+            ("c", None),
+        ]);
+
+        assert_eq!(
+            repaired(overrides, &[]),
+            ov(&[("a", Some("Mod+Shift+K")), ("c", None)])
+        );
+    }
+}
+
+mod sharing_and_failure {
+    use super::*;
+
+    #[test]
+    fn a_failed_save_is_a_save_error_and_leaves_the_overrides() {
+        let dir = temp_config_dir();
+        let store = store_with(dir.path(), r#"{"c":"Mod+L"}"#);
+        break_saving(dir.path());
+
+        let result = store.apply(&KeyEdit::set("a", "Mod+Q"), &defaults());
+
+        assert!(matches!(result, Err(KeyError::Save(_))));
+        assert_eq!(store.overrides(), ov(&[("c", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn a_clone_sees_the_other_ones_edit() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+        let other = store.clone();
+
+        other
+            .apply(&KeyEdit::set("c", "Mod+L"), &defaults())
+            .unwrap();
+
+        assert_eq!(store.overrides(), ov(&[("c", Some("Mod+L"))]));
+    }
+
+    #[tokio::test]
+    async fn apply_async_gives_the_same_results_as_apply() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let first = store
+            .apply_async(KeyEdit::set("c", "Mod+L"), defaults())
+            .await;
+        let again = store
+            .apply_async(KeyEdit::set("c", "Mod+L"), defaults())
+            .await;
+        let refused = store
+            .apply_async(KeyEdit::set("c", "Mod+Shift"), defaults())
+            .await;
+
+        assert!(matches!(first, Ok(true)));
+        assert!(matches!(again, Ok(false)));
+        assert!(matches!(refused, Err(KeyError::InvalidBinding(_))));
+        assert_eq!(file_json(dir.path()), json!({"c": "Mod+L"}));
+    }
+
+    #[tokio::test]
+    async fn apply_async_with_a_failed_save_is_a_save_error() {
+        let dir = temp_config_dir();
+        let store = store_with(dir.path(), r#"{"c":"Mod+L"}"#);
+        break_saving(dir.path());
+
+        let result = store
+            .apply_async(KeyEdit::set("a", "Mod+Q"), defaults())
+            .await;
+
+        assert!(matches!(result, Err(KeyError::Save(_))));
+        assert_eq!(store.overrides(), ov(&[("c", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn apply_to_changes_a_plain_map_like_the_store_does() {
+        let mut map = ov(&[("c", Some("Mod+L"))]);
+
+        KeyEdit::set("a", "Mod+J")
+            .taking_from(["b"])
+            .apply_to(&mut map, &defaults())
+            .unwrap();
+
+        assert_eq!(
+            map,
+            ov(&[("a", Some("Mod+J")), ("b", None), ("c", Some("Mod+L"))])
+        );
+    }
+
+    #[test]
+    fn apply_to_leaves_the_map_untouched_on_an_error() {
+        let mut map = ov(&[("c", Some("Mod+L"))]);
+
+        let result = KeyEdit::set("a", "Mod+J")
+            .taking_from([" "])
+            .apply_to(&mut map, &defaults());
+
+        assert!(matches!(result, Err(KeyError::NoCommand)));
+        assert_eq!(map, ov(&[("c", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn an_invalid_binding_error_does_not_repeat_the_binding_text() {
+        let message = KeyError::InvalidBinding("Mod+Shift".into()).to_string();
+
+        assert_eq!(message, "the key binding names no single key");
+    }
+}

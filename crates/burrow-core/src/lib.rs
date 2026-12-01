@@ -6,7 +6,10 @@ pub mod instance;
 pub mod ipc;
 pub mod json_file;
 pub mod json_store;
+pub mod keybindings;
+pub mod keys;
 pub mod lock;
+pub mod log_dir;
 pub mod log_text;
 pub mod no_network;
 #[cfg(any(test, feature = "test-util"))]

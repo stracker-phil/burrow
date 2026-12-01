@@ -14,3 +14,4 @@ workspace = true
 burrow-core = { path = "../burrow-core" }
 log = "0.4"
 tauri = "2"
+tauri-plugin-log = "2"
