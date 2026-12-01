@@ -14,6 +14,8 @@ use crate::fs::{create_private_dir, write_atomic};
 pub enum SaveError {
     /// The file on disk could not be read or moved aside on load, so it is not overwritten.
     Unreadable(PathBuf),
+    /// The file was opened with [`JsonFile::read_only`]: it belongs to another process.
+    ReadOnly(PathBuf),
     Io(std::io::Error),
 }
 
@@ -25,6 +27,7 @@ impl std::fmt::Display for SaveError {
                 "{} could not be read or moved aside, so it is not overwritten",
                 path.display()
             ),
+            Self::ReadOnly(path) => write!(f, "{} is open read-only", path.display()),
             Self::Io(e) => e.fmt(f),
         }
     }
@@ -45,6 +48,8 @@ pub struct JsonFile {
     path: PathBuf,
     /// Set when a broken file could not be moved aside; saving would overwrite it.
     poisoned: AtomicBool,
+    /// The file belongs to another process (the running app): never moved aside, never saved.
+    read_only: bool,
 }
 
 impl JsonFile {
@@ -52,6 +57,17 @@ impl JsonFile {
         Self {
             path: path.into(),
             poisoned: AtomicBool::new(false),
+            read_only: false,
+        }
+    }
+
+    /// A file a second process (a CLI, an MCP server, a helper) only reads next to the running app:
+    /// a file it cannot parse (written by a newer version, or half-read) stays where it is, and
+    /// [`save`](Self::save) is refused.
+    pub fn read_only(path: impl Into<PathBuf>) -> Self {
+        Self {
+            read_only: true,
+            ..Self::new(path)
         }
     }
 
@@ -68,7 +84,11 @@ impl JsonFile {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
             Err(e) => format!("unreadable ({e})"),
         };
-        self.quarantine(&reason);
+        if self.read_only {
+            log::warn!("{} is {reason}; left as it is", self.path.display());
+        } else {
+            self.quarantine(&reason);
+        }
         T::default()
     }
 
@@ -113,6 +133,9 @@ impl JsonFile {
     /// Makes the folder private and writes the file 0600 through [`write_atomic`], so a crash leaves
     /// either the old or the new file, never half of one.
     pub fn save<T: Serialize>(&self, value: &T) -> Result<(), SaveError> {
+        if self.read_only {
+            return Err(SaveError::ReadOnly(self.path.clone()));
+        }
         if self.poisoned.load(Ordering::Relaxed) {
             return Err(SaveError::Unreadable(self.path.clone()));
         }
@@ -376,5 +399,44 @@ mod tests {
         );
         let io = SaveError::from(std::io::Error::other("disk full"));
         assert_eq!(io.to_string(), "disk full");
+    }
+
+    #[test]
+    fn read_only_error_message_names_the_path() {
+        let read_only = SaveError::ReadOnly(PathBuf::from("data/doc.json"));
+        assert_eq!(read_only.to_string(), "data/doc.json is open read-only");
+    }
+
+    #[test]
+    fn a_read_only_file_refuses_to_save_and_creates_nothing() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("nested/doc.json");
+
+        let saved = JsonFile::read_only(&path).save(&doc("a"));
+
+        assert!(matches!(saved, Err(SaveError::ReadOnly(ref p)) if *p == path));
+        assert!(!path.exists());
+        assert!(!dir.path().join("nested").exists());
+    }
+
+    #[test]
+    fn a_read_only_file_that_cannot_be_parsed_stays_where_it_is() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        assert_eq!(JsonFile::read_only(&path).load::<Doc>(), Doc::default());
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+        assert!(backups(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_read_only_file_loads_a_valid_document() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, r#"{"items":["a"]}"#).unwrap();
+
+        assert_eq!(JsonFile::read_only(&path).load::<Doc>(), doc("a"));
     }
 }
