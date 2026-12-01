@@ -48,15 +48,11 @@ Only descriptions, bodies and empty-state text wrap.
   (`trafficLightPosition`); every empty strip drags the window.
 
 ## Tokens
-Palettes define the same token set (`color-palettes`); groups: Surfaces (`--window-bg`, `--panel-bg`,
-`--fill-subtle`, `--fill-hover`, `--segmented-bg`, `--scrim`), Text (`--text`, `--text-secondary`,
-`--text-tertiary`, `--text-muted`, `--text-faint`, `--danger-text`, `--text-on-accent`, `--link`), Lines
-(`--border`, `--border-strong`, `--hairline`), Accent (`--accent`, `--selection-*`, `--button-primary-*`,
-`--focus-ring`), Messages (`--banner-{info,warn,error}-*`), Shadows (`--shadow-{panel,popover,palette,…}`),
-Hover (`--hover-bg`, `--row-hover-bg`), Settings (`--settings-*`), Tooltip (`--tooltip-bg`). The text
-contrast checks: 4.5:1 body, 3:1 meta and large text. An app using the scheme-per-mode option
-(`appearance`) also has sidebar tokens and opacity levels (`--o2` 68%, `--o3` 52%; see Daybook `docs/ux.md`
-→ Surfaces, Opacity levels).
+Every palette defines Burrow's token contract (`PALETTE_TOKENS` in `@burrow/ui`; Burrow `docs/ui.md` →
+Styles: Text, Surfaces, Controls, Lines, Accent, Shadows, Type) and the app's own tokens (messages, data hues,
+Settings chrome), the same set in every palette of a kind (`color-palettes`). The text contrast checks: 4.5:1
+body, 3:1 meta and large text. An app using the scheme-per-mode option (`appearance`) also has sidebar tokens
+and opacity levels (`--o2` 68%, `--o3` 52%; see Daybook `docs/ux.md` → Surfaces, Opacity levels).
 
 ## Motion
 `--motion-fast` 120ms (hover, press), `--motion-base` 150ms (fades, chevrons, toggles, popover exit),
