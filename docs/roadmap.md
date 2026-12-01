@@ -6,8 +6,8 @@ app does to adopt it. Every other page describes Burrow as it is. Paths are rela
 
 ## Decisions
 
-The choices the shared code rests on. D1, D2, D5, D7 and D8 still need their catalog entries (`record` mode, the
-owner's yes to the exact text).
+The choices the shared code rests on. All are in the catalog (`plugin/skills/app-blueprint/references/`); this table is
+the short form with the reasons.
 
 | # | Decision | Settled as |
 |---|---|---|
@@ -27,7 +27,7 @@ owner's yes to the exact text).
 
 | Group | Tokens |
 |---|---|
-| Text | `--text`, `--text-strong`, `--text-secondary`, `--text-muted`, `--text-on-accent`, `--danger-text`, `--positive-text` |
+| Text | `--text`, `--text-strong`, `--text-secondary`, `--text-muted`, `--text-on-accent`, `--danger-text`, `--positive-text`, `--warning-text` |
 | Surfaces | `--window-bg`, `--panel-bg`, `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
 | Controls | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob` |
 | Lines | `--border`, `--hairline` |
@@ -42,13 +42,14 @@ in [ui.md](ui.md) → Styles.
 
 ## Next
 
-In this order; each row is one or more steps. "Base" is the app copy to start from. Until the first release
-tag, modules land here without an adopting app (ADR 0011).
+The first round is in (see **Done**). What follows, in this order:
 
-| # | Module | Base and what the other copies add | Open before it starts |
-|---|---|---|---|
-| 1 | Settings kit: window shell with drill-down, `Group` / `Row` / `Switch` controls, fields, page registry and search, `ShortcutRecorder`, status values | Taskboard `src/components/settings/` (shell, controls, recorder); Hamster's drill-down and pure registry functions over a `pages` array; TimeTracker's `SettingsWindow` tests | D7 (Taskboard's fields change on adoption). Icons as components, so the package keeps lucide as a peer |
-| 6 | Query helpers: error policy, `invalidate` with one queued refetch, visibility pause | Taskboard `src/queries/queryClient.ts` | D6 |
+| # | Step | Notes |
+|---|---|---|
+| 1 | Look at every component in the playground, in both schemes, and click each control twice | Not done yet: the components are covered by tests only. The first adopting app is otherwise the first visual check |
+| 2 | The first release tag | `scripts/release.sh minor`, then the owner pushes the tag; apps pin it ([adopting.md](adopting.md)) |
+| 3 | Taskboard adopts, then TimeTracker, then Hamster | One session per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag |
+| 4 | Candidates the first round left out | A slot at the foot of the Settings page list (Hamster's profile row); a tray built from `plan` and `Plan::update_from` (three apps build theirs separately); a Rust label for a binding (`⇧⌘K`), which three apps have; a check that every registered Tauri command has a caller |
 
 ## What each app does when it adopts
 
@@ -104,6 +105,8 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | Palette: `Palette` | each app maps its items to `PaletteRow`s in `PaletteSection`s and keeps its ranking, queries and what a run does; modified Returns move to `onKeyDown`, footers to `footer`; Taskboard's issue rows (bold matches, status pill, second line) need its own row content or stay its own list; TimeTracker's arrows wrap and its subtitle moves to the right; Hamster gains captions and its stale Return is kept instead of dropped. The look in each app (shadow, highlight, caption style) is set with the `--palette-*` tokens |
 | `burrow-core`: `keys`, `keybindings` | each app's keybindings store becomes a wrapper with `From<KeyError>`; TimeTracker and Taskboard can keep sending the whole map (`KeyEdit::replace`); Hamster keeps its rules about allowed keys and its refusal of a taken key on top of `holders`, and its existing file loads as it is and is rewritten in the stored form with the first edit (an older Hamster build would not read that form) |
 | `burrow-core`: `log_dir`; `burrow-tauri`: `log` | each app drops its `log_dir()`, its log plugin setup and its level plugin and registers the three plugins in order; Daybook prepares its second log file itself. In the running app: the folder is private before the file opens, rotation, the level |
+| `@burrow/ui/query`: `createQueryClient`, `invalidate`, `catchUpOnShow` | each TanStack app deletes its own `Register` declaration (a second one does not compile) and its `invalidate`; every window mounts `catchUpOnShow`; Taskboard and TimeTracker audit every query: it now reports unless it is `quiet`, with `meta.failure` as its label; their payload-keyed invalidation tables keep calling `invalidate`; Hamster's running reads are rerun after they settle instead of restarted |
+| Settings: `SettingsWindow`, blocks, fields, `ShortcutRecorder`, `StatusValue` | each app builds a `pages` array (Taskboard's registry and group order become array order) and holds `page` and `reveal`; classes move to the `settings-*` blocks and the apps' `--settings-*` colors become overrides of the alias tokens; Taskboard's fields stop snapping back (D7) and its `space:<id>` view becomes a detail page; TimeTracker's ranking tests change with the shared ranker and its pages get a wrapper for their props; Hamster passes its texts, its profile row at the list's foot needs a slot Burrow does not have yet, and its recorder reports `Mod+…` |
 | `burrow-core`: `json_store` | Taskboard and TimeTracker swap their copy for a re-export (an unchanged update no longer writes the file); Hamster's two-file `SettingsStore` keeps its shape on `JsonFile`; a CLI or MCP path opens with `open_read_only` |
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | Taskboard's allow list for its gateway crates |
 | Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `PALETTE_TOKENS` | every app's palette rename; the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); TimeTracker's rem scaling |

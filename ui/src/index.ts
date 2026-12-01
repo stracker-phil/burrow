@@ -88,6 +88,29 @@ export {
 export { place, type Box, type Placement } from "./menu/placement";
 export { PopUpButton, type PopUpButtonProps, type PopUpOption } from "./menu/PopUpButton";
 export { SegmentedControl, type SegmentedControlProps } from "./segmented/SegmentedControl";
+export {
+  DrillRow,
+  Group,
+  Row,
+  SegmentedRow,
+  Switch,
+  SwitchInput,
+  type DrillRowProps,
+  type GroupProps,
+  type RowProps,
+  type SegmentedRowProps,
+  type SwitchInputProps,
+  type SwitchProps,
+} from "./settings/blocks";
+export { DraftField, NumberField, TextField, type DraftFieldProps, type FieldTexts, type NumberFieldProps, type TextFieldProps } from "./settings/fields";
+export { resolveSettingsTarget, searchSettings, type SettingsMatch, type SettingsPage, type SettingsRow, type SettingsTarget } from "./settings/pages";
+export { settingsIndexProblems } from "./settings/searchIndex";
+export type { SettingsTexts } from "./settings/SettingsNav";
+export { SettingsWindow, type SettingsReveal, type SettingsWindowProps } from "./settings/SettingsWindow";
+export { ShortcutRecorder, type ShortcutRecorderProps, type ShortcutTexts } from "./settings/ShortcutRecorder";
+export { reassignQuestion, ShortcutRow, type Reassignment, type ShortcutRowProps } from "./settings/ShortcutRow";
+export { StatusValue, type StatusTexts, type StatusTone, type StatusValueProps } from "./settings/StatusValue";
+export type { FieldCommit, FieldVerdict } from "./settings/useDraft";
 export { PALETTE_TOKENS, type PaletteToken } from "./styles/contract";
 export { contrastRatio, hexToRgb, over, type Rgb } from "./styles/contrast";
 export {

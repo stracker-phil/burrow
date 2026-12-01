@@ -129,6 +129,35 @@ useEffect(() => installPageKeys(), []);
 | `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
 | `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
 
+## Settings (`settings/`)
+
+The Settings window's kit in System Settings layout. The pages' content, the settings themselves and the
+window (showing, hiding, ⌘W) are the app's.
+
+```tsx
+const pages: SettingsPage[] = [
+  { id: "general", title: "General", icon: <Cog size={14} />, component: GeneralPage, rows: GENERAL_ROWS },
+  { id: "shortcuts", title: "Shortcuts", group: "Advanced", component: ShortcutsPage, rows: shortcutRows() },
+];
+<SettingsWindow pages={pages} page={page} onPageChange={setPage} reveal={reveal} texts={t.settings} />
+```
+
+| Export | Does |
+|---|---|
+| `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again) |
+| `SettingsPage` | `id`, `title`, `icon?`, `group?` (runs of the same group share a heading), `intro?`, `keywords?`, `component`, `rows?` (its search index), `detail?` (`title(id)` and a component for a drill-down page with a Back control) |
+| `SettingsRow` | One index entry: `id` (the row's `anchor`), `title` (its label), `keywords?`, `under?` (the row to reveal while this one is not on the page) |
+| `searchSettings(pages, query)`, `resolveSettingsTarget(pages, id)` | The ranked page and row hits for a query; the page and row an id from outside (`app:settings:<id>`) stands for |
+| `settingsIndexProblems(rendered, rows)` | For an app's test: what differs between a rendered page and its index (an anchor without an entry, an entry without its row, a title that is not the label). Empty when they agree |
+| `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading; a row with label and description left and its control right (`anchor` for the search); a switch row (`<input type="checkbox" role="switch">`); a row that opens a detail page |
+| `TextField`, `NumberField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere |
+| `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
+| `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
+
+Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
+or a click opens the page at the row; ⌘F focuses the field; Escape clears it. Texts: `SettingsTexts`,
+`FieldTexts`, `ShortcutTexts`, `StatusTexts`.
+
 ## Command palette (`palette/`)
 
 The palette's shell. The app supplies the rows for the current query (ranked with `ranked`, from
@@ -179,6 +208,27 @@ useAppearance(settings?.appearance, settings?.accent);   // the window root, onc
 | `applyTextSize({ ui, data })` | Sets `--ui-font-size` and `--data-font-size` in px for a Text size setting; the size table is the app's |
 | `SYSTEM_ACCENT` | `"system"`: the accent that follows macOS; what it looks like is the app's `[data-accent="system"]` rule |
 
+## Query helpers (`query/`, imported from `@burrow/ui/query`)
+
+For the apps that read through TanStack Query. It is an entry point of its own with an optional peer
+dependency (`@tanstack/react-query` ^5), so an app without it never loads it. Reads change only through the
+app's events: nothing retries, goes stale by time or refetches on focus.
+
+```ts
+export const queryClient = createQueryClient({ onError: (error, query) => showReadError(error, query) });
+// in the window root, beside the app's event listener:
+useEffect(() => catchUpOnShow(queryClient), []);
+listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks_changed"));
+```
+
+| Export | Does |
+|---|---|
+| `createQueryClient({ onError })` | The window's client: `staleTime: Infinity`, no retry, no refetch on focus or reconnect. `onError` gets every failed read unless the query has `meta: { quiet: true }` (a page that shows the failure itself) |
+| `invalidate(client, keys)` | Marks every query under one of the keys stale and refetches the shown ones. A read that is running is not restarted but runs once more after it settles, so no change is lost and a burst of events costs one more read. A hidden window fetches nothing |
+| `catchUpOnShow(client)` | Refetches what went stale while the window was hidden when it shows again; returns the remover. Without it a hidden window never catches up |
+| `invalidateEvent(client, table, event)`, `Invalidations<E>` | A table from event names to the keys they invalidate, and the call for the app's listener |
+| `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration; an app adds fields by augmenting `ReadMeta` in `@burrow/ui/query` |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |
@@ -222,6 +272,8 @@ package to that; an app's palette test checks that every contract token is defin
 | `--sheet-place`, `--sheet-inset`, `--sheet-width`, `--sheet-drag-height` | `center`, `24px 16px`, 480px, 40px | where sheets sit |
 | `--toasts-inset` | 20px | the toast stack's distance from the corner |
 | `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text` | 26px, the accent, the text on it | menus |
+| `--settings-nav-width`, `--settings-strip-h`, `--settings-pane-inset`, `--settings-control-h`, `--settings-group-gap`, `--settings-row-min-h`, `--settings-field-width` … | 190px, 36px, 20px, 28px, 24px, 48px, 180px | the Settings window's measures (all in `metrics.css`) |
+| `--settings-bg`, `--settings-nav-bg`, `--settings-group-fill`, `--settings-current`, `--settings-current-text` | `--panel-bg`, `--window-bg`, `--fill-subtle`, `--accent`, `--text-on-accent` | its surfaces, as aliases of palette tokens an app can point elsewhere |
 | `--palette-width`, `--palette-top`, `--palette-radius` | 640px, 110px, 16px | the palette's panel and its distance from the window's top |
 | `--palette-input-h`, `--palette-input-fs`, `--palette-row-h`, `--palette-footer-h`, `--palette-highlight` | 56px, 17px, 36px, 38px, `--fill-hover` | its field, rows, footer and highlighted row |
 

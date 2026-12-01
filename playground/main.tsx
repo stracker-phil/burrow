@@ -22,6 +22,7 @@ import {
   type PaletteRow,
   type PaletteSection,
 } from "../ui/src/index";
+import { SettingsDemo } from "./settings";
 import "./palette.css";
 import "../ui/src/styles/index.css";
 
@@ -303,6 +304,9 @@ function Playground() {
       <Menus />
       <Overlays />
       <PaletteDemo />
+      <Section title="Settings">
+        <SettingsDemo />
+      </Section>
       <MenuHost />
       <ConfirmHost />
       <Toasts />
