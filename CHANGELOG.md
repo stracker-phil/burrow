@@ -16,6 +16,22 @@ release collects under **Unreleased**.
   (`create_private_dir`, `write_atomic`), `json_file` (`JsonFile`, `SaveError`), `log_text`
   (`sanitize_log_text`) and, behind the `test-util` feature, `test_util::temp_config_dir`.
 
+- `burrow-core`: `no_network` (`declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`).
+- `burrow-tauri`: `navigation` (`guard`, `is_app_page`).
+- `@burrow/ui` styles: `@burrow/ui/styles.css` (motion, metrics, base, controls and every component's
+  stylesheet), the token contract `PALETTE_TOKENS`, BEM classes (ADR 0010).
+- `@burrow/ui` overlays: `Modal`, `confirm` with `ConfirmHost` and `ConfirmSheet`, `Popover`, `toast` with
+  `Toasts`, `TooltipHost`, `ErrorBoundary`, `useWindowErrors`, and the overlay registry (`useOverlay`,
+  `isTopOverlay`, `overlayTakesKeys`, `useOverlays`) (ADR 0009).
+- `@burrow/ui` menus: `openMenu`, `openContextMenu`, `closeMenu`, `MenuHost`, `PopUpButton`, `place`;
+  `SegmentedControl`.
+- `@burrow/ui` helpers: the motion hooks (`usePresence`, `useGlide`, `useHeightGlide`, `useListGlide`,
+  `useFlash`, `motionMs`), `ranked` / `matching` / `rankMatch` / `fold`, `contrastRatio` / `hexToRgb` / `over`,
+  `trackWindowFocus`, `installNativeMenuGuard`, `isDocumentVisible` / `useDocumentVisible`.
+- Docs: `docs/ui.md` and `docs/crates.md` describe every export; ADRs 0009–0011.
+
 ### Migration
 
-None yet: no app uses Burrow.
+No app uses Burrow's code yet. The first adoption of an app follows `docs/adopting.md` and
+`docs/roadmap.md` → What each app does when it adopts: rename the palette to the token contract, rename the
+generic classes to BEM, mount the hosts, replace the app's copies with wrappers.

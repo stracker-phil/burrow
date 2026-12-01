@@ -21,3 +21,6 @@ released. The family's decisions about the apps live in the catalog
 | [0006](0006-one-version-and-a-changelog-with-migrations.md) | One version, git tags and a changelog with migration steps | Accepted (2026-12-01) |
 | [0007](0007-shared-code-knows-no-app.md) | Shared code knows no app; what differs comes in | Accepted (2026-12-01) |
 | [0008](0008-code-moves-in-from-a-working-app.md) | Code moves in from a working app, which adopts it at once | Accepted (2026-12-01) |
+| [0009](0009-window-state-lives-in-the-package.md) | State a window shares lives in the package, behind functions | Accepted (2026-12-01) |
+| [0010](0010-shared-css-reads-a-token-contract.md) | Shared CSS reads a token contract; the palette is the app's | Accepted (2026-12-01) |
+| [0011](0011-the-first-round-fills-burrow-before-apps-adopt.md) | The first round fills Burrow before any app adopts | Accepted (2026-12-01) |

@@ -35,10 +35,13 @@ an app pins the version it was tested with, so a release never changes an app th
 
 ## How an app uses a component
 
-An app wraps each shared component once, in its own folder, and passes what is its own: its texts (for
-Hamster through `useT()`), its "is a layer open" check, its toast function, its command runner. Pages use
-the app's wrapper, so a later change in Burrow touches one file per app. [adopting.md](adopting.md) shows the
-shape.
+Each window mounts the package's hosts once (`MenuHost`, `Toasts`, `ConfirmHost`, `TooltipHost`); the open
+menu, the toasts, the open question and the overlay registry are state inside the package, reached through
+exported functions (`openMenu`, `toast`, `confirm`), not through the app's store (ADR 0009). What an app adds
+to a shared piece (its texts, for Hamster through `useT()`; its log; its error type) goes into one wrapper in
+the app, so a later change in Burrow touches one file per app. The app's palettes give the colors: shared CSS
+reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](adopting.md) shows the shape,
+[ui.md](ui.md) and [crates.md](crates.md) list every export.
 
 ## Repository map
 
@@ -47,12 +50,15 @@ shape.
 | `.claude-plugin/marketplace.json` | The marketplace: one plugin, `burrow`, from `./plugin` |
 | `plugin/.claude-plugin/plugin.json` | The plugin manifest |
 | `plugin/skills/app-blueprint/` | The blueprint skill: `SKILL.md`, `references/` (catalog, ux, hardening, apps, procedures), `templates/` |
-| `ui/src/index.ts` | The public API of `@burrow/ui` |
+| `ui/src/index.ts` | The public API of `@burrow/ui` ([ui.md](ui.md)) |
+| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `overlay`, `modal`, `popover`, `toasts`, `tooltip`, `error`, `menu`, `segmented`, `motion`, `window`, `rank` |
+| `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |
+| `ui/src/texts.ts` | `textsOf`: a component's texts over its English defaults (internal) |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
-| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `log_text`, `test_util` (feature `test-util`) |
-| `crates/burrow-tauri/` | Infrastructure on Tauri 2 |
-| `playground/` | A Vite page that shows every component, for building and checking them |
-| `tests/` | Repository checks: one version, manifests, package boundary, no home paths |
+| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `log_text`, `no_network`, `test_util` (feature `test-util`) ([crates.md](crates.md)) |
+| `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation` |
+| `playground/` | A Vite page that shows every component in both schemes, on its own palette (`palette.css`) |
+| `tests/` | Repository checks: `repo.test.ts` (one version, manifests, package boundary, no home paths), `styles.test.ts` (no color literal, only known tokens, a complete playground palette) |
 | `scripts/release.sh` | Sets the version everywhere, closes the changelog entry, commits and tags |
 | `.claude/` | Burrow's own agents, rules and skills (a copy of the family process, adapted) |
 

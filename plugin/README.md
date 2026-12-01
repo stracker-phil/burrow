@@ -33,17 +33,11 @@ marketplace source). Both are named `burrow`, so apps never notice a switch.
 - **Edits are live.** A directory marketplace loads the plugin in place from this repository, so a change
   here reaches every app at its next session or on `/reload-plugins`, without a version bump; an
   uncommitted draft is live too.
-- Once the plugin is enabled in the apps, remove the old user-level copy (`~/.claude/skills/app-blueprint`)
-  so the skill exists once.
+- **The skill exists once.** A user-level copy (`~/.claude/skills/app-blueprint`) beside the plugin would
+  answer with an older catalog; remove it.
 
 ## Editing
 
 The catalog changes only with the owner's consent ([`.claude/rules/catalog.md`](../.claude/rules/catalog.md),
 `skills/app-blueprint/references/record.md`). Edit the files in this repository, never a copy under
 `~/.claude/plugins/`, and commit them like any other change.
-
-## Planned
-
-The generic agents (`ci`, `write-ts-unit-test`, `write-rust-unit-test`, `review-code-cleanliness`) and the
-shared skills (`clean-up-code`) join the plugin once they read app-specific commands from the app's own
-`CLAUDE.md` instead of a filled-in template ([docs/roadmap.md](../docs/roadmap.md)).
