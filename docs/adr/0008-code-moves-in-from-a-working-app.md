@@ -4,6 +4,8 @@
 
 Accepted (2026-12-01).
 
+Amended (2026-12-01): until the first release tag, modules move in without an adopting app (ADR 0011).
+
 ## Context
 
 Every module Burrow will hold already exists in at least one app, tested and used. A component designed

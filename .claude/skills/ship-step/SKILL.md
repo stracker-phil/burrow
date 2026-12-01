@@ -12,12 +12,15 @@ description: Finish a step in Burrow - clean up and review the code, check the p
 4. Run `cargo fmt --all`, then spawn one `ci` agent for "All unit tests", then "Lint" (one after the other).
    If the change touches a module with `#[ignore]` integration tests, also run "Integration". Fix failures
    (test fixes go back to the `write-*-unit-test` agent) and run `ci` again until green.
-5. For a UI change: add or update the component's section in `playground/main.tsx`, start
+5. For a UI change: add or update the component's section in `playground/main.tsx` (and a new stylesheet's
+   `@import` in `ui/src/styles/index.css`), start
    `bun run playground` in the background, check both schemes and click every changed control twice
    (`.claude/rules/stable-controls.md`). Stop the dev server when done. Say in the report what was looked at
    and what only tests cover.
-6. Update the affected `docs/` page (a new module goes into `docs/architecture.md` → Repository map and its
-   roadmap row moves to Done); add an ADR for a new decision about Burrow itself. Check that no real data
+6. Update the affected `docs/` page: a new or changed export gets its row in `docs/ui.md` or
+   `docs/crates.md`; a new module goes into `docs/architecture.md` → Repository map and the crate or package
+   README, and its roadmap row moves to Done. Add an ADR for a new decision about Burrow itself (and its
+   line in `docs/adr/README.md`). Check that no real data
    slipped in (`.claude/rules/demo-data.md`).
 7. A change under `plugin/skills/app-blueprint/` happens only with the owner's yes to the exact text
    (`.claude/rules/catalog.md`) and is committed on its own.

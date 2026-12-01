@@ -12,7 +12,7 @@ Every app pins a Burrow tag and builds against what it exports (ADR 0006, ADR 00
 - **Know no app.** No import of an app's store, texts, `api` module or names; no `@tauri-apps/*` in `ui/`. What
   differs per app comes in:
   - visible text as props with English defaults (Hamster passes German);
-  - "is another layer open", "an overlay is showing", "run this command" as callbacks;
+  - "run this command", "write this to the log", "open the log folder" as callbacks;
   - in Rust, as a generic parameter or a trait the app implements (the IPC message, the command host).
 - **One door.** `ui/src/index.ts` and each crate's `lib.rs` list what an app may use. Everything else is
   internal and free to change.
@@ -21,5 +21,11 @@ Every app pins a Burrow tag and builds against what it exports (ADR 0006, ADR 00
   steps an app takes. A new optional prop or a new export is not breaking.
 - **Small surface.** Export what two apps use today; a prop or option with one caller in one app stays in that
   app.
-- **Styles** use the family tokens as CSS custom properties, never a color literal; class names follow the
-  convention the token decision records ([docs/roadmap.md](../../docs/roadmap.md) → Open decisions).
+- **Styles** hold no color: they read the palette tokens of `ui/src/styles/contract.ts` and Burrow's metric
+  and motion tokens. Class names are BEM, state is an attribute (ADR 0010). A new palette token is a breaking
+  change: every app's palette must define it.
+- **Texts** come in as `texts?: Partial<…Texts>` over English defaults, read on every render.
+- **Window state** (the open menu, toasts, overlays) is module state behind exported functions with a reset
+  function for tests (ADR 0009); never an app's store.
+- **Described.** Every export has its row in [docs/ui.md](../../docs/ui.md) or
+  [docs/crates.md](../../docs/crates.md).

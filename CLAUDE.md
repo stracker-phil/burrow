@@ -45,7 +45,8 @@ The apps it serves (read them for reference code; never write to them from here)
 - **Shared code knows no app** (ADR 0007): no app's store, texts, API or names in `ui/` or `crates/`; what
   differs per app comes in as props, callbacks or trait implementations (`.claude/rules/public-api.md`).
 - **Code moves in from an app, not the other way** (ADR 0008, `docs/extracting.md`): a module enters Burrow
-  after it works in an app, keeps its tests, and one app adopts it in the same piece of work.
+  after it works in an app, keeps its tests, and one app adopts it in the same piece of work. Until the
+  first release tag, Burrow is filled first and no app changes (ADR 0011).
 - The public API is a contract: a change that breaks an app is a minor bump in 0.x with a migration note in
   `CHANGELOG.md` (ADR 0006, `docs/releasing.md`).
 - Refactor continuously: files over ~400 lines of production code get split into focused modules.
@@ -54,13 +55,15 @@ The apps it serves (read them for reference code; never write to them from here)
 - Demo data only (`.claude/rules/demo-data.md`). No path under the owner's home, no real names beyond the
   author line, no tokens.
 - UI components follow the family design language (`plugin/skills/app-blueprint/references/ux.md`) and
-  `.claude/rules/stable-controls.md`.
+  `.claude/rules/stable-controls.md`. Shared CSS holds no color and reads the token contract; classes are
+  BEM (ADR 0010). State a window shares is module state behind exported functions (ADR 0009).
 - No network: the crates take no HTTP client, the UI package fetches nothing (ADR 0005).
 
 ## Docs
 
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` before changing
-anything, `docs/extracting.md` before moving code in, `docs/adopting.md` for what an app sees. Decisions
+anything, `docs/extracting.md` before moving code in, `docs/adopting.md` for what an app sees. `docs/ui.md`
+and `docs/crates.md` list every export: a new or changed export is described there in the same commit. Decisions
 are in `docs/adr/` (never edited once accepted; a new record supersedes). Burrow's ADRs are about Burrow
 itself; the family's app decisions stay in the catalog. Update the affected docs page in the same commit.
 Document by file and symbol, never by line number.
@@ -77,7 +80,8 @@ Document by file and symbol, never by line number.
 Test, lint and format-check commands run through the `ci` agent, never in the main context.
 - `bun run test`: Vitest (`ui/`, `tests/`) and `cargo test --workspace`
 - `bun run lint`: tsc, ESLint and clippy (warnings are errors)
-- `bun run playground`: the component playground on Vite's dev server
+- `cargo fmt --all`: Rust formatting, before lint
+- `bun run playground`: the component playground on <http://localhost:1430>
 - `scripts/release.sh major|minor|patch`: checks the changelog, sets one version everywhere, commits
   "Release X.Y.Z" and tags `vX.Y.Z` (ADR 0006); never pushes
 

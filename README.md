@@ -6,18 +6,13 @@ Burrow is where what they have in common lives once, instead of seven times:
 - **The agentic framework**: a Claude Code plugin that carries the family's blueprint skill, the catalog
   of every architecture, UX, security, release and process decision, and the templates a new app starts
   from.
-- **`@burrow/ui`**: React components, styles and hooks the apps share: the command palette, menus, sheets,
-  toasts, tooltips, the Settings window kit, the appearance and motion basics.
-- **Rust crates**: app-agnostic infrastructure: `burrow-core` (no Tauri) and `burrow-tauri` (the single
-  instance and CLI socket, windows, the command bus).
+- **`@burrow/ui`**: the React components, styles and hooks the apps share, such as menus, sheets, toasts and
+  the base controls ([docs/ui.md](docs/ui.md)).
+- **Rust crates**: app-agnostic infrastructure, `burrow-core` without Tauri and `burrow-tauri` on Tauri 2
+  ([docs/crates.md](docs/crates.md)).
 
 It is one developer's toolkit, published as source, as-is: no npm or crates.io releases, no support. The
 apps that use it are personal tools too.
-
-## Status
-
-Just founded. The plugin carries the blueprint and catalog as they stood when Burrow started; the UI package
-and the crates are empty scaffolds. What moves in, in which order, is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Layout
 
@@ -28,7 +23,7 @@ and the crates are empty scaffolds. What moves in, in which order, is in [docs/r
 | [`ui/`](ui/) | The `@burrow/ui` package: TypeScript source and CSS |
 | [`crates/`](crates/) | `burrow-core` and `burrow-tauri` |
 | [`playground/`](playground/) | A page to build and look at UI components outside an app |
-| [`docs/`](docs/README.md) | How Burrow is built, how an app adopts it, how code moves in, the ADRs |
+| [`docs/`](docs/README.md) | How Burrow is built, how an app adopts it, every export, how code moves in, the roadmap, the ADRs |
 
 ## Starting a new app
 
@@ -53,15 +48,15 @@ Project scope writes `"enabledPlugins": { "burrow@burrow": true }` to the app's 
 
 ```jsonc
 // package.json
-"@burrow/ui": "github:stracker-phil/burrow#v0.1.0"
+"@burrow/ui": "github:stracker-phil/burrow#vX.Y.Z"
 ```
 
 ```toml
 # src-tauri/Cargo.toml
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.1.0" }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "vX.Y.Z" }
 ```
 
-Apps pin a release tag; the details (Vite, Vitest, CSS imports, upgrading) are in
+Apps pin a release tag; the details (styles, hosts, test setup, upgrading) are in
 [docs/adopting.md](docs/adopting.md).
 
 ## Working on Burrow

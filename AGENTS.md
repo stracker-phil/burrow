@@ -39,5 +39,12 @@ app's folder.
 
 ## Use from an app
 
-[docs/adopting.md](docs/adopting.md): the plugin enabled at project scope, the dependency lines, the Vite and
-Vitest settings, upgrading to a new tag.
+[docs/adopting.md](docs/adopting.md): the plugin enabled at project scope, the dependency lines, styles,
+hosts and test setup, upgrading to a new tag. Every export: [docs/ui.md](docs/ui.md) and
+[docs/crates.md](docs/crates.md).
+
+## Change Burrow
+
+Read [docs/architecture.md](docs/architecture.md), then [docs/extracting.md](docs/extracting.md). A change is
+done when its tests and lint are green, its export is described in `docs/ui.md` or `docs/crates.md`, and
+`CHANGELOG.md` has its line under **Unreleased**.

@@ -31,6 +31,9 @@ commit.
 - `*.test.tsx` next to the component, rendered through a harness the way an app uses it; callbacks are the
   only boundary. `ui/src/test-setup.ts` stubs `ResizeObserver` and `matchMedia` and sets a Mac platform.
 - Testing Library queries by role or text, `userEvent` for interactions.
+- Tests import from the public door (`../index`), never from a module file.
+- A test that opens a menu, a toast, a question or an overlay resets that state in `afterEach` (`closeMenu`,
+  `resetToasts`, `resetConfirm`, `resetOverlays`).
 
 ## Rust tests
 
@@ -48,7 +51,21 @@ commit.
 - nothing in `ui/src` imports `@tauri-apps/*` or a path outside `ui/`;
 - no tracked text file holds a path under a home folder (`/Users/<name>/`).
 
+`tests/styles.test.ts` guards the shared stylesheets (ADR 0010):
+
+- no color literal in `ui/src/**/*.css`;
+- every token a stylesheet reads is in `PALETTE_TOKENS` or defined in the package; no stylesheet defines a
+  palette token;
+- `playground/palette.css` defines every palette token for both schemes;
+- `ui/src/styles/index.css` imports every stylesheet in `ui/src/styles/`.
+
+`crates/burrow-core/tests/no_network.rs` holds both crates to "no network" (ADR 0005) with the helper the apps
+use ([crates.md](crates.md)).
+
 ## Playground
 
-`playground/` is a Vite page with one section per component, in light and dark, filled with made-up content.
-It is where a component is built and clicked through before an app adopts it; it ships to no one.
+`playground/` is a Vite page with one section per component, filled with made-up content; the "Dark scheme"
+button switches its palette (`playground/palette.css`, the only file in the repository that may hold a color
+literal). It is where a component is built and clicked through before an app adopts it; it ships to no one.
+A new component adds its section to `playground/main.tsx` and, for a new stylesheet, its `@import` to
+`ui/src/styles/index.css`.

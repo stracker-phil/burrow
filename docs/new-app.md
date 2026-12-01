@@ -32,7 +32,7 @@ the templates, founding ADRs, docs, step plan, commit, exactly as written there,
 
 ## 3. Burrow's additions to the new mode
 
-Apply these while working through `new-app.md`, until the catalog carries them itself:
+Apply these while working through `new-app.md`:
 
 | In `new-app.md` | Add |
 |---|---|

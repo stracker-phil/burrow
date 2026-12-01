@@ -1,18 +1,18 @@
 # Roadmap
 
-What moves into Burrow, from which app, in which order. Based on a survey of all seven apps (2026-12-01);
-"Δ" is the number of changed lines between two copies. Paths are relative to each app's folder. A row moves
-to **Done** with the release it ships in; [extracting.md](extracting.md) is the procedure.
+The one page that tracks progress: what is in Burrow, what moves in next and from which app, and what an
+app does to adopt it. Every other page describes Burrow as it is. Paths are relative to each app's folder;
+[extracting.md](extracting.md) is the procedure. A row moves from **Next** to **Done** when its module lands.
 
 ## Decisions
 
-Settled by the owner on 2026-12-01 after the survey of Hamster, TimeTracker and Taskboard. D1, D2 and D5
-still need their catalog entries (`record` mode, the owner's yes to the exact text).
+The choices the shared code rests on. D1, D2 and D5 still need their catalog entries (`record` mode, the
+owner's yes to the exact text).
 
 | # | Decision | Settled as |
 |---|---|---|
-| D1 | One token vocabulary | Every app renames its palette to the contract below; no alias files. The names are lineage A's (the ones `ux.md` lists) plus lineage B's unprefixed control names. |
-| D2 | One CSS class convention | BEM with the majority's block names and no bare state classes: `.btn--primary`, `.icon-btn--tiny`, `.input`, `.segmented`, `.menu__item`, `.toast__title`, `.toast--error`, `.settings-row__text`, `.keycap`. |
+| D1 | One token vocabulary | ADR 0010. Every app renames its palette to the contract below; no alias files. The names are the ones `ux.md` lists plus the control names (`--control`, `--field`, `--knob`). |
+| D2 | One CSS class convention | ADR 0010. BEM with the majority's block names and no bare state classes: `.btn--primary`, `.icon-btn--tiny`, `.input`, `.segmented`, `.menu__item`, `.toast__title`, `.toast--error`, `.settings-row__text`, `.keycap`. |
 | D3 | Texts in shared UI | English defaults with a `texts` prop (ADR 0007). Hamster passes its catalog's texts; a component never clones a `texts` object, so getters keep working. |
 | D4 | One Switch pattern | `<input type="checkbox" role="switch">` with a label, as the three Settings kits already have it. |
 | D5 | One command bus | The generic bus of Taskboard and TimeTracker, with a type parameter for titles so Hamster keeps "a missing translation does not compile"; Hamster moves onto it. |
@@ -23,7 +23,7 @@ still need their catalog entries (`record` mode, the owner's yes to the exact te
 | Group | Tokens |
 |---|---|
 | Text | `--text`, `--text-strong`, `--text-secondary`, `--text-muted`, `--text-on-accent`, `--danger-text`, `--positive-text` |
-| Surfaces | `--panel-bg`, `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
+| Surfaces | `--window-bg`, `--panel-bg`, `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
 | Controls | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob` |
 | Lines | `--border`, `--hairline` |
 | Accent | `--accent`, `--accent-text`, `--focus-ring-color` (new: `--focus-ring` is a color in one lineage and a whole shadow in the other) |
@@ -32,78 +32,51 @@ still need their catalog entries (`record` mode, the owner's yes to the exact te
 | Motion | the tokens of `motion.css`, which Burrow owns |
 | Metrics | control heights, radii and paddings as tokens with px defaults, added per component; TimeTracker sets them in rem so its Text size setting keeps scaling |
 
-The exact names of the three tooltip tokens and of the metric tokens are fixed when the first component
-that uses them moves in.
+The list in code is `PALETTE_TOKENS` (`ui/src/styles/contract.ts`); the metric tokens and their defaults are
+in [ui.md](ui.md) → Styles.
 
-## This round: Burrow first
+## Next
 
-The owner chose to fill Burrow before any app adopts (2026-12-01), a one-time exception to ADR 0008's
-"the reference app adopts in the same piece of work": every module below lands here with its tests and its
-playground section, and the three apps adopt afterwards, each in its own session, from a pushed tag. What
-that leaves unproven until then is listed per module under **Done → Not yet proven in an app**.
+In this order; each row is one or more steps. "Base" is the app copy to start from. Until the first release
+tag, modules land here without an adopting app (ADR 0011).
 
-Order of work (each row is one or more commits):
+| # | Module | Base and what the other copies add | Open before it starts |
+|---|---|---|---|
+| 1 | Settings kit: window shell with drill-down, `Group` / `Row` / `Switch` controls, fields, page registry and search, `ShortcutRecorder`, status values | Taskboard `src/components/settings/` (shell, controls, recorder); Hamster's drill-down and pure registry functions over a `pages` array; TimeTracker's `SettingsWindow` tests | Fields: keep a refused value with the message in the field (TimeTracker) or snap back (Taskboard). Icons as components, so the package keeps lucide as a peer |
+| 2 | Chord functions and key dispatch: parse and format a binding, match a keydown, typing-target checks | Taskboard `src/commands/registry.ts` (IME check, ⇧+digit rule); overlay policy from `overlayTakesKeys` | The order of modifier symbols: `⌘⇧K` (Taskboard, TimeTracker) or `⇧⌘K` (Hamster's Rust) |
+| 3 | Command registry and scopes on the page | Taskboard and TimeTracker share the `Command` type; TimeTracker adds `menu`, `checked`; Hamster receives translated `CommandInfo` from Rust | D5's shape for Hamster |
+| 4 | Palette shell: input, sections, key caps, footer, a key hook that queues Return until results arrive | TimeTracker's sections and footer, Taskboard's row kinds as data from the app | Arrow keys wrap (Hamster, Taskboard) or stop (TimeTracker) |
+| 5 | Theme: scheme and accent applied to `<html>`, the `restyling` guard | Hamster `useAppearance(appearance, accent)` | TimeTracker's content and sidebar tones stay its own |
+| 6 | Query helpers: error policy, `invalidate` with one queued refetch, visibility pause | Taskboard `src/queries/queryClient.ts` | D6 |
+| 7 | `JsonStore` (a `JsonFile` behind a lock with `update`) | Taskboard `src-tauri/src/store/json_store.rs` (= TimeTracker plus `Clone`) | An ADR: tokio is not needed here; decide per module below |
+| 8 | IPC client and server, `instance` (single instance, CLI over a Unix socket) | Taskboard `src-tauri/src/ipc/`; Hamster's `wait_for_instance`; TimeTracker's `watch` stream needs a keep-open hook | An ADR: these need tokio and no Tauri, so tokio enters `burrow-core` or a third crate |
+| 9 | Command bus, menu bar building | Taskboard and TimeTracker `src-tauri/src/bus/` (extensions do not overlap); `CommandBus<H, E, T>` with a title type so Hamster's two-language titles stay checked by the compiler; the host's reporting as a closure, because an app cannot implement Burrow's trait for Tauri's `AppHandle` | D5's catalog entry; Hamster's keybindings file format changes on adoption |
+| 10 | Log setup: `log_plugin`, `init_logging`, a private log folder before the plugin starts | identical in all three; TimeTracker's `private_log_dir()` plugin | |
+| 11 | Keybindings store | TimeTracker `src-tauri/src/store/keybindings.rs` (Taskboard is a subset) | after the bus |
 
-| # | Step | Modules |
-|---|---|---|
-| 1 | Rust without design questions | `lock`, `log_text`, `fs` (private folder, atomic write), `json_file`, `test_util`; then the navigation guard, the no-network check |
-| 2 | Pure TypeScript | `rank`, menu `placement`, `contrast`, chord functions, `documentVisible`, `windowFocus`, `nativeMenu` |
-| 3 | Style base | `motion.css`, metrics, base and control classes on the token contract; the playground's own palette; a "no color literal" check |
-| 4 | Hooks | `motion.ts`, `useDebounced`, `useAutoGrow`, `useWindowErrors` |
-| 5 | Overlays | `TooltipHost`, `ErrorBoundary`, `Modal` with the sheet stack, `ConfirmSheet`, `Popover`, toasts |
-| 6 | Menus | menu state, `MenuHost`, `MenuPanel`, `PopUpButton`, `SegmentedControl` |
-| 7 | Settings kit | window shell with drill-down, controls, fields, registry and search, `ShortcutRecorder`, status values |
-| 8 | Commands on the page | registry, scopes, key dispatch, the palette shell and its key hook |
-| 9 | Rust with tokio | IPC client and server, `instance`, `JsonStore`, the command bus (ADR needed: tokio in `burrow-core`) |
-| 10 | Plugin | the generic agents and `clean-up-code` in the plugin, the upgrade mode, the template drift check |
-
-### What each app does when it adopts
+## What each app does when it adopts
 
 | | Hamster | TimeTracker | Taskboard |
 |---|---|---|---|
-| Palette (D1) | few renames; add `--control`, `--field`, `--knob`, `--focus-ring-color` | 28 names, about 270 `var()` uses | drop the `--settings-` prefix; add `--focus-ring-color` |
+| Palette (D1) | few renames; add `--text-strong`, `--fill-pressed`, `--control*`, `--field*`, `--knob`, `--focus-ring-color` | 28 names, about 270 `var()` uses | drop the `--settings-` prefix; add `--focus-ring-color` |
 | Classes (D2) | `field` → `input`, `kbd` → `keycap` | `btn-x` → `btn--x`, bare state classes | `btn-x` → `btn--x`, bare state classes |
 | Texts (D3) | passes `useT()` texts in every wrapper | none (English defaults) | none |
-| Menus | `texts`, `onOverlay` for the PDF view, the store fields go | the slice goes; passes `keyboardOpened` | the slice goes |
+| Menus | `texts`; the PDF view reads `useOverlays()`; the store fields go | the slice goes; passes `keyboardOpened` | the slice goes |
 | Settings | reshape `Segmented` call sites, pass texts | page-props wrapper, ranker change | mechanical |
 | Commands (D5) | `commands/`, `menu/` and the keybindings file move to the bus | union of bus extensions | union of bus extensions |
+| Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset` | `Modal variant` uses become `Modal`, `Popover` or its own panel; sheets that closed on a scrim press pass `dismissOnScrim` | sheets that closed on a scrim press pass `dismissOnScrim` |
+| Toasts, confirm | store fields go; `toast()` wrapper logs errors | the slice goes; same wrapper | the slices go; same wrapper |
+| Tests | reset the package's state in `test-setup.ts` | the same | the same |
+| Rust | `pub use` re-exports for `lock`, `json_file`, `log_text`; `From<SaveError>`; the no-network test calls the helper | the same; `write_atomic` call sites | the same; the no-network test with its allow list |
 
-## Survey: copies that already agree
+The steps in order, for any app: [adopting.md](adopting.md).
 
-Little or no behavior to settle; each needs only the app couplings cut out.
+## Left in the apps
 
-| Module | Copies | Base | Notes |
-|---|---|---|---|
-| `TooltipHost` | Hamster, Taskboard, Daybook, Launcher, Claude Manager identical apart from Hamster's `useCoversPdf`; TimeTracker a refactor; DataBee adds command bindings | Hamster `src/components/TooltipHost.tsx` | `onOverlay` callback for Hamster's PDF view |
-| `rank` (fuzzy ranking) | 6 apps within Δ15; TimeTracker a different algorithm | Hamster `src/lib/rank.ts` (adds `matching()`) | pure, no UI |
-| Menu `placement` | Taskboard = Daybook = Launcher = Claude Manager; TimeTracker 2 constants; Hamster a subset | Taskboard `src/components/menu/placement.ts` | includes `beside` for submenus |
-| `contrast` (WCAG audit) | Hamster = Taskboard = Launcher = Claude Manager (Δ0) | any of them | lineage B adds oklch helpers |
-| `ErrorBoundary` | Taskboard, Daybook, TimeTracker, DataBee within Δ8; Hamster with i18n | Taskboard `src/components/ErrorBoundary.tsx` | log and "open log folder" as callbacks |
-| `SegmentedControl` | Taskboard, Daybook (Δ2), TimeTracker, Launcher | Taskboard `src/components/SegmentedControl.tsx` | |
-| `lock` (poison-tolerant locks) | all 7, Δ0–6 | Taskboard `src-tauri/src/lock.rs` | Daybook adds `ClearOnDrop` |
-| `window/navigation` | all 7, Δ4–20 | Taskboard `src-tauri/src/window/navigation.rs` | |
-| IPC client and server, `instance` | Hamster, Taskboard, Launcher, Claude Manager within Δ16; Daybook, DataBee one file; TimeTracker drifted | Taskboard `src-tauri/src/ipc/`, `instance.rs` | generic over the message enum; a fix to the single-instance handshake then lands in every app at once |
-| No-network test | four variants | TimeTracker / Claude Manager `cargo tree` test | one helper taking the banned-crate list |
-| `pending`, `autostart`, `json_store`, `keybindings` store | near-copies in 3–4 apps each | Daybook / TimeTracker | |
-
-## Survey: same idea, needs one design
-
-| Module | Today | Direction |
-|---|---|---|
-| Menu (host, panel, PopUpButton, keys) | three families: Taskboard line (submenus, search field, BEM), Hamster (flat, `keys.ts`), DataBee (no store, no IME check) | Taskboard's as base, plus Hamster's start on the checked row and swallowed Space keyup |
-| Modal and `ConfirmSheet` | four Escape behaviours; Daybook, DataBee and Launcher close every sheet at once | Hamster's sheet stack, `layerOpen` callback, `safe` confirm |
-| Popover | Hamster ≈ Taskboard inline; Launcher portaled `open` API; TimeTracker a Modal variant | Taskboard's flip-aware inline popover |
-| Toasts | Launcher = Claude Manager; Taskboard ≈ TimeTracker; Hamster keeps slots while hovered; DataBee has no action | Hamster's slot keeping plus Launcher's paused timer while hidden |
-| **Command palette** | 7 implementations, 4 layouts, 3 rankers, 3 ways to handle Return before results arrive (DataBee runs stale results) | one palette shell (input, sections, key caps, footer, prefixes) with the content as data from the app; one key hook that queues Return until results arrive |
-| Settings window kit | all 7 share the `settings-*` skeleton and `searchSettings`; page registry within Δ43–94; Hamster static pages with drill-down | window, Group/Row/Switch/Segmented, the runtime page registry with drill-down and aliases |
-| Generic settings pages | About, Shortcuts with recorder, Appearance, Privacy, Status everywhere; Launcher ≈ Claude Manager | shared pages filled by the app |
-| Theme, base CSS, motion | `theme.ts` and `base.css` shared within lineage A; `motion.ts` in 5 apps | after D1 and D2 |
-| Query client | `meta.quiet` vs `meta.failure`; three invalidation styles | after D6; the invalidation map stays per app |
-| Keyboard helpers | `isTypingTarget` / `isTextInput`, layer checks, J/K row walking, scroll memory under different names | one module |
-| Command bus, menu bar | see D5 | after D5 |
-| Error core | same `{kind, message, field?}` contract, different kind sets | core kinds and serializer; apps add kinds |
-| `json_file` (atomic write) | all 7, Δ84–316 | one writer with the union of the safe extras |
-| Window frame persistence | Launcher only | `burrow-tauri`, then every app |
+Found in one app only, or too small to share: `useAutoGrow` (Taskboard), `useDebounced` (TimeTracker),
+`pending` and `autostart` (TimeTracker), Hamster's `write_private_file` and `write_file_atomically` wrappers.
+The error core: the apps share only three kinds and a ten-line serializer, and the generated TypeScript type
+must stay in each app, so each keeps its `AppError` and converts Burrow's module errors into it.
 
 ## Plugin
 
@@ -122,6 +95,13 @@ message variants, commands and menus; the window shells beyond sidebar, main are
 
 ## Done
 
-| Module | In | Not yet proven in an app |
-|---|---|---|
-| `burrow-core`: `lock`, `fs`, `json_file`, `log_text`, `test_util` | Unreleased | each app's `From<SaveError> for AppError` (Hamster translates the unreadable-file message); Hamster's two writer wrappers stay in Hamster on top of `write_atomic` |
+Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed in is in `CHANGELOG.md`.
+
+| Module | To check when an app adopts |
+|---|---|
+| `burrow-core`: `lock`, `fs`, `json_file`, `log_text`, `test_util` | each app's `From<SaveError> for AppError` (Hamster translates the unreadable-file message); Hamster's two writer wrappers stay in Hamster on top of `write_atomic` |
+| `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | Taskboard's allow list for its gateway crates |
+| Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `PALETTE_TOKENS` | every app's palette rename; the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); TimeTracker's rem scaling |
+| Pure helpers: `rank`, `place`, `contrast`, `window/*`, the motion hooks | TimeTracker's palette ranks with another algorithm today |
+| Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; sheets no longer close on a scrim press by default (TimeTracker, Taskboard did); TimeTracker's `Modal variant` popovers and panels |
+| Menus: state, `MenuHost`, `PopUpButton`; `SegmentedControl` | the accent highlight in Taskboard (grey there, and in `ux.md`); a button's menu starting on its checked row in Taskboard and TimeTracker; Hamster's `Segmented` call sites |

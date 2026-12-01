@@ -1,6 +1,7 @@
 # Adopting Burrow in an app
 
-What an app of the family does to use Burrow, and to move to a newer release.
+What an app of the family does to use Burrow, and to move to a newer release. `vX.Y.Z` stands for the tag the
+app pins; the newest is `git -C ~/Coding/Personal/burrow describe --tags --abbrev=0`.
 
 ## The plugin
 
@@ -36,10 +37,10 @@ An app that existed before Burrow adopts the plugin in its own session: run the 
 
 ```jsonc
 // package.json → dependencies
-"@burrow/ui": "github:stracker-phil/burrow#v0.1.0"
+"@burrow/ui": "github:stracker-phil/burrow#vX.Y.Z"
 ```
 
-The package is TypeScript source (ADR 0004). Two settings make the app compile it:
+The package is TypeScript source (ADR 0004). One setting makes the app's tests compile it:
 
 ```ts
 // vite.config.ts → test
@@ -49,40 +50,101 @@ server: { deps: { inline: ["@burrow/ui"] } },   // Vitest transforms it instead 
 ESLint and `tsconfig.json` need nothing: `node_modules` is not linted, and the package is written for the
 family template's compiler settings (strict, bundler resolution, `react-jsx`).
 
-Styles are imported once, in the app's style entry, before the app's own palettes so the app's tokens win:
+Styles are imported once, in the app's style entry, after the app's palettes and before its own stylesheets:
 
 ```ts
-import "@burrow/ui/styles/base.css"; // once the first stylesheet ships; see the release notes
+// src/styles/index.ts
+import "./palettes/light.css";
+import "./palettes/dark.css";
+import "@burrow/ui/styles.css";
+import "./shell.css";
+```
+
+The package holds no color: the app's palettes define every token of the contract (`PALETTE_TOKENS`), and
+the app may override Burrow's metric tokens after the import ([ui.md](ui.md) → Styles). A palette test in
+the app keeps it complete:
+
+```ts
+import { PALETTE_TOKENS } from "@burrow/ui";
+// for each palette file: expect every token of PALETTE_TOKENS to be declared in it
+```
+
+### One host per window
+
+Each window's root mounts the hosts once; menus, toasts and confirmations then work from anywhere:
+
+```tsx
+// src/App.tsx (in the app)
+import { ConfirmHost, MenuHost, Toasts, TooltipHost } from "@burrow/ui";
+
+<>
+  <Shell />
+  <MenuHost />
+  <ConfirmHost />
+  <Toasts />
+  <TooltipHost />
+</>
 ```
 
 ### Wrap once, use everywhere
 
-Each component the app uses gets one wrapper in the app that passes the app's own parts:
+What the app adds to a shared piece (its texts, its log, its error type) goes into one wrapper in the app;
+pages import the wrapper, so an upgrade that changes a prop touches one file:
 
 ```tsx
-// src/components/Palette.tsx (in the app)
-import { CommandPalette } from "@burrow/ui";
+// src/components/Toasts.tsx (in a bilingual app)
+import { Toasts as BurrowToasts, toast } from "@burrow/ui";
+import { api } from "../api";
 import { useT } from "../i18n";
-import { useStore } from "../state/store";
 
-export function Palette() {
-  const text = useT().shell.palette;
-  return <CommandPalette texts={text} layerOpen={() => useStore.getState().menu !== null} /* … */ />;
+export function Toasts() {
+  return <BurrowToasts texts={useT().components.toasts} />;
+}
+
+/** An error toast that also reaches the log. */
+export function toastError(message: string) {
+  void api.logError(message).catch(() => {});
+  toast("error", message);
 }
 ```
 
-Pages import the wrapper. An upgrade that changes the component's props touches the wrapper only.
+An English-only app passes no texts and may use the shared piece directly. What every export does and takes
+is in [ui.md](ui.md).
+
+### In the app's tests
+
+The package keeps the open menu, the toasts, the open question and the overlay registry as its own state.
+The app's test setup resets them beside its own store:
+
+```ts
+// src/test-setup.ts
+import { closeMenu, resetConfirm, resetOverlays, resetToasts } from "@burrow/ui";
+
+afterEach(() => {
+  closeMenu();
+  resetToasts();
+  resetConfirm();
+  resetOverlays();
+});
+```
 
 ## The crates
 
 ```toml
 # src-tauri/Cargo.toml → [dependencies]
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.1.0" }
-burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.1.0" }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "vX.Y.Z" }
+burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "vX.Y.Z" }
 ```
 
-Cargo finds both crates in the workspace by name. The app's own no-network test covers them like any other
-dependency.
+Cargo finds both crates in the workspace by name; an app lists only the one it uses. Modules and their use
+are in [crates.md](crates.md). The app's own no-network test covers them like any other dependency.
+
+`burrow-core`'s test helpers are behind a feature the app turns on for its own tests only:
+
+```toml
+[features]
+test-util = ["dep:tempfile", "burrow-core/test-util"]
+```
 
 ## Working on Burrow and an app at once
 

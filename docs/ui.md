@@ -1,0 +1,145 @@
+# `@burrow/ui` reference
+
+Everything the package exports (`ui/src/index.ts`), by folder under `ui/src/`. For an agent in an app: find
+the piece here, wrap it once in the app ([adopting.md](adopting.md) → Wrap once, use everywhere), and import
+the stylesheets ([Styles](#styles)). Exact props are the exported `…Props` types; this page says what each
+piece does and what the app passes.
+
+Three conventions hold for every piece:
+
+- **Texts.** A component with visible text takes `texts?: Partial<…Texts>`; English is the default, so an
+  English app passes nothing. A bilingual app passes its catalog's texts on every render (they may be
+  getters).
+- **Window state lives in the package.** The open menu, the toasts, the open question and the overlay
+  registry are module state behind exported functions (`openMenu`, `toast`, `confirm`, `useOverlays`), not
+  part of an app's store. Each has a `reset…`/`close…` function for an app's test setup.
+- **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost` and `TooltipHost` are mounted once in each
+  window's root; the functions above then work from anywhere, also outside React.
+
+## Overlays (`overlay/`, `modal/`, `popover/`, `toasts/`, `tooltip/`, `error/`)
+
+| Export | Does | The app passes |
+|---|---|---|
+| `Modal` | A sheet over a scrim: traps Tab, returns focus to the opener, Escape closes the topmost overlay only | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim` |
+| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel or Escape. A new question answers the open one with `false` | `{ title, text, action, safe? }` |
+| `ConfirmHost` | Shows the question `confirm()` asked | `texts: { cancel }` |
+| `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `safe?`, `onCancel`, `onConfirm`, `texts` |
+| `resetConfirm()` | Answers an open question with `false`; for test setup | |
+| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `anchor` (the button's ref), `onClose`; optional `boundary` (a selector for an ancestor), `className`, `style` |
+| `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
+| `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle | `texts: { somethingWrong, details, hideDetails, dismiss }` |
+| `dismissToast(id)`, `shownToasts()`, `useToasts()`, `resetToasts()` | The toast store | |
+| `TooltipHost` | One tooltip per window: takes over every `title`, shows cut-off text in full | nothing |
+| `ErrorBoundary` | A crash screen with "Try again" in place of a part that threw | `onCrash(report)` for the log; `onOpenLog()` adds the hint and the log button; `texts: { title, hint, tryAgain, openLog }` |
+| `useWindowErrors(report)` | Reports uncaught errors (the message) and rejected promises (the reason) | a stable `report` callback that toasts and logs |
+
+**Layering.** Every overlay registers itself (`useOverlay`), so Escape and outside presses reach only the
+topmost sheet, popover or menu: a menu inside a sheet closes first, the palette over a sheet closes first.
+
+| Export | Does |
+|---|---|
+| `useOverlay(kind, ref, active?)` | Registers an app's own overlay (a palette, a picker): `"sheet"`, `"popover"` or `"float"` |
+| `isTopOverlay(element)` | Whether `element` is the topmost overlay that takes keys; ask it in the overlay's own Escape handler |
+| `overlayTakesKeys()` | Whether any sheet or popover is open; page shortcuts stay off while one is |
+| `useOverlays()`, `openOverlays()` | The open overlays, oldest first, each `{ kind, element }`; an app with a native layer under the page (Hamster's PDF view) cuts them out of it |
+| `resetOverlays()` | For test setup |
+
+A field that records a key combination marks itself `data-recording`; `Modal` and `Popover` leave Escape to it.
+
+## Menus (`menu/`)
+
+| Export | Does | The app passes |
+|---|---|---|
+| `openMenu(entries, at, label?, options?)` | Opens a menu under an element or at a point; again on the same element closes it. `options.search` adds a search field that narrows the rows | `MenuEntry[]`: rows (`MenuItem`), `"separator"`, `{ caption }` |
+| `openContextMenu(event, entries, label?)` | A right-click's menu at the mouse | |
+| `closeMenu()`, `isMenuOpen()`, `useMenuOpenOn(element)` | The menu state; `useMenuOpenOn` is a button's `aria-expanded` | |
+| `MenuHost` | Draws the open menu and its submenus | `texts: { menu, noMatch(query) }`; `keyboardOpened()` when the app tracks input modality |
+| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref` |
+| `place(placement, size, view)` | Where a floating panel goes: at its place, flipped when it does not fit, then inside the window | |
+
+`MenuItem`: `text`, `run` or `items` (a submenu), and optionally `detail`, `title`, `enabled`, `checked`
+(makes the row a choice), `toggle`, `icon`, `hint`, `danger`. A button's menu starts on its checked row, else
+its first; a context menu on none. The highlighted row is filled with `--menu-highlight`.
+
+## Controls (`segmented/`, `styles/controls.css`)
+
+| Piece | Use |
+|---|---|
+| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels`, `titles`, `disabled`, `className` |
+| `.btn`, `.btn--primary`, `.btn--danger`, `.btn--quiet` | Push buttons; one filled default button per surface |
+| `.icon-btn`, `.icon-btn--tiny` | Icon buttons (give them an `aria-label` or `title`) |
+| `.link-btn` | An inline text button in the accent |
+| `.input`, `.input--mono` | Text fields |
+| `.switch` | On `<input type="checkbox" role="switch">` with a `<label>` |
+| `.keycap` | One key of a shortcut |
+| `.scroller`, `.visually-hidden`, `.mono`, `.flash`, `.motion-off`, `.restyling` | Utilities |
+
+## Motion (`motion/`)
+
+| Export | Does |
+|---|---|
+| `usePresence(shown, token?)` | Keeps something mounted while it fades out: `{ mounted, state: "open" \| "leaving" }` |
+| `useGlide(rowRef, scope?)` | A row's children glide to a new place; a new child fades in |
+| `useHeightGlide(rowRef, state)` | Children glide to a new height when `state` changes |
+| `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place; `anchor: "bottom"`, `whenRowsChange` |
+| `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class |
+| `motionMs(token)` | A motion token's duration in ms (0 under reduced motion) |
+
+## Window and helpers (`window/`, `rank/`, `styles/`)
+
+| Export | Does |
+|---|---|
+| `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
+| `installNativeMenuGuard()` | Suppresses the WebView's own context menu outside text fields |
+| `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
+| `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
+| `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit |
+| `PALETTE_TOKENS` | The names of the token contract, for an app's palette test |
+
+## Styles
+
+The package ships plain CSS beside the code. Nothing imports it from TypeScript: the app imports it once,
+in its style entry, **after its palettes and before its own stylesheets**, so the cascade stays an explicit
+list.
+
+```ts
+import "./palettes/light.css"; // the app's values for the token contract
+import "./palettes/dark.css";
+import "@burrow/ui/styles.css"; // every shared stylesheet, in order
+import "./shell.css"; // the app's own
+```
+
+`@burrow/ui/styles.css` is `ui/src/styles/index.css`; single files are importable too
+(`@burrow/ui/styles/controls.css`, `@burrow/ui/menu/menu.css`) in the order `index.css` lists them.
+
+**The palette is the app's.** Shared CSS never holds a color: it reads the tokens of `PALETTE_TOKENS`
+(`ui/src/styles/contract.ts`), which the app defines for both schemes. `tests/styles.test.ts` keeps the
+package to that; an app's palette test checks that every contract token is defined.
+
+**Metrics are Burrow's defaults.** `ui/src/styles/metrics.css` sets sizes as tokens an app may override on
+`:root` after the import:
+
+| Token | Default | For |
+|---|---|---|
+| `--ui-font-size`, `--fs-body`, `--fs-meta`, `--fs-caption` | 14 / 13 / 12 / 11px | text sizes; set them in rem for a text size setting |
+| `--control-h`, `--keycap-h` | 22px, 16px | control heights |
+| `--radius-sm`, `--radius`, `--radius-lg` | 6 / 10 / 12px | corners |
+| `--space-1` … `--space-4` | 4 / 8 / 12 / 16px | gaps and paddings |
+| `--sheet-place`, `--sheet-inset`, `--sheet-width`, `--sheet-drag-height` | `center`, `24px 16px`, 480px, 40px | where sheets sit |
+| `--toasts-inset` | 20px | the toast stack's distance from the corner |
+| `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text` | 26px, the accent, the text on it | menus |
+
+Motion tokens (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight`, `--motion-pulse`,
+`--motion-spin`, `--motion-delay`, `--ease-out`, `--ease-in-out`) and the keyframes `rise-in`, `fade-in`,
+`spin` come from `ui/src/styles/motion.css`.
+
+**Class names** are BEM: `block`, `block__part`, `block--variant`; state is an attribute (`aria-pressed`,
+`data-active`), never a bare class.
+
+## In an app's tests
+
+- `vite.config.ts` → `test.server.deps.inline: ["@burrow/ui"]`.
+- Reset the package's window state between tests, beside the app's own store reset:
+  `closeMenu(); resetToasts(); resetConfirm(); resetOverlays();`.
+- Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`) in the harness, as the
+  window root does.
