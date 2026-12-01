@@ -2,6 +2,7 @@
 
 pub mod fs;
 pub mod json_file;
+pub mod json_store;
 pub mod lock;
 pub mod log_text;
 pub mod no_network;
