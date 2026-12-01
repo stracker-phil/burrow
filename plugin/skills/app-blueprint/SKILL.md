@@ -21,6 +21,7 @@ latest state and older apps can be brought up to date.
 | `references/new-app.md` | Procedure: set up a new app | Mode `new` |
 | `references/align.md` | Procedure: audit an app and write a modernization plan | Mode `align` |
 | `references/record.md` | Procedure and consent rule for changing the catalog | Mode `record`, or any wish to change this skill |
+| `references/log.md` | Every approved catalog change, newest first | Mode `record`; when asked how a decision came about |
 | `templates/` | Process files, scripts and config with placeholders (table in `references/new-app.md` → Copy the templates) | Mode `new`; `align` diffs against it |
 
 ## Modes
