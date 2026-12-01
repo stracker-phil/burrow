@@ -88,6 +88,20 @@ export { PopUpButton, type PopUpButtonProps, type PopUpOption } from "./menu/Pop
 export { SegmentedControl, type SegmentedControlProps } from "./segmented/SegmentedControl";
 export { PALETTE_TOKENS, type PaletteToken } from "./styles/contract";
 export { contrastRatio, hexToRgb, over, type Rgb } from "./styles/contrast";
+export {
+  applyAppearance,
+  applyLook,
+  applyTextSize,
+  followAppearance,
+  resolveScheme,
+  systemIsDark,
+  SYSTEM_ACCENT,
+  type Appearance,
+  type SchemeChoice,
+  type SchemePerMode,
+  type TextSize,
+} from "./theme/theme";
+export { useAppearance } from "./theme/useAppearance";
 export { isDocumentVisible } from "./window/documentVisible";
 export { installNativeMenuGuard } from "./window/nativeMenu";
 export { useDocumentVisible } from "./window/useDocumentVisible";

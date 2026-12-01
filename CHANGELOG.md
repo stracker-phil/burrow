@@ -22,6 +22,9 @@ release collects under **Unreleased**.
   and `SaveError::ReadOnly`; tokio enters `burrow-core` for `update_async` (ADR 0005).
 - `burrow-core`: `instance` (`forward_or_lock`, `lock`) and `ipc` (`bind`, `serve`, `Handler`, `try_forward`,
   `request`, `open_request`): one instance per app and its CLI over a Unix socket.
+- `burrow-core`: `bus` (`CommandBus<H, E, T>`, `Command`, families, `BusError`, `CommandStatus`).
+- `burrow-tauri`: `menu` (`MenuSpec`, `plan`, `Plan::update_from`, `MenuBar`, `accelerator`): the menu bar from
+  a table, updated in place and rebuilt only when items or keys change.
 - `@burrow/ui` styles: `@burrow/ui/styles.css` (motion, metrics, base, controls and every component's
   stylesheet), the token contract `PALETTE_TOKENS`, BEM classes (ADR 0010).
 - `@burrow/ui` overlays: `Modal`, `confirm` with `ConfirmHost` and `ConfirmSheet`, `Popover`, `toast` with
@@ -38,6 +41,8 @@ release collects under **Unreleased**.
 - `@burrow/ui` page commands: `registerPageCommands`, `registerPageScope`, `setBindingOverrides`, `bindingOf`,
   `bindingHolders`, `pageCommandForKey`, `installPageKeys`, `runPageCommand`, `canRunPageCommand`,
   `setPageCommandErrorHandler`, `usePageCommands`, `useBindingLabel`.
+- `@burrow/ui` theme: `applyAppearance`, `followAppearance`, `useAppearance`, `resolveScheme`, `applyLook`,
+  `applyTextSize` (`data-scheme` and `data-accent` on `<html>`, the `restyling` guard).
 - Docs: `docs/ui.md` and `docs/crates.md` describe every export; ADRs 0009–0011.
 
 ### Migration
