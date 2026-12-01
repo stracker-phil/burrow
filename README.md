@@ -39,8 +39,10 @@ the new app, and Burrow's code pinned by tag.
 ## Using it from an app
 
 ```sh
-# The marketplace, once per Mac; this enables nothing
+# The marketplace, once per Mac; this enables nothing.
+# Whoever edits Burrow registers the local checkout; anyone else registers GitHub instead:
 claude plugin marketplace add ~/Coding/Personal/burrow
+# claude plugin marketplace add stracker-phil/burrow
 
 # The plugin, once per app, run in the app's folder
 claude plugin install burrow@burrow --scope project

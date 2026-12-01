@@ -20,6 +20,10 @@ claude plugin marketplace add ~/Coding/Personal/burrow      # once per Mac, for 
 claude plugin install burrow@burrow --scope project         # once per app, in the app's folder
 ```
 
+The local checkout is the source for whoever edits Burrow; everyone else registers
+`claude plugin marketplace add stracker-phil/burrow` ([docs/adopting.md](../docs/adopting.md) → Which
+marketplace source). Both are named `burrow`, so apps never notice a switch.
+
 - **Project scope, never user scope.** The install writes `"enabledPlugins": { "burrow@burrow": true }` to the
   app's committed `.claude/settings.json`; the plugin then loads only in sessions started in that app. A user
   scope install would load the skill in every session on the Mac.
