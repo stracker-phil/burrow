@@ -90,9 +90,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   tests, and a matching `src/<feature>/`. The core never imports a feature; features register in an install
   list (`handlers.rs`, `src/modules.ts`). I/O at the edges, pure cores. A trait only when a second
   implementation exists today (fakes count); platform code (objc2) behind one module. Files over ~400 lines
-  of production code are split in the same step, without asking. Dependencies point down: a command file
-  holds commands only, a repository or helper module imports no feature, the shared state struct holds no
-  store that one feature owns, and a pure helper exists once (Hardening §6).
+  of production code are split in the same step, without asking. Dependencies point down and a pure helper
+  exists once (Hardening §6).
 - **Why:** The earlier apps stayed changeable exactly where this held.
 - **Rejected:** Layering by type (all commands in one place); a trait per module.
 - **Reference:** TB `src-tauri/src/handlers.rs`, `src/modules.ts`; DB `src/modules.ts` + registries.
@@ -101,11 +100,8 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Decision:** Every change to the app's data goes through one write function of the data layer, which
   validates, saves and announces it as an event (and records the inverse where the app has undo). No other
   code writes the data. External files the owner also edits (e.g. notes) get a single writer with per-file
-  serialization, a fresh read, temp + rename, and retry on change; the check for a foreign change runs
-  after the slow sync, right before the rename, and the rewrite keeps what the app does not model. Once the
-  write is committed, a failed follow-up step (a refetch, a file removal) is logged and the command
-  succeeds; a delete calls the one function that forgets everything pointing at the deleted id
-  (Hardening §2).
+  serialization, a fresh read, temp + rename, and retry on change; the late conflict check, what a
+  rewrite keeps, a failed step after the commit and what a delete forgets are in Hardening §2.
 - **Why:** One place for validation, events and undo; no lost concurrent edits.
 - **Reference:** TB `Db::write`; TT `recordings::ops`; DY `vault::writer` (`NoteWriter::edit_note`).
 
@@ -230,10 +226,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   - **TanStack Query** (TB, TT, LA, HA, CM): page reads go through hooks in `src/queries/` (`staleTime:
     Infinity`, no retry, one `queryClient` per window); `useEvents.ts` maps Rust events to the query keys
     they invalidate. zustand keeps UI-only state and writes. Best when the page pulls a lot of data.
-    `invalidate` reruns a query that was fetching when the event came (a running read may have taken its
-    rows before the change); every key is in the invalidation map or has a stated refresh trigger; no
-    `useQuery` or effect fetch outside `src/queries/`; the client toasts every failed read unless a query
-    opts out (`meta.quiet`).
+    The invalidation and error rules are in Hardening §5.
   - **Store + pushes** (DY, DB): zustand slices, `useApiResult` for one-shot pulls, `usePushed`
     for Rust-pushed state. Best when Rust pushes most data or already decides staleness. Loads go through
     one versioned loader (the latest request wins; one in flight, one queued); per-session state carries its
@@ -314,11 +307,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   (type and magic checks, size cap, no credentials) and served as `data:` URLs or through an app URI
   scheme (`register_asynchronous_uri_scheme_protocol`, added to the CSP); never base64 blobs over IPC for
   large files. A name from data is escaped before it enters generated CSS; decoding in render is guarded.
-  The content of a folder the owner did not write (a cloned repository, a shared vault, a preset file) is
-  outside content too: regular files only with a size cap, real paths compared, no symlink followed out of
-  the root, and nothing it names runs on open, selection or a timer. Running needs a click, or a trust
-  marker in the app's own data tied to a hash of what would run. A command takes the narrowest argument
-  that does its job (a note path, a path the save panel returned), with one URL check per app.
+  A folder the owner did not write (a cloned repository, a shared vault, a preset file) is outside content
+  too, and a command takes the narrowest argument that does its job (Hardening §4).
 - **Why:** Anyone who can edit the remote content writes into the app's webview.
 - **Reference:** DB `db/plans.rs`, `save_paths.rs`, `TableFocus.tsx`; TB `src/lib/jiraHtml.ts`,
   `jira/gateway/avatar.rs`, `issues/inline_image.rs`; CM scan reads and the trust check before
@@ -494,12 +484,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   `--motion-slow` 200ms, `--motion-highlight` (an accent wash fading out, ~1200–1600ms) and, where something
   breathes, `--motion-pulse`; `--ease-out`, `--ease-in-out`; a global `prefers-reduced-motion` rule) and the
   helpers in `src/lib/motion.ts` (`useGlide`, `useListGlide`, `useHeightGlide`, `usePresence`, `useFlash`).
-  Stable controls: a click never changes what is under the cursor; lists keep their order while open;
-  toggles keep their size (state by color, not an added icon); optional buttons keep their slot; what
-  appears fades in, what moves glides; folding into "…" follows the window width only. `scripts/dev/e2e.sh`
-  checks it. The same holds in time: a view of one entity is keyed by it (`key={id}`, sibling components
-  with different keys), a removed row keeps its place until the pointer leaves, and results of the previous
-  query stay while the next load (Hardening §5). A container with `.motion-off` (`transition: none` on it and its children) shows a new state at
+  The stable-controls rule is `ux.md` → Stable controls; `scripts/dev/e2e.sh` checks it. A container with
+  `.motion-off` (`transition: none` on it and its children) shows a new state at
   once where a glide would mislead, e.g. a row of controls switching to another view (TT `src/styles/motion.css`).
 - **Why:** Nothing jumps; the same click does the same thing again.
 - **Reference:** `@burrow/ui` motion hooks and `styles/motion.css`; template `.claude/rules/stable-controls.md`.
@@ -551,11 +537,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   window", …); a row shows Reset only while its key differs from the default, and recording the default
   resets it. Menus in Mac order (App, File, Edit, …, View, Window, Help); Help has Open Log Folder and Show
   Data Folder. Bare keys never fire in text fields; plain-letter keys stay off menu items.
-  `app:settings:<page>` deep-opens Settings. The page's one key handler decides for every command: window
-  keys are skipped while a palette, sheet or menu is open; a held key (`e.repeat`) never repeats an action
-  that writes; Return that confirms composed text (`isComposing`) is ignored; Esc closes the topmost overlay
-  only. An action reachable by button, key and palette guards itself against a second run (the guard sits
-  in the action, not on the button).
+  `app:settings:<page>` deep-opens Settings. The page's one key handler decides for every command (overlays,
+  held keys, IME, Esc order) and an action guards itself against a second run (`ux.md` → Keys, Hardening §5).
 - **Reference:** DY `src/commands/index.ts` (`handleKeydown`), TB `takenByOverlay`, HA
   `commands/pageKeys.ts` and `components/Modal.tsx` (sheet stack), LA `components/InlineText.tsx` (IME);
   `ux.md` → Keys; LA `src/settings/shortcuts/` (Reassign, Reset); HA `lib/oneAtATime.ts`.
@@ -576,10 +559,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   field error below); Esc, ⌘W and close hide it; it reopens on the same page. Rust broadcasts
   `settings_changed` to every window. Pages register in `registry/settingsPages.ts`; generic pages:
   Appearance, Shortcuts, Status (diagnostics), About, Privacy & Data. Settings → Status shows what Rust reports
-  (`diagnostics_get`): groups of rows, each a value and maybe a command button. Only ok, warning and error values
-  carry an icon; info values have none. Every value is a button that copies it (a path in full,
-  `DiagnosticRow.copy_text`) and confirms with a "Copied <label>" toast; on hover or focus a clipboard icon takes
-  the tone icon's place, or appears left of an info value. Values are right-aligned, so the icon moves nothing.
+  (`diagnostics_get`); its look and the copy on click are in `ux.md` → Settings.
 - **Why:** It can stay open beside the main window, and a setting is found by its own name, as in System
   Settings.
 - **Rejected:** A modal sheet; Settings as a view of the main window; searching page and group titles only
