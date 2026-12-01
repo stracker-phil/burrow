@@ -80,6 +80,14 @@ const KEY_NAMES: Record<string, string> = {
   backslash: "\\",
   bracketleft: "[",
   bracketright: "]",
+  comma: ",",
+  period: ".",
+  slash: "/",
+  semicolon: ";",
+  quote: "'",
+  minus: "-",
+  equal: "=",
+  backquote: "`",
 };
 
 const NOT_A_KEY = ["Meta", "Control", "Alt", "Shift", "CapsLock", "Fn", "Dead", "Unidentified", "Process"];
