@@ -25,11 +25,13 @@ Three conventions hold for every piece:
 | `ConfirmHost` | Shows the question `confirm()` asked | `texts: { cancel }` |
 | `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `safe?`, `onCancel`, `onConfirm`, `texts` |
 | `resetConfirm()` | Answers an open question with `false`; for test setup | |
+| `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel or Escape. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action }`; the host takes `texts: { cancel }` |
 | `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `anchor` (the button's ref), `onClose`; optional `boundary` (a selector for an ancestor), `className`, `style` |
-| `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
+| `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle | `texts: { somethingWrong, details, hideDetails, dismiss }` |
 | `dismissToast(id)`, `shownToasts()`, `useToasts()`, `resetToasts()` | The toast store | |
-| `TooltipHost` | One tooltip per window: takes over every `title`, shows cut-off text in full | nothing |
+| `TooltipHost` | One tooltip per window: takes over every `title`, shows cut-off text in full. An element with `data-command="<page command id>"` gets the command's current key after its text, `Toggle Sidebar (⌃⌘S)` | nothing |
+| `setFocusFallback(fn)`, `resetFocusFallback()` | Where focus goes when a sheet, popover, palette or menu closes and its opener is gone (the row was deleted): the app focuses its list | once per window |
 | `ErrorBoundary` | A crash screen with "Try again" in place of a part that threw | `onCrash(report)` for the log; `onOpenLog()` adds the hint and the log button; `texts: { title, hint, tryAgain, openLog }` |
 | `useWindowErrors(report)` | Reports uncaught errors (the message) and rejected promises (the reason) | a stable `report` callback that toasts and logs |
 
@@ -54,11 +56,11 @@ A field that records a key combination marks itself `data-recording`; `Modal` an
 | `openContextMenu(event, entries, label?)` | A right-click's menu at the mouse | |
 | `closeMenu()`, `isMenuOpen()`, `useMenuOpenOn(element)` | The menu state; `useMenuOpenOn` is a button's `aria-expanded` | |
 | `MenuHost` | Draws the open menu and its submenus | `texts: { menu, noMatch(query) }`; `keyboardOpened()` when the app tracks input modality |
-| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref` |
+| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`. An entry of `options` may be a group `{ caption, options }` |
 | `place(placement, size, view)` | Where a floating panel goes: at its place, flipped when it does not fit, then inside the window | |
 
 `MenuItem`: `text`, `run` or `items` (a submenu), and optionally `detail`, `title`, `enabled`, `checked`
-(makes the row a choice), `toggle`, `icon`, `hint`, `danger`. A button's menu starts on its checked row, else
+(makes the row a choice), `toggle`, `icon`, `hint`, `danger`, `indent` (levels, for a tree in a menu). `openMenu`'s `options.mono` draws the menu in the data font. A button's menu starts on its checked row, else
 its first; a context menu on none. The highlighted row is filled with `--menu-highlight`.
 
 ## Controls (`segmented/`, `styles/controls.css`)
@@ -72,7 +74,9 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `.input`, `.input--mono` | Text fields |
 | `.switch` | On `<input type="checkbox" role="switch">` with a `<label>` |
 | `.keycap` | One key of a shortcut |
-| `.scroller`, `.visually-hidden`, `.mono`, `.flash`, `.motion-off`, `.restyling` | Utilities |
+| `.scroller`, `.scroller--x`, `.scroller--bare` | The one scroll box, see Scroll boxes |
+| `.keycaps` | A row of key caps (`KeyCaps`) |
+| `.visually-hidden`, `.mono`, `.flash`, `.motion-off`, `.restyling` | Utilities |
 
 ## Motion (`motion/`)
 
@@ -93,7 +97,7 @@ on `run` or `swallow` calls `preventDefault` and `stopPropagation`.
 
 | Export | Does |
 |---|---|
-| `parseBinding(text)`, `formatBinding(chord)` | Reads a stored binding or a Tauri accelerator (`CmdOrCtrl+Shift+Up`) into a `Chord`, null when it is none; writes the stored form |
+| `parseBinding(text)`, `formatBinding(chord)` | Reads a stored binding or a Tauri accelerator (`CmdOrCtrl+Shift+Up`, `opt+k`) into a `Chord`, null when it is none; writes the stored form |
 | `chordLabel(chord or text)` | The label for menus, tooltips and Settings: `⇧⌘K`, `⌥↩`, `⌘Space`; empty for no binding |
 | `chordOfEvent(event)` | The chord of a key press, null for a bare modifier. With ⌥, a dead key or a non-Latin layout it reads the physical key; ⇧ with ⌘ or ⌃ on a digit gives the digit (`Mod+Shift+1`) |
 | `matchesBinding(event, binding)` | Whether the press is exactly this binding |
@@ -116,12 +120,12 @@ useEffect(() => installPageKeys(), []);
 
 | Export | Does |
 |---|---|
-| `PageCommand` | `id`, `title` (the app's text, translated or not), `scope?`, `defaultBinding?`, `when?()`, `checked?()` (for the app's menu sync), `repeatable?`, `aboveOverlays?`, `run()` |
+| `PageCommand` | `id`, `title` (the app's text, translated or not), `scope?`, `defaultBinding?`, `when?()`, `checked?()` (for the app's menu sync), `repeatable?`, `aboveOverlays?`, `skipInText?` (a ⌘ or ⌃ key that still leaves a focused text field alone, such as ⌘⌫), `fallbackFor?` (the id of another command: this one has that command's key and runs while that one cannot; it has no binding of its own and never counts as a holder), `run()` |
 | `registerPageCommands(list)` | Adds commands and returns the function that removes them, so a component can offer commands while it is mounted. The same id replaces the earlier command; an unknown scope throws |
 | `listPageCommands()`, `getPageCommand(id)`, `usePageCommands()` | The commands in registration order, for a palette or a Shortcuts page; the hook renders again when commands or bindings change |
 | `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
 | `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
-| `bindingOf(id, custom?)`, `useBindingLabel(id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips |
+| `bindingOf(id, custom?)`, `useBindingLabel(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
 | `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by" |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
 | `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
@@ -144,19 +148,67 @@ const pages: SettingsPage[] = [
 
 | Export | Does |
 |---|---|
-| `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again) |
+| `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again); `navFooter` is a node fixed at the foot of the page list, outside its scroller and its search (a profile, a status) |
+| `focusSettingsSearch()` | Focuses the search field and selects its text, for an app whose ⌘F arrives from the menu; false when no Settings window is mounted |
 | `SettingsPage` | `id`, `title`, `icon?`, `group?` (runs of the same group share a heading), `intro?`, `keywords?`, `component`, `rows?` (its search index), `detail?` (`title(id)` and a component for a drill-down page with a Back control) |
 | `SettingsRow` | One index entry: `id` (the row's `anchor`), `title` (its label), `keywords?`, `under?` (the row to reveal while this one is not on the page) |
 | `searchSettings(pages, query)`, `resolveSettingsTarget(pages, id)` | The ranked page and row hits for a query; the page and row an id from outside (`app:settings:<id>`) stands for |
 | `settingsIndexProblems(rendered, rows)` | For an app's test: what differs between a rendered page and its index (an anchor without an entry, an entry without its row, a title that is not the label). Empty when they agree |
-| `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading; a row with label and description left and its control right (`anchor` for the search); a switch row (`<input type="checkbox" role="switch">`); a row that opens a detail page |
-| `TextField`, `NumberField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere |
+| `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading (`list` for rows that come from data and have no index entries); a row with label and description left and its control right (`anchor` for the search, `icon`, `nested` to indent it under the switch above); a switch row (`<input type="checkbox" role="switch">`); a row that opens a detail page |
+| `SettingsFilter` | A filter field for the top of a long page: `value`, `onChange`, `label`; Escape clears it first |
+| `TextField`, `NumberField`, `TimeField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere |
 | `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
+| | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
+| `FixedShortcutRow`, `KeyCaps` | A key that cannot be changed, as a row of key caps without controls; the caps alone, from a binding |
+| `ShortcutsPage` | The whole Settings → Shortcuts page, see below |
+| `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow` | The rows of an Appearance page, see below |
+| `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description) |
+| `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
+| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, value, tone?, copyText?, action? }` drawn with `StatusValue` |
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
 or a click opens the page at the row; ⌘F focuses the field; Escape clears it. Texts: `SettingsTexts`,
-`FieldTexts`, `ShortcutTexts`, `StatusTexts`.
+`FieldTexts`, `ShortcutTexts`, `ShortcutsPageTexts`, `AppearanceTexts`, `AboutTexts`, `LaunchAtLoginTexts`,
+`StatusTexts`.
+
+### The Shortcuts page
+
+```tsx
+<ShortcutsPage
+  groups={groups}                                  // the app's order: [{ id, title, description?, rows }]
+  holders={(item, binding) => holdersOf(item.id, binding)}   // who else has the key: [{ id, title }]
+  refuse={(item, binding) => menuRefusal(item, binding)}     // a reason, or nothing
+  onChange={(item, binding, takenFrom) => save(item.id, binding, takenFrom)}
+  onRecordingChange={(recording) => api.pauseMenuKeys(recording)}
+/>
+```
+
+A row is a `ShortcutItem`: `id` (also its anchor for the Settings search), `title`, `description?`,
+`binding`, `defaultBinding`, and optionally `fixed` (shown as key caps, not changeable), `removable`,
+`accepts`. The page owns the flow, so it is the same in every app: a key another command holds asks first
+(`reassignQuestion` through `confirm`, so the window needs a `ConfirmHost`) and reports the holders as
+`takenFrom`; a reason from `refuse` shows on the row and nothing is saved; Reset runs through the same
+check; recording the key a row already has does nothing. The filter at the top narrows by title,
+description and group title without reordering (`filter={false}` leaves it out). What stays the app's:
+building the rows (page commands, `Plan::shortcuts` from the menu, global keys), their grouping, and saving.
+
+### Appearance rows
+
+Rows, not a page: which of them an app shows and in which groups differs.
+
+| Row | Props |
+|---|---|
+| `AppearanceRow` | `value`, `onChange`; Automatic, Light and Dark as a segmented control, or `look="tiles"` as miniature windows (Automatic is half light, half dark). `options` adds or relabels choices |
+| `SchemePicker` | `label`, `value`, `schemes` (`{ id, label }`), `onChange`: tiles for the scheme of one macOS mode |
+| `AccentRow` | `value`, `onChange`; the System swatch first (`withSystem={false}` leaves it out), then `hues` (default `ACCENT_HUES`: orange, gold, red, magenta, purple, indigo, blue, teal, graphite). `names` for translated hue names |
+| `TextSizeRow` | `value`, `onChange`; `TEXT_SIZES` (small 12/11, medium 13/12, large 15/14 px) in the shape `applyTextSize` takes |
+
+Two things the app's palette supplies for them. A swatch is filled with `--accent-hue-<hue>`
+(`accentHueToken`, `accentHueTokens()` for a palette test), so the palette defines one per hue it offers. A
+tile is drawn inside an element with `data-scheme="<id>"` and reads `--window-bg`, `--panel-bg`,
+`--fill-hover` and `--accent` there, so the palette's scheme rules must match any element, not only the root:
+`:root, [data-scheme="light"] { … }` and `[data-scheme="dark"] { … }`.
 
 ## Command palette (`palette/`)
 
@@ -167,20 +219,22 @@ them and owns the keys.
 ```tsx
 {open && (
   <Palette query={query} sections={sections} loading={searching} onQueryChange={setQuery}
-    onRun={(row) => { run(row.id); close(); }} onClose={close} texts={t.palette} />
+    onRun={(row, event) => { run(row.id, event.metaKey); close(); }} onClose={close} texts={t.palette} />
 )}
 ```
 
 | Export | Does |
 |---|---|
 | `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it |
-| `PaletteRow` | `id` (unique among the rows shown), `title`, `detail?`, `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?`, `disabled?` |
+| `PaletteRow` | `id` (unique among the rows shown), `title`, `note?` (muted, after the title), `detail?`, `meta?` (a node at the right, before the keys), `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?` (a check in a slot at the row's end, which every row keeps once one row is checkable), `disabled?`, `content?` (a node in place of the title area for a rich row; `title` stays its name), `attributes?` (`data-*` on the row) |
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
 | `PaletteTexts` | `label`, `placeholder`, `empty` |
 
 Props beyond the example: `footer` (a node, or a function of the highlighted row, for hints and prefix
 buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
-`preventDefault` claims the key, e.g. ⌘↩).
+`preventDefault` claims the key, e.g. ⌘↩), `variant="panel"` for a palette that is its own window (drawn in
+place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does),
+`emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits).
 
 Keys: ↑↓ move over enabled rows and wrap; ↩ runs the highlighted row. While `loading`, the shown rows stay
 and a pressed ↩ is kept: it runs the highlighted row once loading ends, unless the query changed meanwhile.
@@ -229,12 +283,23 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `invalidateEvent(client, table, event)`, `Invalidations<E>` | A table from event names to the keys they invalidate, and the call for the app's listener |
 | `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration; an app adds fields by augmenting `ReadMeta` in `@burrow/ui/query` |
 
+## Shell pieces (`sidebar/`, `splitter/`, `shortcuts/`)
+
+| Export | Does | The app passes |
+|---|---|---|
+| `Sidebar` | The main window's sidebar column: a drag strip with an optional `header`, the scrolling body, and a `footer` fixed at the foot under a hairline (a profile switcher, a status, the Settings button). Width and collapsing stay the app's | `children`, `header?`, `footer?`, `className?`, `texts: { label }` |
+| `Splitter` | The drag edge between two panes: drag, ←→ or ↑↓ in steps of 16, double-click to reset; a `separator` with its value for assistive tech | `axis`, `size`, `min`, `max`, `onResize` (live), `onCommit` (once, on release), `onReset?`, `paneAfter?` (the pane it sizes comes after it), `label` |
+| `usePaneSize({ stored, fallback, min, max, onStore })` | The size state behind a `Splitter`: live while dragging, else the stored size clamped or the fallback; `onStore` saves it | |
+| `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopeLabel?(scope)`, `texts: { title, close, window }` |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |
 |---|---|
 | `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
-| `installNativeMenuGuard()` | Suppresses the WebView's own context menu outside text fields |
+| `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
+| `useDebounced(value, ms)` | The value once it has stopped changing for `ms` |
+| `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
 | `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
 | `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit |
@@ -271,7 +336,9 @@ package to that; an app's palette test checks that every contract token is defin
 | `--space-1` … `--space-4` | 4 / 8 / 12 / 16px | gaps and paddings |
 | `--sheet-place`, `--sheet-inset`, `--sheet-width`, `--sheet-drag-height` | `center`, `24px 16px`, 480px, 40px | where sheets sit |
 | `--toasts-inset` | 20px | the toast stack's distance from the corner |
-| `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text` | 26px, the accent, the text on it | menus |
+| `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text`, `--menu-indent-step` | 26px, the accent, the text on it, see `metrics.css` | menus |
+| `--sidebar-strip-h`, `--sidebar-footer-h`, `--sidebar-inset`, `--splitter-grab` | see `metrics.css` | the sidebar's strip, foot and inset; how wide a splitter's grab area is |
+| `--settings-nav-foot-h`, `--settings-nested-indent`, `--settings-tile-width`, `--settings-tile-height`, `--settings-swatch-size`, `--settings-about-icon-size`, `--settings-field-time-width` | see `metrics.css` | the Settings list's foot, nested rows, scheme tiles, accent swatches, the About icon, time fields |
 | `--settings-nav-width`, `--settings-strip-h`, `--settings-pane-inset`, `--settings-control-h`, `--settings-group-gap`, `--settings-row-min-h`, `--settings-field-width` … | 190px, 36px, 20px, 28px, 24px, 48px, 180px | the Settings window's measures (all in `metrics.css`) |
 | `--settings-bg`, `--settings-nav-bg`, `--settings-group-fill`, `--settings-current`, `--settings-current-text` | `--panel-bg`, `--window-bg`, `--fill-subtle`, `--accent`, `--text-on-accent` | its surfaces, as aliases of palette tokens an app can point elsewhere |
 | `--palette-width`, `--palette-top`, `--palette-radius` | 640px, 110px, 16px | the palette's panel and its distance from the window's top |
@@ -280,6 +347,20 @@ package to that; an app's palette test checks that every contract token is defin
 Motion tokens (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight`, `--motion-pulse`,
 `--motion-spin`, `--motion-delay`, `--ease-out`, `--ease-in-out`) and the keyframes `rise-in`, `fade-in`,
 `spin` come from `ui/src/styles/motion.css`.
+
+**Scroll boxes.** Scrollbars are macOS's own overlay bars in every app: nothing draws a thumb or a track and
+nothing reserves a gutter (the catalog's `overlay-scrollbars`). What Burrow defines is the box. Every element
+that scrolls carries `.scroller` (both directions, its bars above its own content), with `.scroller--x` for
+sideways only and `.scroller--bare` for a strip that shows no bar at all (a tab bar). No other selector sets
+`overflow: auto` or `scroll`. An app's stylesheet test keeps it that way:
+
+```ts
+import { scrollRuleProblems } from "@burrow/ui";
+for (const [file, css] of stylesheets) expect(scrollRuleProblems(css, file)).toEqual([]);
+```
+
+It reports a `::-webkit-scrollbar` rule, `scrollbar-gutter`, `scrollbar-color`, `overflow: overlay`, and
+`overflow: auto | scroll` or `scrollbar-width` on any selector outside the `.scroller` family.
 
 **Class names** are BEM: `block`, `block__part`, `block--variant`; state is an attribute (`aria-pressed`,
 `data-active`), never a bare class.

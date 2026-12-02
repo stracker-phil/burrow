@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { keyCaps, rowsKey, type PaletteRow, type PaletteSection } from "./rows";
+import { keyCaps, rowsKey, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
 
 /** Sized with the row's text, so a text size setting scales it. */
 const CHECK = "1.15em";
@@ -12,10 +12,10 @@ interface Props {
   sections: PaletteSection[];
   active: PaletteRow | null;
   loading: boolean;
-  /** Shown when no row is left and none is loading. */
-  empty: string;
+  /** Shown when no row is left and none is loading; undefined shows nothing. */
+  empty: string | undefined;
   onHighlight: (row: PaletteRow) => void;
-  onRun: (row: PaletteRow) => void;
+  onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
 }
 
 /** The DOM id of a row, for the input's `aria-activedescendant`. */
@@ -26,8 +26,10 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
   const ref = useRef<HTMLDivElement>(null);
   const filled = sections.filter((section) => section.rows.length > 0);
   const rows = filled.flatMap((section) => section.rows);
-  // Every row keeps the slot once one row fills it, so the titles line up.
-  const leads = rows.some((row) => row.icon !== undefined || row.checked !== undefined);
+  // Every row keeps a slot once one row fills it, so the titles and the keys line up.
+  const leads = rows.some((row) => row.icon !== undefined);
+  const checks = rows.some((row) => row.checked !== undefined);
+  const classes = ["palette__list", leads && "palette__list--leads", checks && "palette__list--checks", "scroller"].filter(Boolean).join(" ");
   const activeId = active?.id;
   const firstId = rows[0]?.id;
   const shown = rowsKey(rows);
@@ -42,7 +44,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
   }, [activeId, firstId, shown]);
 
   return (
-    <div ref={ref} id={id} className={leads ? "palette__list palette__list--leads scroller" : "palette__list scroller"} role="listbox" aria-label={label} aria-busy={loading}>
+    <div ref={ref} id={id} className={classes} role="listbox" aria-label={label} aria-busy={loading}>
       {filled.map((section, at) => {
         const captionId = `${id}-caption-${at}`;
         return (
@@ -63,7 +65,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
           </div>
         );
       })}
-      {rows.length === 0 && !loading && <div className="palette__empty">{empty}</div>}
+      {rows.length === 0 && !loading && empty !== undefined && <div className="palette__empty">{empty}</div>}
     </div>
   );
 }
@@ -73,7 +75,7 @@ interface RowProps {
   domId: string | undefined;
   active: boolean;
   onHighlight: (row: PaletteRow) => void;
-  onRun: (row: PaletteRow) => void;
+  onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
 }
 
 function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
@@ -82,16 +84,28 @@ function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
       id={domId}
       className="palette__row"
       role="option"
+      aria-label={row.content === undefined ? undefined : row.title}
       aria-selected={active}
       aria-checked={row.checked}
       aria-disabled={row.disabled || undefined}
+      {...row.attributes}
       // Only a moved pointer highlights: a list that scrolls under a resting pointer keeps its highlight.
       onMouseMove={() => onHighlight(row)}
-      onClick={() => !row.disabled && onRun(row)}
+      onClick={(event) => !row.disabled && onRun(row, event)}
     >
-      <span className="palette__lead">{row.checked ? <Check size={CHECK} strokeWidth={2.2} aria-hidden="true" /> : row.icon}</span>
-      <span className="palette__title">{row.title}</span>
-      {row.detail && <span className="palette__detail">{row.detail}</span>}
+      <span className="palette__lead">{row.icon}</span>
+      {row.content === undefined ? (
+        <>
+          <span className="palette__title">
+            {row.title}
+            {row.note && <span className="palette__note">{row.note}</span>}
+          </span>
+          {row.detail && <span className="palette__detail">{row.detail}</span>}
+        </>
+      ) : (
+        <span className="palette__content">{row.content}</span>
+      )}
+      {row.meta !== undefined && <span className="palette__meta">{row.meta}</span>}
       {row.keys && (
         <span className="palette__keys">
           {keyCaps(row.keys).map((cap, at) => (
@@ -101,6 +115,8 @@ function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
           ))}
         </span>
       )}
+      {/* After the keys, in a slot every row of a list with options keeps: a check never moves a text. */}
+      <Check className="palette__check" size={CHECK} strokeWidth={2.2} aria-hidden="true" visibility={row.checked ? "visible" : "hidden"} />
     </div>
   );
 }

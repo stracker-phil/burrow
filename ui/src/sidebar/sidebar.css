@@ -1,0 +1,10 @@
+/* The main window's sidebar (Sidebar): a column the app's layout sizes. The strip keeps the window buttons
+   clear and drags the window; the body scrolls between the fixed header and foot. */
+.sidebar { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.sidebar__strip { flex: none; height: var(--sidebar-strip-h); }
+.sidebar__header { flex: none; padding: 0 var(--sidebar-inset) var(--space-2); }
+.sidebar__body { flex: 1; min-height: 0; padding: 0 var(--sidebar-inset) var(--space-2); }
+.sidebar__footer {
+  display: flex; flex: none; align-items: center; gap: var(--space-1); min-height: var(--sidebar-footer-h); padding: 0 var(--sidebar-inset);
+  border-top: 1px solid var(--hairline);
+}

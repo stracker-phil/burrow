@@ -8,7 +8,13 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const slotOf = (text: string) => screen.getByText(text).closest("[aria-hidden='true']");
 const floats = () => openOverlays().filter((overlay) => overlay.kind === "float");
 
+function setVisibility(state: "visible" | "hidden") {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 afterEach(() => {
+  delete (document as { visibilityState?: unknown }).visibilityState;
   resetToasts();
   resetOverlays();
 });
@@ -227,6 +233,61 @@ describe("Toasts", () => {
         await advance(3000);
 
         expect(screen.getByText("Sync is paused")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe("while the document is hidden", () => {
+    it("keeps a toast past its time", async () => {
+      vi.useFakeTimers();
+      try {
+        setVisibility("hidden");
+        toast("info", "Backup finished");
+        render(<Toasts />);
+
+        await advance(60_000);
+
+        expect(screen.getByText("Backup finished")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("dismisses the toast once visible again, after the time that was left", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("info", "Backup finished");
+        render(<Toasts />);
+        await advance(3000);
+        act(() => setVisibility("hidden"));
+        await advance(60_000);
+
+        act(() => setVisibility("visible"));
+        await advance(999);
+        expect(screen.getByText("Backup finished")).toBeInTheDocument();
+        await advance(1);
+
+        expect(screen.queryByText("Backup finished")).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("restarts the full time when the same message is raised again", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("info", "Backup finished");
+        render(<Toasts />);
+        await advance(3000);
+
+        show("info", "Backup finished");
+        await advance(3999);
+        expect(screen.getByText("Backup finished")).toBeInTheDocument();
+        await advance(1);
+
+        expect(screen.queryByText("Backup finished")).not.toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }

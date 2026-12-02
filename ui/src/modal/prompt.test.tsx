@@ -1,0 +1,199 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
+
+afterEach(() => {
+  act(() => resetPrompt());
+  resetOverlays();
+});
+
+const RENAME: PromptQuestion = { title: "Rename list", value: "Herb bed", action: "Rename" };
+
+function ask(question: PromptQuestion = RENAME) {
+  let answer!: Promise<string | null>;
+  act(() => {
+    answer = prompt(question);
+  });
+  const settled = { done: false };
+  void answer.then(() => {
+    settled.done = true;
+  });
+  return { answer, settled };
+}
+
+const field = () => screen.getByRole("textbox");
+const action = (name = "Rename") => screen.getByRole("button", { name });
+
+describe("prompt", () => {
+  describe("the sheet", () => {
+    it("shows nothing until a question is asked", () => {
+      render(<PromptHost />);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("opens with the title, the action and the text the field starts with", () => {
+      render(<PromptHost />);
+
+      ask();
+
+      expect(screen.getByRole("dialog", { name: "Rename list" })).toBeInTheDocument();
+      expect(field()).toHaveValue("Herb bed");
+      expect(field()).toHaveFocus();
+      expect(action()).toBeEnabled();
+    });
+
+    it("names the field by the title, or by the label when there is one", () => {
+      render(<PromptHost />);
+      ask({ title: "New list", action: "Create" });
+      expect(screen.getByRole("textbox", { name: "New list" })).toBeInTheDocument();
+      expect(field()).toHaveValue("");
+      expect(field()).not.toHaveAttribute("placeholder");
+
+      ask({ title: "New list", label: "List name", action: "Create" });
+
+      expect(screen.getByRole("textbox", { name: "List name" })).toHaveAttribute("placeholder", "List name");
+    });
+
+    it("shows the cancel text it is given", () => {
+      render(<PromptHost texts={{ cancel: "Abbrechen" }} />);
+
+      ask();
+
+      expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
+    });
+  });
+
+  describe("answering", () => {
+    it("resolves to the trimmed text on the action and closes", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.clear(field());
+      await userEvent.type(field(), "  Root vegetables  ");
+      await userEvent.click(action());
+
+      await expect(answer).resolves.toBe("Root vegetables");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("resolves to the text on Return", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.type(field(), " beds{Enter}");
+
+      await expect(answer).resolves.toBe("Herb bed beds");
+    });
+
+    it("resolves to null on Cancel and closes", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      await expect(answer).resolves.toBeNull();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("resolves to null on Escape and closes", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect(answer).resolves.toBeNull();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("a blank field", () => {
+    it.each(["", "   "])("disables the action for %j", async (text) => {
+      render(<PromptHost />);
+      ask();
+
+      await userEvent.clear(field());
+      if (text) await userEvent.type(field(), text);
+
+      expect(action()).toBeDisabled();
+    });
+
+    it("sends nothing on Return and keeps the sheet open", async () => {
+      render(<PromptHost />);
+      const { settled } = ask();
+
+      await userEvent.clear(field());
+      await userEvent.keyboard("{Enter}");
+
+      expect(settled.done).toBe(false);
+      expect(screen.getByRole("dialog", { name: "Rename list" })).toBeInTheDocument();
+    });
+
+    it("enables the action again once there is text", async () => {
+      render(<PromptHost />);
+      ask();
+      await userEvent.clear(field());
+
+      await userEvent.type(field(), "x");
+
+      expect(action()).toBeEnabled();
+    });
+  });
+
+  describe("a second question", () => {
+    it("answers the first with null and shows the second", async () => {
+      render(<PromptHost />);
+      const first = ask();
+
+      ask({ title: "New list", action: "Create" });
+
+      await expect(first.answer).resolves.toBeNull();
+      expect(screen.getByRole("dialog", { name: "New list" })).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Rename list" })).not.toBeInTheDocument();
+    });
+
+    it("starts the field with the second question's text, not what was typed for the first", async () => {
+      render(<PromptHost />);
+      const first = ask();
+      await userEvent.type(field(), " typed");
+      expect(field()).toHaveValue("Herb bed typed");
+
+      ask({ title: "Rename list", value: "Second", action: "Rename" });
+
+      await expect(first.answer).resolves.toBeNull();
+      expect(field()).toHaveValue("Second");
+      expect(field()).toHaveFocus();
+    });
+
+    it("resolves to the text typed for the second", async () => {
+      render(<PromptHost />);
+      ask();
+      const second = ask({ title: "New list", action: "Create" });
+
+      await userEvent.clear(field());
+      await userEvent.type(field(), "Salads");
+      await userEvent.click(action("Create"));
+
+      await expect(second.answer).resolves.toBe("Salads");
+    });
+  });
+
+  describe("resetPrompt", () => {
+    it("answers a pending question with null and closes the sheet", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      act(() => resetPrompt());
+
+      await expect(answer).resolves.toBeNull();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("is harmless with nothing pending", () => {
+      render(<PromptHost />);
+
+      expect(() => act(() => resetPrompt())).not.toThrow();
+    });
+  });
+});

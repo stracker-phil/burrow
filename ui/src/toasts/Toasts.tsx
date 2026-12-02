@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { useListGlide } from "../motion/motion";
 import { useOverlay } from "../overlay/overlays";
 import { textsOf } from "../texts";
+import { useDocumentVisible } from "../window/useDocumentVisible";
 import { dismissToast, useToasts, type Toast } from "./toastStore";
 
 export interface ToastTexts {
@@ -33,12 +34,23 @@ interface Slot {
 function ToastItem({ toast, gone, texts }: Slot & { texts: ToastTexts }) {
   const ref = useRef<HTMLDivElement>(null);
   useOverlay("float", ref, !gone);
+  const visible = useDocumentVisible();
+  const ttl = toast.action ? (toast.action.ttlMs ?? ACTION_DISMISS_MS) : AUTO_DISMISS_MS[toast.kind];
+  const left = useRef(ttl);
+  // A repeat (count up) starts the full time again.
   useEffect(() => {
-    if (gone) return;
-    const ttl = toast.action ? (toast.action.ttlMs ?? ACTION_DISMISS_MS) : AUTO_DISMISS_MS[toast.kind];
-    const timer = setTimeout(() => dismissToast(toast.id), ttl);
-    return () => clearTimeout(timer);
-  }, [toast, gone]);
+    left.current = ttl;
+  }, [toast, ttl]);
+  // The time runs only while the window shows: an error from the tray or the CLI waits to be seen.
+  useEffect(() => {
+    if (gone || !visible) return;
+    const started = Date.now();
+    const timer = setTimeout(() => dismissToast(toast.id), left.current);
+    return () => {
+      clearTimeout(timer);
+      left.current -= Date.now() - started;
+    };
+  }, [toast, gone, visible]);
   const [details, setDetails] = useState(false);
   const Icon = toast.kind === "error" ? AlertTriangle : toast.kind === "success" ? CheckCircle2 : Info;
   const [headline, ...rest] = toast.kind === "error" ? errorLines(toast.message) : [toast.message];

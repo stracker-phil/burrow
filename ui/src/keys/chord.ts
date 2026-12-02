@@ -48,6 +48,7 @@ const MODIFIER_NAMES: Record<string, Modifier> = {
   control: "ctrl",
   alt: "alt",
   option: "alt",
+  opt: "alt",
   shift: "shift",
 };
 

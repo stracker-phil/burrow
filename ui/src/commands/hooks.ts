@@ -6,5 +6,12 @@ import { bindingOf, listPageCommands, subscribeCommands, type PageCommand } from
  *  come or go or the user's keys change. */
 export const usePageCommands = (): readonly PageCommand[] => useSyncExternalStore(subscribeCommands, listPageCommands);
 
+/** `Toggle Sidebar (⌃⌘S)`: a control's tooltip text with the key its command has now; the text alone while
+ *  the command has none. Read when called; `TooltipHost` does the same for a `data-command` element. */
+export function withKey(text: string, commandId: string): string {
+  const key = chordLabel(bindingOf(commandId));
+  return key ? `${text} (${key})` : text;
+}
+
 /** The key of a command as a tooltip or key cap shows it (`⇧⌘K`), empty for none; follows the user's keys. */
 export const useBindingLabel = (id: string): string => useSyncExternalStore(subscribeCommands, () => chordLabel(bindingOf(id)));

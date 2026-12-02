@@ -1,0 +1,141 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DiagnosticsGroups, resetToasts, shownToasts, type DiagnosticGroup } from "../index";
+
+const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
+function stubClipboard(writeText: (text: string) => Promise<void>) {
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+}
+
+afterEach(() => {
+  resetToasts();
+  if (original) Object.defineProperty(navigator, "clipboard", original);
+  else Reflect.deleteProperty(navigator, "clipboard");
+});
+
+const GROUPS: DiagnosticGroup[] = [
+  {
+    title: "Storage",
+    anchor: "status-storage",
+    rows: [
+      { label: "Index", value: "3 workspaces", tone: "ok" },
+      { label: "Cache", value: "…/cache/notes", copyText: "/srv/example/cache/notes" },
+    ],
+  },
+  { title: "Sync", rows: [{ label: "Last run", value: "2 days ago", tone: "warning" }] },
+];
+
+describe("DiagnosticsGroups", () => {
+  it("shows a group per topic under its title", () => {
+    render(<DiagnosticsGroups groups={GROUPS} />);
+
+    expect(within(screen.getByRole("region", { name: "Storage" })).getByText("Index")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Sync" })).getByText("Last run")).toBeInTheDocument();
+  });
+
+  it("shows each row's label and value", () => {
+    render(<DiagnosticsGroups groups={GROUPS} />);
+
+    expect(screen.getByText("Cache")).toBeInTheDocument();
+    expect(screen.getByText("…/cache/notes")).toBeInTheDocument();
+    expect(screen.getByText("3 workspaces")).toBeInTheDocument();
+  });
+
+  it("shows the icon of a row's tone", () => {
+    render(<DiagnosticsGroups groups={GROUPS} />);
+
+    expect(within(screen.getByRole("button", { name: /3 workspaces/ })).getByRole("img", { name: "OK" })).toBeInTheDocument();
+    expect(within(screen.getByRole("button", { name: /2 days ago/ })).getByRole("img", { name: "Warning" })).toBeInTheDocument();
+  });
+
+  it("marks a group with an anchor as one whose rows come from data", () => {
+    render(<DiagnosticsGroups groups={GROUPS} />);
+
+    const storage = screen.getByRole("region", { name: "Storage" });
+    expect(storage).toHaveAttribute("data-anchor", "status-storage");
+    expect(storage).toHaveAttribute("data-list");
+  });
+
+  it("shows nothing for no groups", () => {
+    const { container } = render(<DiagnosticsGroups groups={[]} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  describe("copying", () => {
+    it("copies a value on a click and says so in a toast", async () => {
+      const user = userEvent.setup();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      stubClipboard(writeText);
+      render(<DiagnosticsGroups groups={GROUPS} />);
+
+      await user.click(screen.getByRole("button", { name: /3 workspaces/ }));
+
+      await waitFor(() => expect(shownToasts()).toEqual([expect.objectContaining({ kind: "success", message: "Copied Index" })]));
+      expect(writeText).toHaveBeenCalledWith("3 workspaces");
+    });
+
+    it("copies copyText in place of the shown value", async () => {
+      const user = userEvent.setup();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      stubClipboard(writeText);
+      render(<DiagnosticsGroups groups={GROUPS} />);
+
+      await user.click(screen.getByRole("button", { name: /…\/cache\/notes/ }));
+
+      await waitFor(() => expect(shownToasts()).toHaveLength(1));
+      expect(writeText).toHaveBeenCalledWith("/srv/example/cache/notes");
+    });
+
+    it("says in the app's texts that copying failed", async () => {
+      const user = userEvent.setup();
+      stubClipboard(vi.fn().mockRejectedValue(new Error("denied")));
+      render(<DiagnosticsGroups groups={GROUPS} texts={{ copyFailed: "Kopieren fehlgeschlagen", clickToCopy: "Zum Kopieren klicken" }} />);
+
+      expect(screen.getByRole("button", { name: /3 workspaces/ })).toHaveAttribute("title", "Zum Kopieren klicken");
+      await user.click(screen.getByRole("button", { name: /3 workspaces/ }));
+
+      await waitFor(() => expect(shownToasts()).toEqual([expect.objectContaining({ kind: "error", message: "Kopieren fehlgeschlagen" })]));
+    });
+  });
+
+  describe("action", () => {
+    it("renders after the value and works on its own", async () => {
+      const user = userEvent.setup();
+      const onRepair = vi.fn();
+      const groups: DiagnosticGroup[] = [
+        {
+          title: "Storage",
+          rows: [
+            {
+              label: "Index",
+              value: "Out of date",
+              tone: "error",
+              action: (
+                <button type="button" onClick={onRepair}>
+                  Rebuild Index
+                </button>
+              ),
+            },
+          ],
+        },
+      ];
+      render(<DiagnosticsGroups groups={groups} />);
+
+      const rebuild = screen.getByRole("button", { name: "Rebuild Index" });
+      expect(screen.getByRole("button", { name: /Out of date/ }).compareDocumentPosition(rebuild) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+      await user.click(rebuild);
+      expect(onRepair).toHaveBeenCalled();
+      expect(shownToasts()).toEqual([]);
+    });
+
+    it("is left out for a row without one", () => {
+      render(<DiagnosticsGroups groups={GROUPS} />);
+
+      expect(within(screen.getByRole("region", { name: "Sync" })).getAllByRole("button")).toHaveLength(1);
+    });
+  });
+});

@@ -1,6 +1,6 @@
 import { matchesBinding, type KeyLike } from "../keys/chord";
-import { keyVerdict, type KeydownLike } from "../keys/dispatch";
-import { bindingOf, listPageCommands, type PageCommand } from "./registry";
+import { isTextInput, keyVerdict, type KeydownLike } from "../keys/dispatch";
+import { bindingOf, getPageCommand, listPageCommands, type PageCommand } from "./registry";
 import { execute, isEnabled } from "./run";
 import { scopeDepth } from "./scopes";
 
@@ -10,12 +10,21 @@ export interface PageKeydown extends KeydownLike {
   stopPropagation(): void;
 }
 
-/** The command a key press stands for: bound to exactly this chord, its scope active and enabled. When
- *  several fit, the one in the innermost scope wins; null when none does. */
-export function pageCommandForKey(event: KeyLike): PageCommand | null {
+/** Whether the command a fallback stands in for can answer the key itself. */
+function ownerAnswers(command: PageCommand): boolean {
+  const owner = command.fallbackFor === undefined ? undefined : getPageCommand(command.fallbackFor);
+  return owner !== undefined && isEnabled(owner);
+}
+
+/** The command a key press stands for: bound to exactly this chord, its scope active and enabled. A fallback
+ *  fits only while the command it stands in for is not enabled, and a `skipInText` command not while the
+ *  event's target is a text field. When several fit, the one in the innermost scope wins; null when none does. */
+export function pageCommandForKey(event: KeyLike & { target?: EventTarget | null }): PageCommand | null {
+  const inText = isTextInput(event.target);
   let found: PageCommand | null = null;
   for (const command of listPageCommands()) {
     if (!matchesBinding(event, bindingOf(command.id)) || !isEnabled(command)) continue;
+    if (ownerAnswers(command) || (inText && command.skipInText)) continue;
     if (!found || scopeDepth(command.scope) > scopeDepth(found.scope)) found = command;
   }
   return found;

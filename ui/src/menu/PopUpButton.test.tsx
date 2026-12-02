@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -226,6 +226,132 @@ describe("PopUpButton", () => {
       await userEvent.click(screen.getByRole("menuitemradio", { name: "Twenty-five" }));
 
       expect(onChange).toHaveBeenCalledWith(25);
+    });
+  });
+
+  describe("groups", () => {
+    const SCHEMES = [
+      { caption: "Light", options: [{ value: "paper", label: "Paper" }, { value: "sand", label: "Sand" }] },
+      { caption: "Dark", options: [{ value: "slate", label: "Slate" }] },
+      { value: "system", label: "Match system" },
+    ] as const;
+
+    function renderGroups(value = "sand", options: PopUpButtonProps<string>["options"] = SCHEMES) {
+      const onChange = vi.fn();
+      render(
+        <>
+          <PopUpButton aria-label="Scheme" value={value} options={options} onChange={onChange} />
+          <MenuHost />
+        </>,
+      );
+      return onChange;
+    }
+
+    it("shows a caption with its rows", async () => {
+      renderGroups();
+
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      const light = screen.getByRole("group", { name: "Light" });
+      expect(within(light).getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["Paper", "Sand"]);
+      expect(within(screen.getByRole("group", { name: "Dark" })).getByRole("menuitemradio", { name: "Slate" })).toBeInTheDocument();
+    });
+
+    it("shows the current option of a group as the button's text and checks it", async () => {
+      renderGroups("slate");
+      expect(screen.getByRole("button", { name: "Scheme" })).toHaveTextContent("Slate");
+
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      expect(screen.getByRole("menuitemradio", { name: "Slate" })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("menuitemradio", { name: "Sand" })).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("hands the value of a grouped option to the app", async () => {
+      const onChange = renderGroups();
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      await userEvent.click(screen.getByRole("menuitemradio", { name: "Slate" }));
+
+      expect(onChange).toHaveBeenCalledWith("slate");
+    });
+
+    it("sets a plain option after a group off by a separator", async () => {
+      renderGroups();
+
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      const separator = screen.getByRole("separator");
+      const slate = screen.getByRole("menuitemradio", { name: "Slate" });
+      const system = screen.getByRole("menuitemradio", { name: "Match system" });
+      expect(slate.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(separator.compareDocumentPosition(system) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole("group", { name: "Dark" })).not.toContainElement(system);
+    });
+
+    it("puts no separator between plain options", async () => {
+      renderGroups("open", OPTIONS);
+
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+    });
+
+    it("puts no separator before a plain option that opens the list", async () => {
+      renderGroups("system", [{ value: "system", label: "Match system" }, SCHEMES[0]]);
+
+      await userEvent.click(screen.getByRole("button", { name: "Scheme" }));
+
+      expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("placeholder", () => {
+    it("shows while the value is none of the options", () => {
+      render(<PopUpButton value={"gone" as Choice} options={OPTIONS} placeholder="Choose a status" onChange={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "Choose a status" })).toBeInTheDocument();
+      expect(screen.getByRole("button").querySelector("[data-placeholder]")).toHaveTextContent("Choose a status");
+    });
+
+    it("gives way to the label of a matching option", () => {
+      render(<PopUpButton value="done" options={OPTIONS} placeholder="Choose a status" onChange={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+      expect(screen.getByRole("button").querySelector("[data-placeholder]")).toBeNull();
+    });
+
+    it("checks no option in the opened menu", async () => {
+      render(
+        <>
+          <PopUpButton aria-label="Status" value={"gone" as Choice} options={OPTIONS} placeholder="Choose a status" onChange={() => {}} />
+          <MenuHost />
+        </>,
+      );
+
+      await userEvent.click(screen.getByRole("button", { name: "Status" }));
+
+      expect(screen.queryByRole("menuitemradio", { checked: true })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("mono", () => {
+    it("shows the button and its menu in the monospace font", async () => {
+      renderButton("open", { mono: true });
+
+      expect(button()).toHaveClass("popup-button--mono");
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menu")).toHaveClass("menu--mono");
+    });
+
+    it("keeps the default font without it", async () => {
+      renderButton();
+
+      expect(button()).not.toHaveClass("popup-button--mono");
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menu")).not.toHaveClass("menu--mono");
     });
   });
 

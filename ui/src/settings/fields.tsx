@@ -27,6 +27,8 @@ export interface DraftFieldProps {
   mono?: boolean;
   /** A unit after the field. */
   suffix?: string;
+  /** `time` is a time of day as `HH:MM`, empty for none. */
+  type?: "text" | "time";
   disabled?: boolean;
 }
 
@@ -41,7 +43,7 @@ const inRange = (draft: string, { min, max }: NumberRange) => {
   return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
 };
 
-function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix, disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
+function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix, type = "text", disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
   const errorId = useId();
   const draft = useDraft({
     value,
@@ -50,7 +52,14 @@ function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix,
     commitSteps: !!range,
     check: range && ((text) => (inRange(text, range) ? null : range.message)),
   });
-  const className = ["input", "settings-field__input", range && "settings-field__input--number", wide && "settings-field__input--wide", mono && "input--mono"]
+  const className = [
+    "input",
+    "settings-field__input",
+    range && "settings-field__input--number",
+    type === "time" && "settings-field__input--time",
+    wide && "settings-field__input--wide",
+    mono && "input--mono",
+  ]
     .filter(Boolean)
     .join(" ");
   return (
@@ -60,7 +69,7 @@ function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix,
           {...input}
           id={id}
           className={className}
-          type={range ? "number" : "text"}
+          type={range ? "number" : type}
           min={range?.min}
           max={range?.max}
           placeholder={placeholder}
@@ -98,16 +107,31 @@ interface FieldRowProps {
   anchor?: string;
   /** The field goes below the label instead of beside it. */
   stacked?: boolean;
+  /** Indented under the switch above it. */
+  nested?: boolean;
 }
 
 export type TextFieldProps = FieldRowProps & Omit<DraftFieldProps, "id" | "aria-label">;
 
 /** A row with a `DraftField` named by the row's label. */
-export function TextField({ label, description, anchor, stacked, ...field }: TextFieldProps) {
+export function TextField({ label, description, anchor, stacked, nested, ...field }: TextFieldProps) {
   const id = useId();
   return (
-    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} disabled={field.disabled}>
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={field.disabled}>
       <Field {...field} id={id} />
+    </Row>
+  );
+}
+
+export type TimeFieldProps = FieldRowProps & Pick<DraftFieldProps, "value" | "onCommit" | "required" | "suffix" | "disabled">;
+
+/** A row with a field for a time of day (`HH:MM`), committed on blur or Return like a `DraftField`. Without
+ *  `required` it may be cleared, which commits an empty value (a range without an end). */
+export function TimeField({ label, description, anchor, stacked, nested, ...field }: TimeFieldProps) {
+  const id = useId();
+  return (
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={field.disabled}>
+      <Field {...field} id={id} type="time" />
     </Row>
   );
 }
@@ -124,11 +148,11 @@ export interface NumberFieldProps extends FieldRowProps {
 
 /** A row with a field for a whole number from `min` to `max`; anything else stays in the field with the range
  *  below it and never reaches the app. Arrow-key steps commit after a pause. */
-export function NumberField({ label, description, anchor, stacked, value, onCommit, min, max, suffix, disabled, texts }: NumberFieldProps) {
+export function NumberField({ label, description, anchor, stacked, nested, value, onCommit, min, max, suffix, disabled, texts }: NumberFieldProps) {
   const id = useId();
   const { range } = textsOf(TEXTS, texts);
   return (
-    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} disabled={disabled}>
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={disabled}>
       <Field
         id={id}
         value={String(value)}

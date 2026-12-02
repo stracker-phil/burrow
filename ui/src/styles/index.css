@@ -12,4 +12,9 @@
 @import "../menu/menu.css";
 @import "../segmented/segmented.css";
 @import "../palette/palette.css";
+@import "../splitter/splitter.css";
+@import "../sidebar/sidebar.css";
+@import "../shortcuts/shortcuts.css";
 @import "../settings/settings.css";
+@import "../settings/pages.css";
+@import "../settings/appearance.css";

@@ -23,6 +23,10 @@
 .menu__check { flex: none; display: none; }
 .menu--checks .menu__item { padding-left: var(--space-1); gap: var(--space-1); }
 .menu--checks .menu__check { display: block; }
+/* An indented row moves what follows the check column in, so the checks of a menu stay in one line. */
+.menu__item { --menu-indent: 0; }
+.menu__check + * { margin-left: calc(var(--menu-indent) * var(--menu-indent-step)); }
+.menu--mono { font-family: var(--font-mono); }
 .menu__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 18px; color: var(--text-secondary); }
 .menu__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .menu__label { overflow: hidden; text-overflow: ellipsis; }
@@ -54,4 +58,6 @@
 .popup-button__value { display: inline-grid; flex: 1; min-width: 0; }
 .popup-button__value > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; }
 .popup-button__sizer { visibility: hidden; }
+.popup-button__value > [data-placeholder] { color: var(--text-muted); }
+.popup-button--mono { font-family: var(--font-mono); }
 .popup-button__chevron { flex: none; color: var(--text-secondary); }

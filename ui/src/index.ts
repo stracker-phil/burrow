@@ -1,6 +1,6 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
-export { useBindingLabel, usePageCommands } from "./commands/hooks";
+export { useBindingLabel, usePageCommands, withKey } from "./commands/hooks";
 export { handlePageKeydown, installPageKeys, pageCommandForKey, type PageKeydown } from "./commands/keys";
 export {
   bindingHolders,
@@ -33,9 +33,13 @@ export {
   type KeyVerdict,
   type KeyVerdictOptions,
 } from "./keys/dispatch";
+export { useDebounced } from "./hooks/useDebounced";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
+export { prompt, resetPrompt, type PromptQuestion } from "./modal/prompt";
+export { PromptHost, PromptSheet, type PromptSheetProps, type PromptTexts } from "./modal/PromptSheet";
+export { resetFocusFallback, setFocusFallback } from "./overlay/focusFallback";
 export {
   isTopOverlay,
   openOverlays,
@@ -47,7 +51,7 @@ export {
   type OverlayKind,
 } from "./overlay/overlays";
 export { Palette, type PaletteProps, type PaletteTexts } from "./palette/Palette";
-export type { PaletteRow, PaletteSection } from "./palette/rows";
+export type { PaletteRow, PaletteRunEvent, PaletteSection } from "./palette/rows";
 export { Popover, type PopoverProps } from "./popover/Popover";
 export { Toasts, type ToastTexts } from "./toasts/Toasts";
 export {
@@ -86,7 +90,11 @@ export {
   type MenuOptions,
 } from "./menu/menuState";
 export { place, type Box, type Placement } from "./menu/placement";
-export { PopUpButton, type PopUpButtonProps, type PopUpOption } from "./menu/PopUpButton";
+export { PopUpButton, type PopUpButtonProps, type PopUpGroup, type PopUpOption } from "./menu/PopUpButton";
+export { ShortcutsDialog, type ShortcutsDialogProps, type ShortcutsTexts } from "./shortcuts/ShortcutsDialog";
+export { Sidebar, type SidebarProps, type SidebarTexts } from "./sidebar/Sidebar";
+export { Splitter, type SplitterProps } from "./splitter/Splitter";
+export { usePaneSize, type PaneSize, type PaneSizeOptions } from "./splitter/usePaneSize";
 export { SegmentedControl, type SegmentedControlProps } from "./segmented/SegmentedControl";
 export {
   DrillRow,
@@ -111,8 +119,43 @@ export { ShortcutRecorder, type ShortcutRecorderProps, type ShortcutTexts } from
 export { reassignQuestion, ShortcutRow, type Reassignment, type ShortcutRowProps } from "./settings/ShortcutRow";
 export { StatusValue, type StatusTexts, type StatusTone, type StatusValueProps } from "./settings/StatusValue";
 export type { FieldCommit, FieldVerdict } from "./settings/useDraft";
+export { TimeField, type TimeFieldProps } from "./settings/fields";
+export { focusSettingsSearch } from "./settings/searchFocus";
+export { KeyCaps, type KeyCapsProps } from "./settings/KeyCaps";
+export { FixedShortcutRow, type FixedShortcutRowProps } from "./settings/ShortcutRow";
+export { SettingsFilter, type SettingsFilterProps } from "./settings/SettingsFilter";
+export {
+  ShortcutsPage,
+  type ShortcutGroup,
+  type ShortcutHolder,
+  type ShortcutItem,
+  type ShortcutsPageProps,
+  type ShortcutsPageTexts,
+} from "./settings/ShortcutsPage";
+export {
+  AppearanceRow,
+  SchemePicker,
+  type AppearanceOption,
+  type AppearanceRowProps,
+  type AppearanceTexts,
+  type SchemePickerProps,
+} from "./settings/AppearanceRow";
+export { ACCENT_HUES, accentHueToken, accentHueTokens, AccentRow, type AccentHue, type AccentRowProps } from "./settings/AccentRow";
+export { TEXT_SIZES, TextSizeRow, type TextSizeName, type TextSizeRowProps, type TextSizeStep } from "./settings/TextSizeRow";
+export {
+  AboutPage,
+  DataFolderRow,
+  LogFolderRow,
+  type AboutPageProps,
+  type AboutTexts,
+  type DataFolderRowProps,
+  type LogFolderRowProps,
+} from "./settings/AboutPage";
+export { LaunchAtLoginRow, type LaunchAtLoginRowProps, type LaunchAtLoginTexts } from "./settings/LaunchAtLoginRow";
+export { DiagnosticsGroups, type DiagnosticGroup, type DiagnosticRow, type DiagnosticsGroupsProps } from "./settings/DiagnosticsGroups";
 export { PALETTE_TOKENS, type PaletteToken } from "./styles/contract";
 export { contrastRatio, hexToRgb, over, type Rgb } from "./styles/contrast";
+export { scrollRuleProblems } from "./styles/scrollRules";
 export {
   applyAppearance,
   applyLook,

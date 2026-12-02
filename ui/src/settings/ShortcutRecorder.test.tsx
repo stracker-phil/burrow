@@ -2,15 +2,17 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { ShortcutRecorder, isRecordingTarget, type ShortcutTexts } from "../index";
+import { ShortcutRecorder, isRecordingTarget, type Chord, type ShortcutTexts } from "../index";
 
 interface HarnessProps {
   initial?: string | null;
   texts?: Partial<ShortcutTexts>;
+  accepts?: (chord: Chord) => boolean;
 }
 
-function Harness({ initial = null, texts }: HarnessProps) {
+function Harness({ initial = null, texts, accepts }: HarnessProps) {
   const [reports, setReports] = useState<(string | null)[]>([]);
+  const [phases, setPhases] = useState<boolean[]>([]);
   const [value, setValue] = useState<string | null>(initial);
   return (
     <>
@@ -18,6 +20,8 @@ function Harness({ initial = null, texts }: HarnessProps) {
         value={value}
         name="New Task"
         texts={texts}
+        accepts={accepts}
+        onRecordingChange={(recording) => setPhases((all) => [...all, recording])}
         onChange={(binding) => {
           setReports((all) => [...all, binding]);
           setValue(binding);
@@ -25,6 +29,7 @@ function Harness({ initial = null, texts }: HarnessProps) {
       />
       <button type="button">Elsewhere</button>
       <output aria-label="Reports">{reports.map((binding) => binding ?? "null").join(",")}</output>
+      <output aria-label="Recording changes">{phases.join(",")}</output>
     </>
   );
 }
@@ -208,6 +213,127 @@ describe("ShortcutRecorder", () => {
       expect(reports()).toBeEmptyDOMElement();
       expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
       expect(idle()).not.toHaveAttribute("data-recording");
+    });
+  });
+
+  describe("onRecordingChange", () => {
+    const changes = () => screen.getByLabelText("Recording changes");
+
+    it("tells nothing while idle", () => {
+      render(<Harness initial="Mod+K" />);
+
+      expect(changes()).toBeEmptyDOMElement();
+    });
+
+    it("tells true when recording starts", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" />);
+
+      await user.click(idle());
+
+      expect(changes()).toHaveTextContent(/^true$/);
+    });
+
+    it("tells false on Escape", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" />);
+
+      await user.click(idle());
+      await user.keyboard("{Escape}");
+
+      expect(changes()).toHaveTextContent(/^true,false$/);
+    });
+
+    it("tells false when a key was recorded", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" />);
+
+      await user.click(idle());
+      await user.keyboard("{Meta>}j{/Meta}");
+
+      expect(changes()).toHaveTextContent(/^true,false$/);
+    });
+
+    it("tells false when the key was cleared", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" />);
+
+      await user.click(idle());
+      await user.keyboard("{Backspace}");
+
+      expect(changes()).toHaveTextContent(/^true,false$/);
+    });
+
+    it("tells false on blur", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" />);
+
+      await user.click(idle());
+      await user.click(screen.getByRole("button", { name: "Elsewhere" }));
+
+      expect(changes()).toHaveTextContent(/^true,false$/);
+    });
+
+    it("tells false when it unmounts while recording", async () => {
+      const user = userEvent.setup();
+      const phases: boolean[] = [];
+      const { unmount } = render(<ShortcutRecorder value="Mod+K" name="New Task" onChange={() => undefined} onRecordingChange={(recording) => phases.push(recording)} />);
+
+      await user.click(idle());
+      expect(phases).toEqual([true]);
+      unmount();
+
+      expect(phases).toEqual([true, false]);
+    });
+
+    it("tells nothing more when it unmounts after the recording ended", async () => {
+      const user = userEvent.setup();
+      const phases: boolean[] = [];
+      const { unmount } = render(<ShortcutRecorder value="Mod+K" name="New Task" onChange={() => undefined} onRecordingChange={(recording) => phases.push(recording)} />);
+
+      await user.click(idle());
+      await user.keyboard("{Escape}");
+      unmount();
+
+      expect(phases).toEqual([true, false]);
+    });
+  });
+
+  describe("accepts", () => {
+    const withModifier = (chord: Chord) => chord.mod;
+
+    it("ignores a chord it turns down and keeps recording", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" accepts={withModifier} />);
+
+      await user.click(idle());
+      await user.keyboard("j");
+
+      expect(reports()).toBeEmptyDOMElement();
+      expect(recording()).toHaveAttribute("data-recording");
+      expect(screen.getByLabelText("Recording changes")).toHaveTextContent(/^true$/);
+    });
+
+    it("reports a chord it takes", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" accepts={withModifier} />);
+
+      await user.click(idle());
+      await user.keyboard("j");
+      await user.keyboard("{Meta>}j{/Meta}");
+
+      expect(reports()).toHaveTextContent("Mod+J");
+      expect(idle()).toHaveTextContent("⌘J");
+    });
+
+    it("still clears on ⌫, which is no chord", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial="Mod+K" accepts={withModifier} />);
+
+      await user.click(idle());
+      await user.keyboard("{Backspace}");
+
+      expect(reports()).toHaveTextContent("null");
     });
   });
 

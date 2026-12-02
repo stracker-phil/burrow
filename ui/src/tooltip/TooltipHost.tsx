@@ -1,5 +1,6 @@
 /** The window's one tooltip: it takes over every `title`, so macOS's small, slow tooltip never shows. */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { withKey } from "../commands/hooks";
 import { useOverlay } from "../overlay/overlays";
 
 /** How long the pointer rests before a tooltip shows. */
@@ -53,13 +54,17 @@ const owner = (target: EventTarget | null) => (target instanceof Element ? (cutO
 function tipText(element: Element): string | null {
   if (cutOff(element)) return element.textContent?.trim() || null;
   takeTitle(element);
-  return element.getAttribute("data-tooltip");
+  const text = element.getAttribute("data-tooltip");
+  // Read when the tooltip shows, so a key the user just changed is the one named.
+  const command = element.getAttribute("data-command");
+  return text && command ? withKey(text, command) : text;
 }
 
 const HIDE_EVENTS = ["pointerdown", "keydown", "focusout", "wheel"] as const;
 
 /** One tooltip for the whole window: after a short rest, at once while moving between controls, and on keyboard
- *  focus. Any element with a `title` gets it, and any text cut off with an ellipsis shows in full. */
+ *  focus. Any element with a `title` gets it, and any text cut off with an ellipsis shows in full. A titled
+ *  element with `data-command="<page command id>"` ends its tooltip with that command's key: `Find (⌘F)`. */
 export function TooltipHost() {
   const [tip, setTip] = useState<Tip | null>(null);
   const ref = useRef<HTMLDivElement>(null);

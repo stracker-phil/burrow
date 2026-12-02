@@ -33,6 +33,10 @@ describe("parseBinding", () => {
     expect(parseBinding("Control+K")).toEqual(chord("K", { ctrl: true }));
   });
 
+  it("reads Opt as Alt", () => {
+    expect(parseBinding("Opt+K")).toEqual(chord("K", { alt: true }));
+  });
+
   it.each([
     ["Mod+Shift++", "+", { mod: true, shift: true }],
     ["+", "+", {}],

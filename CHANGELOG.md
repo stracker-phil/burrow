@@ -6,9 +6,56 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-core`: `Chord::label` and `binding_label` (the macOS label of a key, as `chordLabel` prints it);
+  `opt` reads as Alt.
+- `burrow-core`: `JsonStore::try_update`, `in_memory`, `open_repairing` and `open_keeping_dropped`;
+  `JsonFile::load_existing` and `keep_copy`.
+- `burrow-core`: `write_atomic` syncs the folder after the rename; `write_atomic_keeping_mode` for files in
+  folders the owner picked.
+- `burrow-core`: new modules `lenient` (per-field serde fallback), `pending` (`PendingReplies`), `launch`
+  (`LaunchQueue`) and `paths` (`tilde`).
+- `burrow-core`: `KeybindingsStore::open_known` and `retain_known` drop bindings of commands the app no
+  longer has; the bus takes a value of the app's own on a command (`Command::with`, `Info::meta`) and one
+  check before every run (`CommandBus::guard`).
+- `burrow-tauri`: the menu table takes submenus (`Submenu`, also data-driven with an `.empty` line), check
+  items whose state comes from data (`Item::checked`) and items without a key (`Item::no_key`); a changed
+  list is replaced inside its submenu (`Update::Refill`) instead of rebuilding the bar.
+- `burrow-tauri`: the menu's keys rest while a shortcut is recorded (`MenuBar::pause_keys`,
+  `plan_with` and `PlanOptions`); `Plan::shortcuts` lists the bindable items for Settings and
+  `Plan::check_key` says whether a key can go on a menu item; a key the menu cannot carry shows after the
+  label.
+- `burrow-tauri`: new modules `settings_window` (`SettingsWindow`), `autostart` and, in debug builds, `dev`.
+
+- `@burrow/ui`: Settings default pages and rows: `ShortcutsPage` (groups, filter, the reassign and refuse
+  flow), `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow`, `AboutPage`, `DataFolderRow`,
+  `LogFolderRow`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `SettingsFilter`, `FixedShortcutRow`, `KeyCaps`,
+  `TimeField`.
+- `@burrow/ui`: `SettingsWindow` takes `navFooter`; `focusSettingsSearch()`; `ShortcutRecorder` and
+  `ShortcutRow` take `onRecordingChange` and `accepts`, the row `removable` and `error`; `Row` and `Switch`
+  take `nested`, `Row` an `icon`, `Group` `list`.
+- `@burrow/ui`: scroll boxes are defined once: `.scroller--x`, `.scroller--bare` and `scrollRuleProblems` for
+  an app's stylesheet test.
+- `@burrow/ui`: new `Sidebar` (with a foot slot), `Splitter` and `usePaneSize`, `ShortcutsDialog`, `prompt`
+  and `PromptHost`, `useDebounced`, `setFocusFallback`, `withKey`.
+- `@burrow/ui`: toasts wait while the window is hidden; a tooltip on an element with `data-command` shows the
+  command's key; page commands take `fallbackFor` and `skipInText`; `parseBinding` reads `opt`;
+  `installNativeMenuGuard` takes a selector for more editable areas.
+- `@burrow/ui`: `PaletteRow` takes `note`, `meta`, `content` and `attributes`; `Palette` takes
+  `variant="panel"` and `emptyOnBlank`; `PopUpButton` takes groups, `placeholder` and `mono`; `MenuItem`
+  takes `indent`.
+
 ### Migration
 
-None yet.
+- `burrow-tauri::menu`: `Entry`, `PlannedEntry` and `Update` have new variants (`Submenu`, `Placeholder`,
+  `Refill`), so an exhaustive `match` on them needs the new arms; `Item` and `PlannedItem` have new fields,
+  so build them with `Item::new(…)` and read them by field instead of with a struct literal.
+- `Palette`: `onRun` gets the event as a second argument (`onRun(row, event)`); a handler that takes only
+  the row keeps working. A checked row now keeps its icon and shows its check at the row's end. The `empty`
+  text shows only for a query without hits: pass `emptyOnBlank` where it should also show before anything
+  is typed.
+- Palettes: define `--accent-hue-<hue>` for every hue the app offers in `AccentRow`, and key scheme rules
+  so they match any element (`:root, [data-scheme="light"]`, `[data-scheme="dark"]`) where `SchemePicker`
+  or `AppearanceRow look="tiles"` is used.
 
 ## 0.2.0 (2026-12-02)
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { returnFocus } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 
 export interface ModalProps {
@@ -46,7 +47,7 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label
       // An action run on close may have focused its own target; keep that.
       const active = document.activeElement;
       const focusLost = !active || active === document.body || !!sheet?.contains(active);
-      if (focusLost && opener?.isConnected) opener.focus();
+      if (focusLost) returnFocus(opener);
     };
   }, [opener]);
 

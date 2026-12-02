@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { returnFocus } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 
 export interface PopoverProps {
@@ -51,7 +52,7 @@ export function Popover({ label, anchor, onClose, className, style, boundary, ch
     return () => {
       const active = document.activeElement;
       const focusLost = !active || active === document.body || !!panel?.contains(active);
-      if (focusLost && opener?.isConnected) opener.focus();
+      if (focusLost) returnFocus(opener);
     };
   }, [opener]);
 

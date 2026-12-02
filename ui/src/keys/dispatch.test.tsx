@@ -268,6 +268,16 @@ describe("keyVerdict", () => {
       render(<input aria-label="Name" />);
       expect(keyVerdict({ ...keydown("k", { repeat: true }), target: textbox() })).toBe("pass");
     });
+
+    it("passes Mod+Backspace for a skipInText command", () => {
+      render(<input aria-label="Name" />);
+      expect(keyVerdict({ ...keydown("Backspace", { metaKey: true }), target: textbox() }, { skipInText: true })).toBe("pass");
+    });
+
+    it("runs Mod+Backspace for a skipInText command outside a text input", () => {
+      render(<button>Save</button>);
+      expect(keyVerdict({ ...keydown("Backspace", { metaKey: true }), target: screen.getByRole("button") }, { skipInText: true })).toBe("run");
+    });
   });
 
   it("passes every key in a recording field", () => {

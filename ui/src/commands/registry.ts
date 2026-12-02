@@ -19,6 +19,11 @@ export interface PageCommand {
   repeatable?: boolean;
   /** Also runs while a sheet, popover or menu is open (zoom, undo, closing the overlay it opened). */
   aboveOverlays?: boolean;
+  /** Stands in for the command with this id: it has no key of its own, takes that command's key and answers
+   *  it only while that command is not enabled. It is no holder of the key and has no row on a Shortcuts page. */
+  fallbackFor?: string;
+  /** Its ⌘ or ⌃ key stays with a focused text field (⌘⌫ deletes text there). */
+  skipInText?: boolean;
   run: () => void | Promise<void>;
 }
 
@@ -79,19 +84,27 @@ const stored = (binding: string | null | undefined): string | null => {
   return chord ? formatBinding(chord) : null;
 };
 
+/** The command whose key `id` has: itself, or the one a fallback stands in for (never a chain of fallbacks). */
+const keyOwner = (id: string): string => commands.get(id)?.fallbackFor ?? id;
+
 /** The key a command has now, in the stored spelling: the user's override, else its default; null for none.
- *  `custom` asks the same of overrides that are not saved yet (a Shortcuts page while editing). */
+ *  A fallback has the key of the command it stands in for. `custom` asks the same of overrides that are not
+ *  saved yet (a Shortcuts page while editing). */
 export function bindingOf(id: string, custom: BindingOverrides = overrides): string | null {
-  return stored(Object.hasOwn(custom, id) ? custom[id] : commands.get(id)?.defaultBinding);
+  const owner = keyOwner(id);
+  return stored(Object.hasOwn(custom, owner) ? custom[owner] : commands.get(owner)?.defaultBinding);
 }
 
 /** The other commands that have `binding` where the command `id` applies too, so a Shortcuts page can say
- *  whom a new key would be taken from. Commands in scopes that never apply together may share a key. */
+ *  whom a new key would be taken from. Commands in scopes that never apply together may share a key; a
+ *  fallback holds none and is asked about none. */
 export function bindingHolders(id: string, binding: string, custom: BindingOverrides = overrides): PageCommand[] {
   const command = commands.get(id);
   const wanted = stored(binding);
-  if (!command || !wanted) return [];
-  return listed.filter((other) => other.id !== id && bindingOf(other.id, custom) === wanted && scopesOverlap(other.scope, command.scope));
+  if (!command || !wanted || command.fallbackFor !== undefined) return [];
+  return listed.filter(
+    (other) => other.id !== id && other.fallbackFor === undefined && bindingOf(other.id, custom) === wanted && scopesOverlap(other.scope, command.scope),
+  );
 }
 
 export function clearRegistry() {

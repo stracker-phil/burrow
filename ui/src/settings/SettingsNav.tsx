@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { matchesBinding } from "../keys/chord";
 import { isRecordingTarget } from "../keys/dispatch";
 import { overlayTakesKeys } from "../overlay/overlays";
 import { pageGroups, searchSettings, type SettingsMatch, type SettingsPage } from "./pages";
+import { focusSettingsSearch, holdSettingsSearch } from "./searchFocus";
 
 export interface SettingsTexts {
   /** The accessible name of the page list. */
@@ -49,24 +50,27 @@ interface Props {
   /** The id of the page shown. */
   current: string;
   text: SettingsTexts;
+  /** Stays under the list, outside its scroller, during a search too. */
+  footer?: ReactNode;
   onPick: (match: SettingsMatch) => void;
 }
 
 /** The page list under its group headings. Typing in the search replaces it with every matching page and
  *  row, best first; Return opens the first hit, Escape clears the search, ⌘F focuses it. */
-export function SettingsNav({ pages, current, text, onPick }: Props) {
+export function SettingsNav({ pages, current, text, footer, onPick }: Props) {
   const [query, setQuery] = useState("");
   const fieldRef = useRef<HTMLInputElement>(null);
   const searching = query.trim() !== "";
   const results = searching ? searchSettings(pages, query) : [];
+
+  useEffect(() => holdSettingsSearch(fieldRef.current), []);
 
   useEffect(() => {
     // Bubble phase: an app's own ⌘F command, which stops the event, goes first.
     const onKey = (event: KeyboardEvent) => {
       if (!matchesBinding(event, "Mod+F") || isRecordingTarget(event.target) || overlayTakesKeys()) return;
       event.preventDefault();
-      fieldRef.current?.focus();
-      fieldRef.current?.select();
+      focusSettingsSearch();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -120,6 +124,7 @@ export function SettingsNav({ pages, current, text, onPick }: Props) {
             </div>
           ))}
       </div>
+      {footer !== undefined && footer !== null && <div className="settings-nav__foot">{footer}</div>}
     </nav>
   );
 }

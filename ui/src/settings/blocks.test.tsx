@@ -69,6 +69,18 @@ describe("Switch", () => {
 
     expect(screen.getByText("Follow the evening")).toBeInTheDocument();
   });
+
+  it("is indented under the switch above with nested", () => {
+    const { container } = render(<Switch label="Sound" checked={false} nested onChange={() => undefined} />);
+
+    expect(container.firstElementChild).toHaveClass("settings-row--nested");
+  });
+
+  it("is not indented without nested", () => {
+    const { container } = render(<Switch label="Sound" checked={false} onChange={() => undefined} />);
+
+    expect(container.firstElementChild).not.toHaveClass("settings-row--nested");
+  });
 });
 
 describe("SwitchInput", () => {
@@ -142,6 +154,41 @@ describe("Row", () => {
     expect(screen.getByText("Once a week")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run now" })).toBeInTheDocument();
   });
+
+  it("is indented under the switch above with nested", () => {
+    const { container } = render(<Row label="Volume" nested />);
+
+    expect(container.firstElementChild).toHaveClass("settings-row--nested");
+  });
+
+  it("is not indented without nested", () => {
+    const { container } = render(<Row label="Volume" />);
+
+    expect(container.firstElementChild).not.toHaveClass("settings-row--nested");
+  });
+
+  it("draws its icon before the label and keeps the label's name", () => {
+    render(
+      <Row label="Volume" icon={<span>speaker</span>} htmlFor="volume">
+        <input id="volume" />
+      </Row>,
+    );
+
+    expect(screen.getByText("speaker")).toBeInTheDocument();
+    expect(screen.getByLabelText("Volume")).toBe(screen.getByRole("textbox"));
+  });
+
+  it("hides its icon from assistive tech", () => {
+    render(<Row label="Volume" icon={<span>speaker</span>} />);
+
+    expect(screen.getByText("speaker").closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("marks a row as dimmed when disabled", () => {
+    const { container } = render(<Row label="Volume" disabled />);
+
+    expect(container.firstElementChild).toHaveAttribute("data-disabled");
+  });
 });
 
 describe("Group", () => {
@@ -175,6 +222,26 @@ describe("Group", () => {
 
     expect(screen.getByText("How the window looks")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Appearance" })).toContainElement(screen.getByText("Density"));
+  });
+
+  it("marks a group whose rows come from data with list", () => {
+    render(
+      <Group title="Accounts" list>
+        <Row label="Work" />
+      </Group>,
+    );
+
+    expect(screen.getByRole("region", { name: "Accounts" })).toHaveAttribute("data-list");
+  });
+
+  it("is not marked as a list by default", () => {
+    render(
+      <Group title="Accounts">
+        <Row label="Work" />
+      </Group>,
+    );
+
+    expect(screen.getByRole("region", { name: "Accounts" })).not.toHaveAttribute("data-list");
   });
 
   it("has no heading when it has no title", () => {

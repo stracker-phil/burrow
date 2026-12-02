@@ -64,10 +64,20 @@ kbd,
   font-family: var(--font-mono);
 }
 
-/* Overlay scrollbars come from macOS; scrollers keep them above their own content. */
+/* The one definition of a scroll box (scrollRuleProblems checks an app's stylesheets against it). Overlay
+   scrollbars come from macOS; scrollers keep them above their own content. */
 .scroller {
   overflow: auto;
   isolation: isolate;
+}
+/* Sideways only: a wide table, a row of chips. */
+.scroller--x {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+/* No bar at all: a tab strip, where the bar would cover the tabs. */
+.scroller--bare {
+  scrollbar-width: none;
 }
 
 :focus-visible {

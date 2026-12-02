@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DrillRow,
+  focusSettingsSearch,
   Group,
   Modal,
   resetOverlays,
@@ -116,11 +117,12 @@ interface HarnessProps {
   initialReveal?: SettingsReveal;
   revealRow?: string;
   texts?: Partial<SettingsTexts>;
+  navFooter?: ReactNode;
   onPageChange?: (page: string) => void;
   onEscape?: () => void;
 }
 
-function Harness({ pages = PAGES, initialPage = "general", initialReveal, revealRow = "language", texts, onPageChange, onEscape }: HarnessProps) {
+function Harness({ pages = PAGES, initialPage = "general", initialReveal, revealRow = "language", texts, navFooter, onPageChange, onEscape }: HarnessProps) {
   const [page, setPage] = useState(initialPage);
   const [reveal, setReveal] = useState(initialReveal);
   const [, setRenders] = useState(0);
@@ -153,6 +155,7 @@ function Harness({ pages = PAGES, initialPage = "general", initialReveal, reveal
         page={page}
         reveal={reveal}
         texts={texts}
+        navFooter={navFooter}
         onPageChange={(next) => {
           onPageChange?.(next);
           setPage(next);
@@ -551,6 +554,81 @@ describe("SettingsWindow", () => {
 
       expect(screen.getByRole("heading", { level: 2, name: "General" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Back to/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("navFooter", () => {
+    const footer = <p>Profile: Nora Vale</p>;
+    const follows = (before: Element, after: Element) => Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it("is shown in the page list, after the pages", () => {
+      render(<Harness navFooter={footer} />);
+
+      const text = within(nav()).getByText("Profile: Nora Vale");
+      expect(follows(within(nav()).getByRole("button", { name: "Sync" }), text)).toBe(true);
+    });
+
+    it("stays after the hits while a search is going on", async () => {
+      render(<Harness navFooter={footer} />);
+
+      await userEvent.type(field(), "lang");
+
+      const text = within(nav()).getByText("Profile: Nora Vale");
+      expect(follows(within(nav()).getByRole("button", { name: "Language, General" }), text)).toBe(true);
+    });
+
+    it("stays when the search finds nothing", async () => {
+      render(<Harness navFooter={footer} />);
+
+      await userEvent.type(field(), "zzzz");
+
+      expect(within(nav()).getByText("No Results")).toBeInTheDocument();
+      expect(within(nav()).getByText("Profile: Nora Vale")).toBeInTheDocument();
+    });
+
+    it("is not a search hit", async () => {
+      render(<Harness navFooter={footer} />);
+
+      await userEvent.type(field(), "Nora");
+
+      expect(within(nav()).getByText("No Results")).toBeInTheDocument();
+      expect(within(nav()).queryByRole("group", { name: "Results" })).not.toBeInTheDocument();
+    });
+
+    it("is absent without the prop", () => {
+      render(<Harness />);
+
+      expect(within(nav()).queryByText("Profile: Nora Vale")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("focusSettingsSearch", () => {
+    it("focuses the search field, selects its text and says it did", async () => {
+      render(<Harness />);
+      await userEvent.type(field(), "lang");
+      await userEvent.click(screen.getByRole("button", { name: "Render again" }));
+      expect(field()).not.toHaveFocus();
+
+      let focused = false;
+      act(() => {
+        focused = focusSettingsSearch();
+      });
+
+      expect(focused).toBe(true);
+      expect(field()).toHaveFocus();
+      expect(field()).toHaveProperty("selectionStart", 0);
+      expect(field()).toHaveProperty("selectionEnd", 4);
+    });
+
+    it("says no once the window is gone", () => {
+      const { unmount } = render(<Harness />);
+      unmount();
+
+      expect(focusSettingsSearch()).toBe(false);
+    });
+
+    it("says no while no window was shown", () => {
+      expect(focusSettingsSearch()).toBe(false);
     });
   });
 });

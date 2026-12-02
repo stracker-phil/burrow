@@ -19,6 +19,8 @@ export interface MenuItem {
   hint?: string;
   /** A destructive action, in red. */
   danger?: boolean;
+  /** How many levels the row's icon and text are moved in, for a tree shown as a flat menu. */
+  indent?: number;
   run?: () => void;
   items?: MenuEntry[];
 }
@@ -32,6 +34,8 @@ export type MenuAt = { x: number; y: number } | HTMLElement;
 export interface MenuOptions {
   /** A search field's placeholder: the menu opens with the field focused and narrows its rows as you type. */
   search?: string;
+  /** The rows in the monospace font, for a menu of code-like names (tables, columns, paths). */
+  mono?: boolean;
 }
 
 export interface OpenMenu {
@@ -44,6 +48,7 @@ export interface OpenMenu {
   /** Where the focus goes back to when it closes. */
   opener: HTMLElement | null;
   search?: string;
+  mono?: boolean;
 }
 
 let menu: OpenMenu | null = null;
@@ -67,7 +72,7 @@ export function openMenu(entries: MenuEntry[], at: MenuAt, label?: string, optio
   const focused = document.activeElement;
   const opener = at instanceof HTMLElement ? at : focused instanceof HTMLElement && focused !== document.body ? focused : null;
   opened += 1;
-  set({ id: opened, entries, at, label, opener, search: options.search });
+  set({ id: opened, entries, at, label, opener, search: options.search, mono: options.mono });
 }
 
 /** A right-click's menu, at the mouse; the WebView's own menu stays shut. */

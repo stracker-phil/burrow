@@ -1,6 +1,22 @@
 /* The playground's own palette: made-up values for every token of the contract (ui/src/styles/contract.ts),
    one block per scheme. The only place in this repository where a color literal may appear. */
+/* The accent hues the swatches of AccentRow show (accentHueTokens), the same in both schemes. */
 :root {
+  --accent-hue-orange: #f08a24;
+  --accent-hue-gold: #e0b020;
+  --accent-hue-red: #e5484d;
+  --accent-hue-magenta: #d6409f;
+  --accent-hue-purple: #8e4ec6;
+  --accent-hue-indigo: #5b5bd6;
+  --accent-hue-blue: #2f6fed;
+  --accent-hue-teal: #12a594;
+  --accent-hue-graphite: #8b8d98;
+}
+
+/* Keyed on the bare attribute too, so a tile with its own data-scheme (SchemePicker, AppearanceRow) shows
+   that scheme inside any page. */
+:root,
+[data-scheme="light"] {
   color-scheme: light;
   --window-bg: #ededef;
   --panel-bg: #ffffff;
@@ -34,7 +50,8 @@
   --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-:root[data-scheme="dark"] {
+:root[data-scheme="dark"],
+[data-scheme="dark"] {
   color-scheme: dark;
   --window-bg: #19191b;
   --panel-bg: #232326;
@@ -78,3 +95,13 @@
 .playground__panel { padding: 16px; border-radius: var(--radius-lg); background: var(--panel-bg); border: 1px solid var(--border); }
 /* A box of a small window's size for a component that fills its window (the Settings kit). */
 .playground__window { height: 560px; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+.playground__foot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A third, made-up scheme for the scheme pickers: the light palette with warm surfaces. */
+[data-scheme="sand"] {
+  color-scheme: light;
+  --window-bg: #efe9dc;
+  --panel-bg: #fbf7ee;
+  --fill-hover: #e6dcc8;
+  --accent: #b7791f;
+}
