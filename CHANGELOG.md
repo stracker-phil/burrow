@@ -7,6 +7,14 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: `useAutoGrow` (a text area that fits its text, from Taskboard); `useListKeys` and the
+  back/forward functions `visit`, `stepBack`, `stepForward` (from Claude Manager).
+- `@burrow/ui/testing`: a door for an app's tests with `mockApi` (the app's `api` as Vitest mocks) and
+  `createEventHub` (Rust's events, fired inside `act`), replacing each app's hand-written event plumbing.
+- `burrow-core`: new modules `secrets` (`Secret`, `SecretStore`, `Keychain`, `Remembered`, `MemorySecrets`,
+  from Daybook, Taskboard and DataBee), `process` (`Run` with timeout, capped output and process-group stop,
+  from Daybook and Launcher) and `status` (Status page rows and `CliLink`, from Taskboard).
+
 ### Behavior changes
 
 None yet.

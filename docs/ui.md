@@ -297,6 +297,13 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
 | `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopeLabel?(scope)`, `texts: { title, close, window }` |
 
+## Lists (`list/`)
+
+| Export | Does |
+|---|---|
+| `useListKeys({ list, rows, selected, idOf, textOf, select, onEnter? })` | A selectable list's keys: ↑↓ move the selection wherever the focus is (clamped; the first row when none is selected) and focus the list, unless a field, a menu, a dialog or an overlay that takes keys has them; while the list has the focus, letters typed in quick succession select the next row whose `textOf` starts with them (case and accents do not count), and ↩ runs `onEnter`. Keys with ⌘, ⌃ or ⌥ stay with the page commands |
+| `visit(history, place, now, rules)`, `stepBack`, `stepForward`, `emptyHistory()` | Back and forward (⌘[ ⌘]) as pure functions over `History<P>` the app holds in its store. `rules.same` says when a visit changes nothing; `rules.settles(from, to)` marks a move that, within `settleMs` (800) of the last, replaces it, so ↑↓ through a list is one step back; `maxBack` (100) places are kept. A step returns null when there is nowhere to go |
+
 ## Window and helpers (`window/`, `rank/`, `styles/`)
 
 | Export | Does |
@@ -304,6 +311,7 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
 | `useDebounced(value, ms)` | The value once it has stopped changing for `ms` |
+| `useAutoGrow(ref, value)` | Fits a text area's height to its text whenever `value` changes; its CSS `min-height` and `max-height` still bound it, so a long text scrolls past the max |
 | `useLaunchEvents({ listen, ready, handle, onError })` | What a launch, a second launch or a deep link asks of the page, one event after the other: it listens first, then calls `ready` (the app's command behind `LaunchQueue::listen`) so Rust hands over what it held; StrictMode's discarded mount neither handles nor asks. The Rust half is in [crates.md](crates.md) → `launch` |
 | `timeAgo(when, options?)`, `shortWhen(when, options?)` | "just now", "5 min ago", "3 h ago", then the short date; and for a status line "at 14:02", "yesterday at 09:12", "on 3 Nov at 09:12". `options`: `now`, `timeZone` (whose calendar days count, e.g. the owner's from Rust), `locale`, `texts` |
 | `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
@@ -395,3 +403,20 @@ It reports a `::-webkit-scrollbar` rule, `scrollbar-gutter`, `scrollbar-color`, 
   `closeMenu(); resetToasts(); resetConfirm(); resetOverlays(); resetPageCommands();`.
 - Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`) in the harness, as the
   window root does.
+
+### The test door (`@burrow/ui/testing`)
+
+Imports Vitest (an optional peer dependency), so only test files import it; the main door never does.
+
+```ts
+const events = createEventHub<EventPayloads>();
+export const createApiMock = () => mockApi<Api>({ ...defaults, listen: events.listen });
+// in a test
+api.getSettings.mockResolvedValue(settings({ appearance: "dark" }));
+events.emit("settings_changed", settings());
+```
+
+| Export | Does |
+|---|---|
+| `mockApi(defaults)` | The app's `api` with every function wrapped in `vi.fn` around its default, so a test overrides one (`mockResolvedValue`) or reads its calls. `defaults` is typed as the whole `Api`, so a command added without a default does not compile. `MockedApi<A>` is its type |
+| `createEventHub<Payloads>()` | Rust's events for tests: `listen(event, handler)` as Tauri's, or `on(event)` for an API with one `onSomething(handler)` per event, both resolving to the unlisten; `emit(event, payload)` calls the current handlers inside `act`; `listening(event)` counts them |

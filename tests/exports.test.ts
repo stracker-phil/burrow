@@ -31,6 +31,10 @@ describe("package exports", () => {
     expect(resolveExport(`@burrow/ui/${path}`)).toBe(realpathSync(join(uiSrc, path)));
   });
 
+  it("resolves @burrow/ui/testing to the testing door", () => {
+    expect(resolveExport("@burrow/ui/testing")).toBe(realpathSync(join(uiSrc, "testing/index.ts")));
+  });
+
   it("resolves @burrow/ui/styles.css to the stylesheet index", () => {
     expect(resolveExport("@burrow/ui/styles.css")).toBe(realpathSync(join(uiSrc, "styles/index.css")));
   });
