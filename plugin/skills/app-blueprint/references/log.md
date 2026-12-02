@@ -2,6 +2,15 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-02: ux.md, drift between the seven apps, decided under the standing instruction for Burrow's
+  second round: every scroll box is `.scroller` or one of its two variants (raw `overflow` rules in six apps);
+  a toast's time runs only while the window shows (Launcher, Claude Manager); the palette's check sits at the
+  row's end beside the icon and "No results" needs a typed query (Claude Manager, Launcher; Daybook showed it
+  at once); the Shortcuts page's filter, slots, one reassign question (two wordings before) and resting menu
+  keys while recording (Launcher, Claude Manager, Daybook); the Appearance page's rows; an override a menu
+  item cannot carry stays the command's key and shows after the label (DataBee; Launcher fell back to the
+  default).
+
 - 2026-12-01: ux.md, drift decided under the standing instruction: a menu's highlighted row is filled with the
   accent (TimeTracker; the others used a grey hover), as macOS menus do; a sheet closes on a click beside it
   only where it holds no input worth keeping (Hamster; Taskboard and TimeTracker closed every sheet).
