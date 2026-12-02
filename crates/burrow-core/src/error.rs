@@ -21,6 +21,8 @@ use crate::bus::BusError;
 use crate::instance::LaunchError;
 use crate::json_file::SaveError;
 use crate::keybindings::KeyError;
+use crate::process::RunError;
+use crate::secrets::SecretError;
 
 /// The kinds of failure Burrow's errors fall into; the app's own kinds and words come from its mapping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +76,24 @@ impl Classified for LaunchError {
         match self {
             Self::Unreachable(_) | Self::Lock(_) => ErrorClass::Io,
             Self::Rejected | Self::NoAnswer => ErrorClass::Unavailable,
+        }
+    }
+}
+
+impl Classified for SecretError {
+    fn class(&self) -> ErrorClass {
+        match self {
+            Self::NotText => ErrorClass::InvalidInput,
+            Self::Keychain(_) => ErrorClass::Unavailable,
+        }
+    }
+}
+
+impl Classified for RunError {
+    fn class(&self) -> ErrorClass {
+        match self {
+            Self::Spawn { .. } | Self::Wait { .. } => ErrorClass::Io,
+            Self::TimedOut { .. } => ErrorClass::Unavailable,
         }
     }
 }
@@ -181,6 +201,50 @@ mod tests {
             (LaunchError::Lock(io_error()), ErrorClass::Io),
             (LaunchError::Rejected, ErrorClass::Unavailable),
             (LaunchError::NoAnswer, ErrorClass::Unavailable),
+        ];
+        for (error, expected) in cases {
+            assert_eq!(error.class(), expected, "{error}");
+        }
+    }
+
+    #[test]
+    fn secret_errors_are_invalid_input_or_unavailable() {
+        let cases = [
+            (SecretError::NotText, ErrorClass::InvalidInput),
+            (
+                SecretError::Keychain("The Keychain is locked".into()),
+                ErrorClass::Unavailable,
+            ),
+        ];
+        for (error, expected) in cases {
+            assert_eq!(error.class(), expected, "{error}");
+        }
+    }
+
+    #[test]
+    fn run_errors_are_io_unless_the_program_timed_out() {
+        let cases = [
+            (
+                RunError::Spawn {
+                    program: "demo-tool".into(),
+                    source: io_error(),
+                },
+                ErrorClass::Io,
+            ),
+            (
+                RunError::Wait {
+                    program: "demo-tool".into(),
+                    source: io_error(),
+                },
+                ErrorClass::Io,
+            ),
+            (
+                RunError::TimedOut {
+                    program: "demo-tool".into(),
+                    timeout: std::time::Duration::from_secs(1),
+                },
+                ErrorClass::Unavailable,
+            ),
         ];
         for (error, expected) in cases {
             assert_eq!(error.class(), expected, "{error}");

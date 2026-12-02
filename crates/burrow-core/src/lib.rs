@@ -18,5 +18,8 @@ pub mod log_text;
 pub mod no_network;
 pub mod paths;
 pub mod pending;
+pub mod process;
+pub mod secrets;
+pub mod status;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
