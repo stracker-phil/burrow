@@ -11,7 +11,7 @@
       "name": "burrow",
       "source": "./plugin",
       "description": "The family blueprint: decision catalog, design language, hardening rules and templates for setting up, aligning and reviewing the apps",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }
