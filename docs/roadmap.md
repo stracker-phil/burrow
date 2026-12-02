@@ -46,10 +46,14 @@ Two rounds are in and Taskboard has adopted them (see **Done**). What follows, i
 
 | # | Step | Notes |
 |---|---|---|
-| 1 | Look at every component in the playground, in both schemes, and click each control twice | Not done yet: the components are covered by tests and by Taskboard's running app only |
+| 1 | Look at every component in the playground, in both schemes, and click each control twice | Before the next adoption: several look changes showed only in Taskboard's running app |
 | 2 | A release with Taskboard's feedback | `scripts/release.sh patch` when the owner asks, then the owner pushes the tag; Taskboard moves its pin and drops its workarounds (the `Done` row of the feedback lists them) |
-| 3 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
-| 4 | Candidates not in Burrow yet | See the table below |
+| 3 | A **Behavior changes** section in `CHANGELOG.md` beside **Migration** | What an app notices without changing code (a toast for every failed read, no write for an unchanged value, log file modes, IPC error replies, the scrim cancelling): each line a check in the adopting app's running build. `docs/releasing.md`, `adopting.md` and `release.sh` learn the section |
+| 4 | Adoption on path dependencies | While an app adopts, it points at `../burrow` (`link:` in `package.json`, a `[patch]` with a path in Cargo) and moves to the tag at the end, as ADR 0008 already has the reference app do: a Burrow fix is tried in minutes instead of waiting for a pushed tag. `adopting.md` and the start prompt say how |
+| 5 | Burrow's CSS in a cascade layer (`@layer burrow`) | The app's own CSS then wins without specificity fights and an app imports `styles.css` whole even while its own `.sidebar` or `.settings-row` still exists (Taskboard imports 17 files one by one). Changes which rule wins in an adopted app, so it is a Behavior change with a check of each app's overrides. A class prefix (`bw-`) is the alternative and would rename every class (ADR 0010) |
+| 6 | The upgrade mode of the plugin (see **Plugin**) | Taskboard is the first app to move to a newer tag and its test case |
+| 7 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
+| 8 | Candidates not in Burrow yet | See the table below |
 
 ### Candidates
 
@@ -61,12 +65,12 @@ modules around it, or sooner when an app asks for it.
 | A tray from `plan` and `update_from` | Launcher, TimeTracker, Daybook `tray.rs` | A tray changes labels in place (a timer, a status line) and a label change is a rebuild today; needs a label in `ItemChange`, and building or refilling any `Menu`, not only the bar |
 | One menu item shared by several commands | DataBee (`MenuSlot::Shares`) | `MenuSpec` has no item several commands share |
 | Page-command prefix families (`go.source.<key>`) | Claude Manager | The registry knows single ids; a command per entry works meanwhile |
-| The CLI frame: clap, exit codes, `--json`, reply printing | all | Each is tied to its message enum; the shared part is the exit codes and the reply printer |
-| Deep links held until the page listens | TimeTracker, DataBee, Daybook and three in `app.rs` | The listener scaffold on `LaunchQueue`; what a link means stays the app's |
-| Keychain secrets behind a trait | Daybook, DataBee, Taskboard | Three shapes; Daybook's (`Keychain::new(service)`, zeroizing `Secret`) is the fullest |
+| The CLI frame: clap, exit codes, `--json`, reply printing | all; Taskboard `cli/reply.rs` | Each is tied to its message enum; the shared part is the exit codes and Taskboard's reply printer |
+| Launch events and deep links held until the page listens | Taskboard (`useAppEvents.ts`, `on_page_load` in `app.rs`: before load, while open, across a reload, hidden, under StrictMode), TimeTracker, DataBee, Daybook | Taskboard's is complete: `useLaunchEvents(handler)` in `@burrow/ui` and a hold across a page load in `burrow-tauri`, on `LaunchQueue`; what a link means stays the app's |
+| Keychain secrets behind a trait | Daybook, DataBee, Taskboard | Three shapes: Daybook's `Keychain::new(service)` with a zeroizing `Secret`, plus Taskboard's read cache and a service per build |
 | A process runner: login shell, tool PATH, timeout, capped output | Launcher, Claude Manager, Daybook | Diverged |
-| Window helpers: hide on close, Dock reopen, `page_command` emit; a non-activating panel | most; Launcher, Daybook, TimeTracker for the panel | Differ by tray and Dock behavior |
-| Status facts: build, folders, the CLI link | Launcher, Claude Manager, DataBee, Taskboard | Only `tilde` is shared so far |
+| Window helpers: hide on close, Dock reopen, `page_command` emit; a non-activating panel | most (Taskboard `window/mod.rs`); Launcher, Daybook, TimeTracker for the panel | Differ by tray and Dock behavior |
+| Status facts: build, folders, the CLI link | Launcher, Claude Manager, DataBee, Taskboard (`diagnostics/`) | The Rust producer for `DiagnosticsGroups`; only `tilde` is shared so far |
 | A window snapshot for the dev scripts | Claude Manager, Hamster, Daybook | Not compared |
 | List keys (↑↓, type-ahead), back and forward history | Claude Manager; Taskboard and Hamster in part | One full copy |
 | `data-*` pass-through on shared controls | DataBee and Daybook (their Stage) | No component passes attributes through |
@@ -74,7 +78,13 @@ modules around it, or sooner when an app asks for it.
 | `Modal` variants (`panel`, `bare`), a sheet's own accent | DataBee | TimeTracker's variants became `Popover` and its own panel; compare DataBee's first |
 | A check that every registered Tauri command has a caller | none yet | New |
 | A text area that grows with its text (`useAutoGrow`) | Taskboard | Not moved yet |
-| Text edited in place (`InlineText`) | Launcher | Not moved yet |
+| Text edited in place: ↩ and blur save, Esc cancels | Launcher `InlineText`, Taskboard `InlineRename` | Two copies to compare |
+| Calls with their failure shown: run a call and toast `failure: <reason>`; an `invalid_input` error as a field's refusal | Taskboard (`state/requests.ts` `attempt`, `runCommand`; `refusalOf`) | The error's kind is the app's, so the helpers take a function that reads it; `refusalOf` goes beside the commit fields (D7) |
+| A typed mock of the app's API for tests, firing events at the registered listeners | Taskboard (`test/apiMock.ts`), a copy in every app | A `@burrow/ui/testing` door with `createInvokeMock<Api>()` and `emit()`; the app's API type is the parameter |
+| Relative times ("just now", "5 min ago", "yesterday at 09:12") | Taskboard (`lib/relativeTime.ts`) | Compare TimeTracker and Daybook; the texts come in as props |
+| A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
+| One error trait every Burrow error implements (`kind`, `message`) | every app writes `From<SaveError>`, `From<BusError>`, `From<KeyError>` | A blanket `impl<E: Trait> From<E> for AppError` collides with the app's other `From` impls under Rust's coherence rules, so the trait saves the match inside each impl, not the impls; decide with the next app |
+| Commands that layer are no clash on the Shortcuts page (two Escapes: "Close the preview" over "Back from the Issue view") | Taskboard | `bindingHolders` already skips fallbacks and scopes that never apply together, but reports a scope nested in another; needs a declared relation (`exclusiveWith`) or a rule for nested scopes |
 
 ## What each app does when it adopts
 
@@ -124,10 +134,12 @@ must stay in each app, so each keeps its `AppError` and converts Burrow's module
 
 | Item | Direction |
 |---|---|
+| Upgrade mode | a mode of the skill that moves an app to a new Burrow tag by following the changelog's Migration and Behavior changes; first in line, with Taskboard as its test case |
 | Generic agents (`ci`, `write-ts-unit-test`, `write-rust-unit-test`, `review-code-cleanliness`) | into the plugin, reading the app's commands from its `CLAUDE.md`; the per-app copies go |
 | `clean-up-code` skill | into the plugin as is |
-| Template drift check | a plugin command that compares an app with `templates/` and lists the differences |
-| Upgrade mode | a mode of the skill that moves an app to a new Burrow tag by following the changelog's migration steps |
+| Shared scripts | `release.sh`, `install.sh` and the signing scripts into the plugin, configured by bundle id; an "adopt step" skill with the rules every adoption step repeats |
+| Dev hooks over the debug socket | `menu dump` (the plan as JSON), `menu click <id>` (through `MenuBar::clicked`), `screenshot <window label>`, `key <chord>`, in `burrow-tauri`'s `dev`; one `burrow dev` CLI that finds the debug app by bundle id. Replaces AppleScript, which matched the release app by process name, and `pgrep` patterns that miss launches with options |
+| Template drift check | a quick plugin command that compares an app with `templates/`; `align` covers it inside a full audit |
 | Catalog references | entries point their **Reference** at Burrow modules as they land (owner's consent per change) |
 
 ## Stays in the apps
