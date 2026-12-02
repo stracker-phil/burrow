@@ -122,5 +122,5 @@ vault, timers) instead of renaming it, and note the module in the step as a Burr
 - `git status`, stage by path, commit "Set up the project" (the owner's git identity; never push).
 - Tell the owner: the agents, rules and skills in `.claude/` load when a Claude session starts in the new
   folder, so step 1 runs in a new session there. Name the founding ADRs, the step plan and the Burrow tag the app pins (or that it pins none yet).
-- If the interview produced a decision that isn't in the catalog yet, offer to propose it (`record.md`);
-  never add it yourself.
+- If the interview produced a decision that isn't in the catalog yet, name it as a catalog candidate for a
+  Burrow session (`record.md`); never add it from the new app.

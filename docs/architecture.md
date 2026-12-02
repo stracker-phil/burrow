@@ -27,7 +27,7 @@ an app pins the version it was tested with, so a release never changes an app th
 4. **Source, not builds** (ADR 0004). The UI package ships TypeScript and CSS; the apps compile it. There is
    no `dist/` to keep in step.
 5. **No Tauri in `burrow-core`, no network anywhere** (ADR 0005). `burrow-tauri` holds what needs Tauri.
-6. **The catalog changes only with the owner's consent** (ADR 0003, [`catalog.md`](../.claude/rules/catalog.md)).
+6. **The catalog changes on Burrow's recommendation, logged and reported afterwards** (ADR 0003, [`catalog.md`](../.claude/rules/catalog.md)).
 7. **The family design language holds** (`plugin/skills/app-blueprint/references/ux.md`): native look,
    tokens instead of colors, stable controls.
 8. **Small modules.** Files under ~400 lines of production code; a trait only where two implementations

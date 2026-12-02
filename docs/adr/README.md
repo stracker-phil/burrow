@@ -16,7 +16,7 @@ released. The family's decisions about the apps live in the catalog
 |---|---|---|
 | [0001](0001-one-repository-for-what-the-apps-share.md) | One repository holds the plugin, the UI package and the crates | Accepted (2026-12-01) |
 | [0002](0002-apps-take-burrow-by-plugin-and-tag.md) | Apps take Burrow by plugin and pinned tag, never as a submodule | Accepted (2026-12-01) |
-| [0003](0003-the-catalog-lives-in-the-plugin.md) | The catalog lives in the plugin and keeps its consent rule | Accepted (2026-12-01) |
+| [0003](0003-the-catalog-lives-in-the-plugin.md) | The catalog lives in the plugin; Burrow sessions change it and report | Accepted (2026-12-01), changed 2026-12-02 |
 | [0004](0004-the-ui-package-ships-source.md) | The UI package is the root package and ships TypeScript source | Accepted (2026-12-01) |
 | [0005](0005-two-crates-split-by-tauri.md) | Two crates, split by whether they need Tauri; no network | Accepted (2026-12-01), changed 2026-12-01 |
 | [0006](0006-one-version-and-a-changelog-with-migrations.md) | One version, git tags and a changelog with migration steps | Accepted (2026-12-01) |

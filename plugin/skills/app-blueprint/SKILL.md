@@ -1,7 +1,7 @@
 ---
 name: app-blueprint
-description: The owner's blueprint for macOS desktop apps (Tauri 2 + Rust + React 19 + TypeScript, bun) shared by Taskboard, Daybook, TimeTracker, DataBee, Launcher, Hamster and Claude Manager - the single catalog of their architecture, UX, security, release and process decisions plus templates for every process file, script and config. Use it to set up a new app of this family, to align or modernize an existing app to the family decisions (writes a modernization plan), to answer "how do our apps handle X" or "what did we decide about Y", to compare an app with its siblings, and to propose recording a new decision in the catalog (only with the owner's explicit approval). Use it whenever the owner starts a new desktop app, mentions the blueprint or catalog, asks to bring an app up to date with the others, or asks how a sibling app does something.
-argument-hint: "new | align [app] | review [app] | record [decision] | <question>"
+description: The owner's blueprint for macOS desktop apps (Tauri 2 + Rust + React 19 + TypeScript, bun) shared by Taskboard, Daybook, TimeTracker, DataBee, Launcher, Hamster and Claude Manager - the single catalog of their architecture, UX, security, release and process decisions plus templates for every process file, script and config. Use it to set up a new app of this family, to align or modernize an existing app to the family decisions (writes a modernization plan), to upgrade an app to a newer Burrow release, to answer "how do our apps handle X" or "what did we decide about Y", to compare an app with its siblings, and to propose recording a new decision in the catalog (only with the owner's explicit approval). Use it whenever the owner starts a new desktop app, mentions the blueprint or catalog, asks to bring an app up to date with the others, or asks how a sibling app does something.
+argument-hint: "new | align [app] | upgrade [tag] | review [app] | record [decision] | <question>"
 ---
 
 # App blueprint
@@ -20,7 +20,8 @@ latest state and older apps can be brought up to date.
 | `references/hardening.md` | The rules the code reviews produced: failure, check, code to copy, shared helpers; the review procedure | Any backend or page code, align, mode `review` |
 | `references/new-app.md` | Procedure: set up a new app | Mode `new` |
 | `references/align.md` | Procedure: audit an app and write a modernization plan | Mode `align` |
-| `references/record.md` | Procedure and consent rule for changing the catalog | Mode `record`, or any wish to change this skill |
+| `references/upgrade.md` | Procedure: move an app to a newer Burrow tag | Mode `upgrade` |
+| `references/record.md` | Who changes the catalog and how | Mode `record`, or any wish to change this skill |
 | `references/log.md` | Every approved catalog change, newest first | Mode `record`; when asked how a decision came about |
 | `templates/` | Process files, scripts and config with placeholders (table in `references/new-app.md` → Copy the templates) | Mode `new`; `align` diffs against it |
 
@@ -30,7 +31,9 @@ Pick the mode from the request; ask only when it is unclear.
 
 - **new**: set up a new app. Follow `references/new-app.md`.
 - **align**: compare an existing app (default: the current repository) with the catalog and write a
-  modernization plan for a later session. Follow `references/align.md`. It writes the plan file only.
+  modernization plan for a later session. Follow `references/align.md`. It writes the plan only.
+- **upgrade**: move the app to a newer Burrow tag by its changelog's Migration and Behavior changes. Follow
+  `references/upgrade.md`.
 - **record**: propose a change to the catalog, `ux.md`, `apps.md` or the templates. Follow
   `references/record.md`.
 - **review**: review an app for security, bugs, performance and architecture, fix what is clear, and write
@@ -38,13 +41,12 @@ Pick the mode from the request; ask only when it is unclear.
 - **question**: answer from the catalog, citing slugs and reference files; open the reference app's code
   when the answer needs detail. No files change.
 
-## The catalog changes only with the owner's consent
+## Who changes the catalog
 
-The files of this skill are the owner's single source for every app. Never edit them on your own judgment:
-not while setting up or aligning an app, not because something "clearly" belongs in the catalog, not to fix
-a reference or a typo. Propose the exact text, wait for an explicit yes to that text, then apply exactly
-that (`references/record.md`; its one exception is drift between apps with no recorded preference). When new or align work turns up something catalog-worthy, mention it to the
-owner as a candidate and stop there.
+The files of this skill are the owner's single source for every app. A session working on Burrow changes
+them on its own recommendation, logs each change and reports it afterwards; the owner corrects what is off
+later (`references/record.md`). A session setting up or aligning an app never edits them: it names
+catalog-worthy findings as candidates for a Burrow session.
 
 ## Working with the apps
 
