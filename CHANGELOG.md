@@ -6,6 +6,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Migration
+
+None yet.
+
+## 0.3.2 (2026-12-02)
+
 - `@burrow/ui`: `runPageCommand` takes `fromMenuBar` for runs from the native menu bar and notifications,
   which an open overlay no longer holds back; every page command run closes an open `@burrow/ui` menu.
 - `@burrow/ui`: `invalidate` matches keys of plain values by hash, one pass over the cache.

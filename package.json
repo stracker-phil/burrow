@@ -1,7 +1,7 @@
 {
   "name": "@burrow/ui",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Shared React components, styles and hooks for the family's macOS apps",
   "license": "MIT",
   "type": "module",
