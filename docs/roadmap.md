@@ -83,7 +83,7 @@ Found in two or more apps, not in Burrow yet. Each moves in with the first app t
 | Menus | `texts`; the PDF view reads `useOverlays()`; the store fields go | the slice goes; passes `keyboardOpened` | the slice goes |
 | Settings | reshape `Segmented` call sites, pass texts | page-props wrapper, ranker change | mechanical |
 | Commands (D5) | `commands/`, `menu/` and the keybindings file move to the bus | union of bus extensions | union of bus extensions |
-| Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset` | `Modal variant` uses become `Modal`, `Popover` or its own panel; sheets that closed on a scrim press pass `dismissOnScrim` | sheets that closed on a scrim press pass `dismissOnScrim` |
+| Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset`; sheets that must not close on a scrim press pass `dismissOnScrim={false}` | `Modal variant` uses become `Modal`, `Popover` or its own panel | none |
 | Toasts, confirm | store fields go; `toast()` wrapper logs errors | the slice goes; same wrapper | the slices go; same wrapper |
 | Tests | reset the package's state in `test-setup.ts` | the same | the same |
 | Rust | `pub use` re-exports for `lock`, `json_file`, `log_text`; `From<SaveError>`; the no-network test calls the helper | the same; `write_atomic` call sites | the same; the no-network test with its allow list |
@@ -154,7 +154,7 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | Taskboard's allow list for its gateway crates |
 | Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `PALETTE_TOKENS` | every app's palette rename; the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); TimeTracker's rem scaling |
 | Pure helpers: `rank`, `place`, `contrast`, `window/*`, the motion hooks | TimeTracker's palette ranks with another algorithm today |
-| Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; sheets no longer close on a scrim press by default (TimeTracker, Taskboard did); TimeTracker's `Modal variant` popovers and panels |
+| Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; a scrim press cancels every sheet unless it passes `dismissOnScrim={false}` (the owner's decision); TimeTracker's `Modal variant` popovers and panels |
 | Menus: state, `MenuHost`, `PopUpButton`; `SegmentedControl` | the accent highlight in Taskboard (grey there, and in `ux.md`); a button's menu starting on its checked row in Taskboard and TimeTracker; Hamster's `Segmented` call sites |
 | Settings default pages: `ShortcutsPage`, the Appearance rows, `AboutPage`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `navFooter` | every app's Shortcuts page becomes a list of groups plus `holders`, `refuse` and `onChange`; palettes gain `--accent-hue-<hue>` and scheme rules that match any element; Hamster's profile row moves to `navFooter`; the two reassign wordings become one |
 | Scroll boxes: `.scroller--x`, `.scroller--bare`, `scrollRuleProblems` | every selector with its own `overflow: auto` moves to the class in markup; Launcher and Claude Manager drop `scrollbar-gutter`; the two tab bars use the bare variant |

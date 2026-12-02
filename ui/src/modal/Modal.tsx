@@ -13,7 +13,7 @@ export interface ModalProps {
   label?: string;
   /** Added to the sheet, for a sheet of its own size. */
   className?: string;
-  /** A click beside the sheet closes it; only for sheets that hold no input worth keeping. */
+  /** A press on the scrim closes it; false for a sheet that must stay until it is answered. Default true. */
   dismissOnScrim?: boolean;
   children: ReactNode;
 }
@@ -27,10 +27,10 @@ function focusables(root: HTMLElement): HTMLElement[] {
 /** A field that is recording a key combination takes every key, Escape included. */
 const isRecording = (target: EventTarget | null) => target instanceof Element && target.closest("[data-recording]") !== null;
 
-/** A sheet over a scrim: Escape closes it, Tab stays inside, and focus returns to the element that opened it.
+/** A sheet over a scrim: Escape or a press on the scrim closes it, Tab stays inside, and focus returns to the element that opened it.
  *  With several overlays open only the topmost answers Escape: a menu or popover inside the sheet closes
  *  first, and a sheet under another stays. The strip at the top still drags the window. */
-export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, className, dismissOnScrim = false, children }: ModalProps) {
+export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, className, dismissOnScrim = true, children }: ModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   useOverlay("sheet", sheetRef);
   const onCloseRef = useRef(onClose);

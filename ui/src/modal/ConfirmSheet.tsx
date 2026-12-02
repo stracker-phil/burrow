@@ -16,16 +16,18 @@ export interface ConfirmSheetProps {
   safe?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
+  dismissOnScrim?: boolean;
   texts?: Partial<ConfirmTexts>;
 }
 
-/** A confirmation before a destructive action: Cancel (also Escape, and where focus starts) and the red action
+/** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts) and the red action
  *  button, or a primary one when nothing is lost. */
-export function ConfirmSheet({ title, text, action, safe = false, onCancel, onConfirm, texts }: ConfirmSheetProps) {
+export function ConfirmSheet({ title, text, action, safe = false, onCancel, onConfirm, dismissOnScrim, texts }: ConfirmSheetProps) {
   const id = useId();
   const { cancel } = textsOf(TEXTS, texts);
   return (
-    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} onClose={onCancel}>
+    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
       <div className="sheet__actions">
@@ -50,6 +52,7 @@ export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
       text={confirmation.text}
       action={confirmation.action}
       safe={confirmation.safe}
+      dismissOnScrim={confirmation.dismissOnScrim}
       onCancel={() => confirmation.answer(false)}
       onConfirm={() => confirmation.answer(true)}
       texts={texts}

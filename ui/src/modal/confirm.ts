@@ -8,6 +8,8 @@ export interface Question {
   action: string;
   /** Nothing is lost: the action button is the primary one, not the red one. */
   safe?: boolean;
+  /** A press on the scrim answers false; false keeps the sheet until it is answered. Default true. */
+  dismissOnScrim?: boolean;
 }
 
 export interface Confirmation extends Question {
@@ -28,7 +30,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Shows the sheet (through the window's `ConfirmHost`); resolves true when the person confirms, false on
- *  Cancel or Escape. A new question answers the one still open with false. */
+ *  Cancel, Escape or a press on the scrim. A new question answers the one still open with false. */
 export function confirm(question: Question): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     asked?.answer(false);
