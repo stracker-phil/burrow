@@ -6,6 +6,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Migration
+
+None yet.
+
+## 0.3.1 (2026-12-02)
+
 - `@burrow/ui`: single stylesheets import as `@burrow/ui/<path>.css` (`@burrow/ui/menu/menu.css`); the
   export pattern for them never matched.
 - `@burrow/ui`: a press on the scrim cancels every sheet by default: `Modal`, `ConfirmSheet` and `confirm()`
