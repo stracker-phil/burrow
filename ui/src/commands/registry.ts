@@ -24,6 +24,10 @@ export interface PageCommand {
   fallbackFor?: string;
   /** Its ⌘ or ⌃ key stays with a focused text field (⌘⌫ deletes text there). */
   skipInText?: boolean;
+  /** Ids of commands that never apply at the same time as this one, though their scopes overlap (two Escapes:
+   *  closing a preview over going back from the view under it), so they may share a key. Declaring it on
+   *  either side is enough. */
+  exclusiveWith?: readonly string[];
   run: () => void | Promise<void>;
 }
 
@@ -95,15 +99,17 @@ export function bindingOf(id: string, custom: BindingOverrides = overrides): str
   return stored(Object.hasOwn(custom, owner) ? custom[owner] : commands.get(owner)?.defaultBinding);
 }
 
+const exclusive = (a: PageCommand, b: PageCommand) => !!a.exclusiveWith?.includes(b.id) || !!b.exclusiveWith?.includes(a.id);
+
 /** The other commands that have `binding` where the command `id` applies too, so a Shortcuts page can say
- *  whom a new key would be taken from. Commands in scopes that never apply together may share a key; a
- *  fallback holds none and is asked about none. */
+ *  whom a new key would be taken from. Commands in scopes that never apply together, or declared
+ *  `exclusiveWith` each other, may share a key; a fallback holds none and is asked about none. */
 export function bindingHolders(id: string, binding: string, custom: BindingOverrides = overrides): PageCommand[] {
   const command = commands.get(id);
   const wanted = stored(binding);
   if (!command || !wanted || command.fallbackFor !== undefined) return [];
   return listed.filter(
-    (other) => other.id !== id && other.fallbackFor === undefined && bindingOf(other.id, custom) === wanted && scopesOverlap(other.scope, command.scope),
+    (other) => other.id !== id && other.fallbackFor === undefined && bindingOf(other.id, custom) === wanted && scopesOverlap(other.scope, command.scope) && !exclusive(command, other),
   );
 }
 

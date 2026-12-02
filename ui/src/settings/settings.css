@@ -1,166 +1,168 @@
 /* The Settings window (SettingsWindow) in System Settings layout: the page list on the left, the page title in
    the strip beside the window buttons, the page scrolling below it. An app tunes sizes and surfaces with the
    --settings-* tokens of metrics.css. */
-.settings { display: flex; height: 100%; background: var(--settings-bg); color: var(--text); font-size: var(--fs-body); }
+@layer burrow {
+  .settings { display: flex; height: 100%; background: var(--settings-bg); color: var(--text); font-size: var(--fs-body); }
 
-/* The strip under the window buttons and the search stay put; only the list below them scrolls, so its
-   scrollbar never reaches the window buttons. */
-.settings-nav {
-  display: flex; flex: none; flex-direction: column; gap: var(--space-3); width: var(--settings-nav-width); min-height: 0;
-  padding: 0 var(--space-2); background: var(--settings-nav-bg); box-shadow: inset -1px 0 0 var(--border);
-}
-.settings-nav__strip { flex: none; height: var(--settings-strip-h); }
-.settings-nav__search {
-  flex: none; height: var(--settings-control-h); border-radius: var(--settings-control-radius); background: var(--fill-pressed);
-  box-shadow: none; appearance: none; -webkit-appearance: none; transition: background-color var(--motion-fast) var(--ease-out);
-}
-.settings-nav__search:focus { background: var(--field); }
-.settings-nav__list {
-  display: flex; flex: 1; flex-direction: column; gap: var(--space-3); min-height: 0;
-  margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2) var(--space-4);
-}
-.settings-nav__group { display: flex; flex: none; flex-direction: column; gap: 2px; animation: fade-in var(--motion-fast) var(--ease-out); }
-.settings-nav__heading { padding: 0 var(--space-2) 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
-.settings-nav__item {
-  display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--settings-nav-row-h); padding: 0 var(--space-2);
-  border: none; border-radius: var(--settings-control-radius); background: transparent; color: var(--text); text-align: left;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-.settings-nav__item:active:not([aria-current="page"]) { background: var(--fill-hover); }
-.settings-nav__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
-/* The current page is filled; gray while another window is in front. */
-.settings-nav__item[aria-current="page"] { background: var(--settings-current); color: var(--settings-current-text); }
-.settings-nav__item[aria-current="page"] .settings-nav__icon { color: inherit; }
-:root.window-blurred .settings-nav__item[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
-.settings-nav__text { display: flex; flex-direction: column; min-width: 0; }
-.settings-nav__title, .settings-nav__row { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A row hit: the page as listed, the row's title under it. */
-.settings-nav__item--row { padding-block: var(--space-1); }
-.settings-nav__item--row .settings-nav__icon { align-self: flex-start; margin-top: 3px; }
-.settings-nav__row { font-size: var(--fs-caption); color: var(--text-secondary); }
-/* The foot stays under the list, which scrolls up to its hairline. */
-.settings-nav__foot {
-  display: flex; flex: none; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--settings-nav-foot-h);
-  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0; padding: 0 var(--space-4); border-top: 1px solid var(--hairline);
-  color: var(--text-secondary);
-}
-.settings-nav__empty { margin: 0; padding: 0 var(--space-2); color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
+  /* The strip under the window buttons and the search stay put; only the list below them scrolls, so its
+     scrollbar never reaches the window buttons. */
+  .settings-nav {
+    display: flex; flex: none; flex-direction: column; gap: var(--space-3); width: var(--settings-nav-width); min-height: 0;
+    padding: 0 var(--space-2); background: var(--settings-nav-bg); box-shadow: inset -1px 0 0 var(--border);
+  }
+  .settings-nav__strip { flex: none; height: var(--settings-strip-h); }
+  .settings-nav__search {
+    flex: none; height: var(--settings-control-h); border-radius: var(--settings-control-radius); background: var(--fill-pressed);
+    box-shadow: none; appearance: none; -webkit-appearance: none; transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .settings-nav__search:focus { background: var(--field); }
+  .settings-nav__list {
+    display: flex; flex: 1; flex-direction: column; gap: var(--space-3); min-height: 0;
+    margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2) var(--space-4);
+  }
+  .settings-nav__group { display: flex; flex: none; flex-direction: column; gap: 2px; animation: fade-in var(--motion-fast) var(--ease-out); }
+  .settings-nav__heading { padding: 0 var(--space-2) 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+  .settings-nav__item {
+    display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--settings-nav-row-h); padding: 0 var(--space-2);
+    border: none; border-radius: var(--settings-control-radius); background: transparent; color: var(--text); text-align: left;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .settings-nav__item:active:not([aria-current="page"]) { background: var(--fill-hover); }
+  .settings-nav__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
+  /* The current page is filled; gray while another window is in front. */
+  .settings-nav__item[aria-current="page"] { background: var(--settings-current); color: var(--settings-current-text); }
+  .settings-nav__item[aria-current="page"] .settings-nav__icon { color: inherit; }
+  :root.window-blurred .settings-nav__item[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
+  .settings-nav__text { display: flex; flex-direction: column; min-width: 0; }
+  .settings-nav__title, .settings-nav__row { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A row hit: the page as listed, the row's title under it. */
+  .settings-nav__item--row { padding-block: var(--space-1); }
+  .settings-nav__item--row .settings-nav__icon { align-self: flex-start; margin-top: 3px; }
+  .settings-nav__row { font-size: var(--fs-caption); color: var(--text-secondary); }
+  /* The foot stays under the list, which scrolls up to its hairline. */
+  .settings-nav__foot {
+    display: flex; flex: none; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--settings-nav-foot-h);
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0; padding: 0 var(--space-4); border-top: 1px solid var(--hairline);
+    color: var(--text-secondary);
+  }
+  .settings-nav__empty { margin: 0; padding: 0 var(--space-2); color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
 
-.settings__pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.settings__strip {
-  display: flex; flex: none; align-items: center; gap: var(--space-1); height: var(--settings-strip-h);
-  padding: var(--space-1) var(--space-3) 0 var(--settings-pane-inset);
-}
-.settings__back { margin-left: -6px; }
-.settings__title {
-  min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--settings-title-fs); font-weight: 600; color: var(--text-strong);
-}
-.settings__body {
-  display: flex; flex: 1; flex-direction: column; gap: var(--settings-group-gap); min-height: 0;
-  padding: var(--space-2) var(--settings-pane-inset) var(--settings-group-gap); animation: fade-in var(--motion-fast) var(--ease-out);
-}
-.settings__body > * { flex: none; }
-.settings__intro { margin: 0; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
-/* System Settings' push buttons and fields are taller than a toolbar's. */
-.settings__pane :is(.btn, .input, .popup-button) { height: var(--settings-control-h); border-radius: var(--settings-control-radius); }
-:root.window-blurred .settings .btn--primary { background: var(--text-muted); }
+  .settings__pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .settings__strip {
+    display: flex; flex: none; align-items: center; gap: var(--space-1); height: var(--settings-strip-h);
+    padding: var(--space-1) var(--space-3) 0 var(--settings-pane-inset);
+  }
+  .settings__back { margin-left: -6px; }
+  .settings__title {
+    min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--settings-title-fs); font-weight: 600; color: var(--text-strong);
+  }
+  .settings__body {
+    display: flex; flex: 1; flex-direction: column; gap: var(--settings-group-gap); min-height: 0;
+    padding: var(--space-2) var(--settings-pane-inset) var(--settings-group-gap); animation: fade-in var(--motion-fast) var(--ease-out);
+  }
+  .settings__body > * { flex: none; }
+  .settings__intro { margin: 0; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+  /* System Settings' push buttons and fields are taller than a toolbar's. */
+  .settings__pane :is(.btn, .input, .popup-button) { height: var(--settings-control-h); border-radius: var(--settings-control-radius); }
+  :root.window-blurred .settings .btn--primary { background: var(--text-muted); }
 
-/* An inset group: the heading above, a quiet fill, hairlines between the rows. */
-.settings-group { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: var(--space-2); }
-.settings-group__title { margin: 0 0 0 var(--space-4); font-size: var(--fs-body); font-weight: 600; }
-.settings-group__description { margin: 0 0 0 var(--space-4); font-size: var(--fs-caption); line-height: 1.35; color: var(--text-secondary); text-wrap: pretty; }
-.settings-group__card { margin-top: var(--space-1); padding: 0 var(--space-4); border-radius: var(--settings-group-radius); background: var(--settings-group-fill); }
+  /* An inset group: the heading above, a quiet fill, hairlines between the rows. */
+  .settings-group { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: var(--space-2); }
+  .settings-group__title { margin: 0 0 0 var(--space-4); font-size: var(--fs-body); font-weight: 600; }
+  .settings-group__description { margin: 0 0 0 var(--space-4); font-size: var(--fs-caption); line-height: 1.35; color: var(--text-secondary); text-wrap: pretty; }
+  .settings-group__card { margin-top: var(--space-1); padding: 0 var(--space-4); border-radius: var(--settings-group-radius); background: var(--settings-group-fill); }
 
-/* Each row is its own stacking context: its wash lies under its content. */
-.settings-row {
-  position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-4);
-  min-height: var(--settings-row-min-h); padding: 14px 0; scroll-margin-top: var(--space-2);
-}
-.settings-row + .settings-row { border-top: 1px solid var(--hairline); }
-/* A row with an open pop-up or popover rises above the rows after it. */
-.settings-row:has([aria-expanded="true"]) { z-index: 10; }
-.settings-row__text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.settings-row__description { max-width: 350px; font-size: var(--fs-caption); line-height: 1.35; color: var(--text-secondary); text-wrap: balance; }
-.settings-row__control { display: flex; flex: none; align-items: center; gap: var(--space-2); }
-.settings-row[data-disabled] :is(.settings-row__text, .settings-row__control) { opacity: 0.45; }
-.settings-row--stacked { flex-direction: column; align-items: stretch; gap: var(--space-2); }
-.settings-row--stacked .settings-row__control { flex-direction: column; align-items: stretch; }
-/* A row that depends on the switch above it: indented and joined to it, without a hairline between. */
-.settings-row--nested { min-height: 0; margin-top: calc(-1 * var(--space-3)); padding-left: var(--settings-nested-indent); }
-.settings-row + .settings-row--nested { border-top: none; }
-.settings-row__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.settings-row__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
-/* A row that opens a page one level down. */
-.settings-row--drill { width: 100%; border: none; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
-.settings-row__chevron { flex: none; color: var(--text-muted); }
+  /* Each row is its own stacking context: its wash lies under its content. */
+  .settings-row {
+    position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-4);
+    min-height: var(--settings-row-min-h); padding: 14px 0; scroll-margin-top: var(--space-2);
+  }
+  .settings-row + .settings-row { border-top: 1px solid var(--hairline); }
+  /* A row with an open pop-up or popover rises above the rows after it. */
+  .settings-row:has([aria-expanded="true"]) { z-index: 10; }
+  .settings-row__text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .settings-row__description { max-width: 350px; font-size: var(--fs-caption); line-height: 1.35; color: var(--text-secondary); text-wrap: balance; }
+  .settings-row__control { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+  .settings-row[data-disabled] :is(.settings-row__text, .settings-row__control) { opacity: 0.45; }
+  .settings-row--stacked { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .settings-row--stacked .settings-row__control { flex-direction: column; align-items: stretch; }
+  /* A row that depends on the switch above it: indented and joined to it, without a hairline between. */
+  .settings-row--nested { min-height: 0; margin-top: calc(-1 * var(--space-3)); padding-left: var(--settings-nested-indent); }
+  .settings-row + .settings-row--nested { border-top: none; }
+  .settings-row__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .settings-row__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
+  /* A row that opens a page one level down. */
+  .settings-row--drill { width: 100%; border: none; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
+  .settings-row__chevron { flex: none; color: var(--text-muted); }
 
-/* The row or group Settings was opened at (a search hit, a link): an accent wash that fades once. */
-.settings-row[data-found]::before {
-  content: ""; position: absolute; inset: 2px calc(-1 * var(--space-2)); z-index: -1; border-radius: var(--radius-sm); pointer-events: none;
-  animation: settings-found var(--motion-highlight) var(--ease-out);
-}
-.settings-group[data-found] > .settings-group__card { animation: settings-found var(--motion-highlight) var(--ease-out); }
-/* No end stop: the wash fades into whatever lies under it. */
-@keyframes settings-found {
-  0%, 35% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 15%, transparent); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .settings-row[data-found]::before, .settings-group[data-found] > .settings-group__card { animation: none; }
-}
+  /* The row or group Settings was opened at (a search hit, a link): an accent wash that fades once. */
+  .settings-row[data-found]::before {
+    content: ""; position: absolute; inset: 2px calc(-1 * var(--space-2)); z-index: -1; border-radius: var(--radius-sm); pointer-events: none;
+    animation: settings-found var(--motion-highlight) var(--ease-out);
+  }
+  .settings-group[data-found] > .settings-group__card { animation: settings-found var(--motion-highlight) var(--ease-out); }
+  /* No end stop: the wash fades into whatever lies under it. */
+  @keyframes settings-found {
+    0%, 35% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 15%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settings-row[data-found]::before, .settings-group[data-found] > .settings-group__card { animation: none; }
+  }
 
-/* A read-only value, e.g. the version: selectable, cut off with an ellipsis. */
-.settings-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); user-select: text; -webkit-user-select: text; }
+  /* A read-only value, e.g. the version: selectable, cut off with an ellipsis. */
+  .settings-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); user-select: text; -webkit-user-select: text; }
 
-/* Fields: the input with its unit, the message of a refused value below it. */
-.settings-field { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); min-width: 0; }
-.settings-field__line { display: flex; align-items: center; gap: var(--space-2); }
-.settings-field__input { width: var(--settings-field-width); }
-.settings-field__input--wide { width: var(--settings-field-wide-width); }
-.settings-field__input--time { width: var(--settings-field-time-width); }
-.settings-field__input--date { width: var(--settings-field-date-width); }
-.settings-field__input--number { width: var(--settings-field-number-width); text-align: right; }
-.settings-field__input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text); }
-.settings-field__input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 3px var(--focus-ring-color); }
-.settings-field__input:disabled { opacity: 0.5; }
-.settings-field__suffix { color: var(--text-secondary); }
-.settings-field__error {
-  max-width: var(--settings-field-wide-width); font-size: var(--fs-caption); line-height: 1.35; color: var(--danger-text);
-  user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out);
-}
-.settings-row--stacked .settings-field { align-items: stretch; }
-.settings-row--stacked .settings-field__line { align-items: stretch; }
-.settings-row--stacked .settings-field__input { flex: 1; width: auto; }
-.settings-row--stacked .settings-field__error { max-width: none; }
+  /* Fields: the input with its unit, the message of a refused value below it. */
+  .settings-field { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); min-width: 0; }
+  .settings-field__line { display: flex; align-items: center; gap: var(--space-2); }
+  .settings-field__input { width: var(--settings-field-width); }
+  .settings-field__input--wide { width: var(--settings-field-wide-width); }
+  .settings-field__input--time { width: var(--settings-field-time-width); }
+  .settings-field__input--date { width: var(--settings-field-date-width); }
+  .settings-field__input--number { width: var(--settings-field-number-width); text-align: right; }
+  .settings-field__input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text); }
+  .settings-field__input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 3px var(--focus-ring-color); }
+  .settings-field__input:disabled { opacity: 0.5; }
+  .settings-field__suffix { color: var(--text-secondary); }
+  .settings-field__error {
+    max-width: var(--settings-field-wide-width); font-size: var(--fs-caption); line-height: 1.35; color: var(--danger-text);
+    user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out);
+  }
+  .settings-row--stacked .settings-field { align-items: stretch; }
+  .settings-row--stacked .settings-field__line { align-items: stretch; }
+  .settings-row--stacked .settings-field__input { flex: 1; width: auto; }
+  .settings-row--stacked .settings-field__error { max-width: none; }
 
-/* A Shortcuts row: Reset and Remove keep their slot, shown or not, so the recorder never moves. */
-.settings-shortcut { display: flex; align-items: center; gap: var(--space-1); }
-.settings-shortcut__slot { visibility: hidden; }
-.settings-shortcut__error { display: block; color: var(--danger-text); user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out); }
-/* The recorder has one width, whatever it shows. */
-.settings-recorder {
-  display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--settings-recorder-width); height: var(--control-h);
-  padding: 0 var(--space-1); overflow: hidden; border: none; border-radius: var(--radius-sm); outline: none; background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--field-line); color: var(--text); font-size: var(--fs-meta);
-  transition: box-shadow var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
-}
-.settings-recorder:focus-visible, .settings-recorder[data-recording] { box-shadow: inset 0 0 0 1px var(--field-line), 0 0 0 3px var(--focus-ring-color); }
-.settings-recorder[data-recording], .settings-recorder[data-unbound] { color: var(--text-muted); }
+  /* A Shortcuts row: Reset and Remove keep their slot, shown or not, so the recorder never moves. */
+  .settings-shortcut { display: flex; align-items: center; gap: var(--space-1); }
+  .settings-shortcut__slot { visibility: hidden; }
+  .settings-shortcut__error { display: block; color: var(--danger-text); user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out); }
+  /* The recorder has one width, whatever it shows. */
+  .settings-recorder {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--settings-recorder-width); height: var(--control-h);
+    padding: 0 var(--space-1); overflow: hidden; border: none; border-radius: var(--radius-sm); outline: none; background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--field-line); color: var(--text); font-size: var(--fs-meta);
+    transition: box-shadow var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+  }
+  .settings-recorder:focus-visible, .settings-recorder[data-recording] { box-shadow: inset 0 0 0 1px var(--field-line), 0 0 0 3px var(--focus-ring-color); }
+  .settings-recorder[data-recording], .settings-recorder[data-unbound] { color: var(--text-muted); }
 
-/* A Status value: a button that copies it. It is right-aligned, so the clipboard icon that shows on hover
-   or focus, in the tone icon's place, moves nothing. */
-.settings-status {
-  display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: none; border-radius: var(--radius-sm);
-  background: none; color: inherit; font: inherit; font-size: var(--fs-meta); text-align: right;
+  /* A Status value: a button that copies it. It is right-aligned, so the clipboard icon that shows on hover
+     or focus, in the tone icon's place, moves nothing. */
+  .settings-status {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: none; border-radius: var(--radius-sm);
+    background: none; color: inherit; font: inherit; font-size: var(--fs-meta); text-align: right;
+  }
+  .settings-status__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+  .settings-status svg { flex: none; }
+  .settings-status[data-tone="ok"] .settings-status__tone { color: var(--positive-text); }
+  .settings-status[data-tone="warning"] .settings-status__tone { color: var(--warning-text); }
+  .settings-status[data-tone="error"] .settings-status__tone { color: var(--danger-text); }
+  .settings-status__copy { display: none; color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
+  .settings-status:is(:hover, :focus-visible) .settings-status__copy { display: block; }
+  .settings-status:is(:hover, :focus-visible) .settings-status__tone { display: none; }
+  /* The label keeps its width and the value gives way. */
+  .settings-row__control:has(.settings-status) { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  .settings-row:has(.settings-status) .settings-row__text { flex: none; }
 }
-.settings-status__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
-.settings-status svg { flex: none; }
-.settings-status[data-tone="ok"] .settings-status__tone { color: var(--positive-text); }
-.settings-status[data-tone="warning"] .settings-status__tone { color: var(--warning-text); }
-.settings-status[data-tone="error"] .settings-status__tone { color: var(--danger-text); }
-.settings-status__copy { display: none; color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
-.settings-status:is(:hover, :focus-visible) .settings-status__copy { display: block; }
-.settings-status:is(:hover, :focus-visible) .settings-status__tone { display: none; }
-/* The label keeps its width and the value gives way. */
-.settings-row__control:has(.settings-status) { flex: 0 1 auto; min-width: 0; margin-left: auto; }
-.settings-row:has(.settings-status) .settings-row__text { flex: none; }
