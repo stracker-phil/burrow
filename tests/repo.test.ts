@@ -104,6 +104,37 @@ describe("repository", () => {
     expect(specifiers.filter((specifier) => /^\.\/query(\/|$)/.test(specifier))).toEqual([]);
   });
 
+  it("keeps the testing entry out of the main entry: ui/src/index.ts neither imports nor re-exports ./testing", () => {
+    const specifiers = [...readText("ui/src/index.ts").matchAll(specifierPattern)].map((match) => match[1]);
+    expect(specifiers.length).toBeGreaterThan(0);
+    expect(specifiers.filter((specifier) => /^\.\/testing(\/|$)/.test(specifier))).toEqual([]);
+  });
+
+  it("keeps production code under ui/src from importing vitest or the testing folder", () => {
+    const uiSrc = join(root, "ui/src");
+    const testingDir = join(uiSrc, "testing");
+    const production = filesUnder(uiSrc).filter(
+      (file) =>
+        /\.tsx?$/.test(file) &&
+        !/\.test\.tsx?$/.test(file) &&
+        file !== join(uiSrc, "test-setup.ts") &&
+        !file.startsWith(testingDir + "/"),
+    );
+    expect(production.length).toBeGreaterThan(0);
+    const offenders = production.flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(specifierPattern)]
+        .map((match) => match[1])
+        .filter(
+          (specifier) =>
+            specifier === "vitest" ||
+            specifier.startsWith("vitest/") ||
+            (specifier.startsWith(".") && (resolve(dirname(file), specifier) + "/").startsWith(testingDir + "/")),
+        )
+        .map((specifier) => `${relative(root, file)}: ${specifier}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("holds no path under a home folder in any tracked text file", () => {
     const homePath = new RegExp("/" + "Users/[A-Za-z0-9._-]+/");
     const binary = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".woff", ".woff2", ".pdf"]);

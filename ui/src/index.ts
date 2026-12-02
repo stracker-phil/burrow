@@ -33,7 +33,10 @@ export {
   type KeyVerdict,
   type KeyVerdictOptions,
 } from "./keys/dispatch";
+export { useAutoGrow } from "./hooks/useAutoGrow";
 export { useDebounced } from "./hooks/useDebounced";
+export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
+export { useListKeys, type ListKeysOptions } from "./list/useListKeys";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";
 export { useLaunchEvents, type LaunchEventsOptions } from "./launch/useLaunchEvents";
 export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
