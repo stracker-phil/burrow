@@ -6,6 +6,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Migration
+
+None yet.
+
+## 0.3.0 (2026-12-02)
+
 - `burrow-core`: `Chord::label` and `binding_label` (the macOS label of a key, as `chordLabel` prints it);
   `opt` reads as Alt.
 - `burrow-core`: `JsonStore::try_update`, `in_memory`, `open_repairing` and `open_keeping_dropped`;
