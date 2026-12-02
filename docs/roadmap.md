@@ -42,24 +42,25 @@ in [ui.md](ui.md) → Styles.
 
 ## Next
 
-The first round is in (see **Done**). What follows, in this order:
+Two rounds are in and Taskboard has adopted them (see **Done**). What follows, in this order:
 
 | # | Step | Notes |
 |---|---|---|
-| 1 | Look at every component in the playground, in both schemes, and click each control twice | Not done yet: the components are covered by tests only. The first adopting app is otherwise the first visual check |
-| 2 | A release with the second round | `scripts/release.sh minor` when the owner asks, then the owner pushes the tag; apps pin it ([adopting.md](adopting.md)) |
-| 3 | The apps adopt: Taskboard, TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One session per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
-| 4 | Candidates the first two rounds left out | See the table below |
+| 1 | Look at every component in the playground, in both schemes, and click each control twice | Not done yet: the components are covered by tests and by Taskboard's running app only |
+| 2 | A release with Taskboard's feedback | `scripts/release.sh patch` when the owner asks, then the owner pushes the tag; Taskboard moves its pin and drops its workarounds (the `Done` row of the feedback lists them) |
+| 3 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
+| 4 | Candidates not in Burrow yet | See the table below |
 
 ### Candidates
 
-Found in two or more apps, not in Burrow yet. Each moves in with the first app that adopts the modules around it.
+What another app would use as is, not in Burrow yet. Each moves in with the first app that adopts the
+modules around it, or sooner when an app asks for it.
 
 | Candidate | In | What holds it back |
 |---|---|---|
 | A tray from `plan` and `update_from` | Launcher, TimeTracker, Daybook `tray.rs` | A tray changes labels in place (a timer, a status line) and a label change is a rebuild today; needs a label in `ItemChange`, and building or refilling any `Menu`, not only the bar |
-| One menu item shared by several commands | DataBee (`MenuSlot::Shares`) | One app |
-| Page-command prefix families (`go.source.<key>`) | Claude Manager | One app; a command per entry works |
+| One menu item shared by several commands | DataBee (`MenuSlot::Shares`) | `MenuSpec` has no item several commands share |
+| Page-command prefix families (`go.source.<key>`) | Claude Manager | The registry knows single ids; a command per entry works meanwhile |
 | The CLI frame: clap, exit codes, `--json`, reply printing | all | Each is tied to its message enum; the shared part is the exit codes and the reply printer |
 | Deep links held until the page listens | TimeTracker, DataBee, Daybook and three in `app.rs` | The listener scaffold on `LaunchQueue`; what a link means stays the app's |
 | Keychain secrets behind a trait | Daybook, DataBee, Taskboard | Three shapes; Daybook's (`Keychain::new(service)`, zeroizing `Secret`) is the fullest |
@@ -70,8 +71,10 @@ Found in two or more apps, not in Burrow yet. Each moves in with the first app t
 | List keys (↑↓, type-ahead), back and forward history | Claude Manager; Taskboard and Hamster in part | One full copy |
 | `data-*` pass-through on shared controls | DataBee and Daybook (their Stage) | No component passes attributes through |
 | Chrome that scales with the text size | DataBee, TimeTracker | Shared CSS has px sizes outside `metrics.css`; an app that zooms needs them as tokens |
-| `Modal` variants (`panel`, `bare`), a sheet's own accent | DataBee | One app uses them |
+| `Modal` variants (`panel`, `bare`), a sheet's own accent | DataBee | TimeTracker's variants became `Popover` and its own panel; compare DataBee's first |
 | A check that every registered Tauri command has a caller | none yet | New |
+| A text area that grows with its text (`useAutoGrow`) | Taskboard | Not moved yet |
+| Text edited in place (`InlineText`) | Launcher | Not moved yet |
 
 ## What each app does when it adopts
 
@@ -112,9 +115,8 @@ The steps in order, for any app: [adopting.md](adopting.md).
 
 ## Left in the apps
 
-Found in one app only, or too small to share: `useAutoGrow` (Taskboard), `useApiResult` (Daybook and
-DataBee, which Query replaces), `InlineText` (Launcher), Hamster's `write_private_file` and
-`write_file_atomically` wrappers, the one-line folder reveals.
+Tied to one app, replaced, or too small to share: `useApiResult` (Daybook and DataBee, which Query
+replaces), Hamster's `write_private_file` and `write_file_atomically` wrappers, the one-line folder reveals.
 The error core: the apps share only three kinds and a ten-line serializer, and the generated TypeScript type
 must stay in each app, so each keeps its `AppError` and converts Burrow's module errors into it.
 
@@ -149,7 +151,7 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | `burrow-core`: `keys`, `keybindings` | each app's keybindings store becomes a wrapper with `From<KeyError>`; TimeTracker and Taskboard can keep sending the whole map (`KeyEdit::replace`); Hamster keeps its rules about allowed keys and its refusal of a taken key on top of `holders`, and its existing file loads as it is and is rewritten in the stored form with the first edit (an older Hamster build would not read that form) |
 | `burrow-core`: `log_dir`; `burrow-tauri`: `log` | each app drops its `log_dir()`, its log plugin setup and its level plugin and registers the three plugins in order; Daybook prepares its second log file itself. In the running app: the folder is private before the file opens, rotation, the level |
 | `@burrow/ui/query`: `createQueryClient`, `invalidate`, `catchUpOnShow` | each TanStack app deletes its own `Register` declaration (a second one does not compile) and its `invalidate`; every window mounts `catchUpOnShow`; Taskboard and TimeTracker audit every query: it now reports unless it is `quiet`, with `meta.failure` as its label; their payload-keyed invalidation tables keep calling `invalidate`; Hamster's running reads are rerun after they settle instead of restarted |
-| Settings: `SettingsWindow`, blocks, fields, `ShortcutRecorder`, `StatusValue` | each app builds a `pages` array (Taskboard's registry and group order become array order) and holds `page` and `reveal`; classes move to the `settings-*` blocks and the apps' `--settings-*` colors become overrides of the alias tokens; Taskboard's fields stop snapping back (D7) and its `space:<id>` view becomes a detail page; TimeTracker's ranking tests change with the shared ranker and its pages get a wrapper for their props; Hamster passes its texts, its profile row at the list's foot needs a slot Burrow does not have yet, and its recorder reports `Mod+…` |
+| Settings: `SettingsWindow`, blocks, fields, `ShortcutRecorder`, `StatusValue` | each app builds a `pages` array (Taskboard's registry and group order become array order) and holds `page` and `reveal`; classes move to the `settings-*` blocks and the apps' `--settings-*` colors become overrides of the alias tokens; Taskboard's fields stop snapping back (D7) and its `space:<id>` view becomes a detail page; TimeTracker's ranking tests change with the shared ranker and its pages get a wrapper for their props; Hamster passes its texts and its recorder reports `Mod+…` |
 | `burrow-core`: `json_store` | Taskboard and TimeTracker swap their copy for a re-export (an unchanged update no longer writes the file); Hamster's two-file `SettingsStore` keeps its shape on `JsonFile`; a CLI or MCP path opens with `open_read_only` |
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | Taskboard's allow list for its gateway crates |
 | Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `PALETTE_TOKENS` | every app's palette rename; the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); TimeTracker's rem scaling |
@@ -161,3 +163,4 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | Shell pieces: `Sidebar`, `Splitter`, `ShortcutsDialog`, `prompt`, `useDebounced`, `setFocusFallback` | Hamster's profile switcher and Daybook's Slack status go into the sidebar's `footer`; TimeTracker's and DataBee's splitters swap as is, Claude Manager's gains keys; Launcher and Claude Manager set their list as the focus fallback |
 | `burrow-core`: `lenient`, `pending`, `launch`, `paths`, key labels, the store's repair variants, bus `meta` and `guard` | each app's `launch.rs` keeps its message enum and its emit; four Rust key labels become `binding_label` |
 | `burrow-tauri`: submenus and refills, paused keys, `Plan::shortcuts`, `settings_window`, `autostart`, `dev` | the env prefix and window labels are the app's; in a running app: a refill with the menu open, recording ⌘Q while paused, the first `?page=` open |
+| Taskboard's feedback: `fromMenuBar`, a menu closed by any command run, `useOpenSettings`, `useDraft`, `DateField`, `Palette` `aside` and `onHighlight`, `JsonStore::save`, `RotatingLog`, `Spec::new`, overrides of unknown commands kept | each app's `page_command` listener and notification handler pass `fromMenuBar`; rotated logs are numbered (`<name>.1.log`), the old dated ones stay in the folder. Taskboard drops `fromOverlay` for menu runs, its `OpenSettingsPage` context, its date field, the `Places::next` bump, its `Command` alias and the `F24` defaults |
