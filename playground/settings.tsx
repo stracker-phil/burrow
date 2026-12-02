@@ -14,6 +14,7 @@ import {
   Switch,
   TextField,
   TimeField,
+  DateField,
   type SettingsPage,
   type SettingsReveal,
 } from "../ui/src/index";
@@ -88,6 +89,7 @@ function GeneralPage() {
             setQuietFrom(next);
           }}
         />
+        <DateField label="Pause until" anchor="pause-until" nested disabled={!quiet} value="2026-12-24" onCommit={() => undefined} />
         <Row label="Sound" anchor="sound" icon={<Bell size={14} />} nested disabled={!quiet}>
           <span className="settings-value">Chime</span>
         </Row>
@@ -145,6 +147,7 @@ const DEMO_PAGES: SettingsPage[] = [
       { id: "remind-before", title: "Remind me", keywords: ["minutes"], under: "reminders" },
       { id: "quiet-hours", title: "Quiet hours", keywords: ["night"] },
       { id: "quiet-from", title: "Quiet from", keywords: ["time"] },
+      { id: "pause-until", title: "Pause until", keywords: ["date"] },
       { id: "sound", title: "Sound" },
       { id: "launch-at-login", title: "Launch at login", keywords: ["startup", "autostart"] },
     ],

@@ -26,7 +26,7 @@ interface Refusal {
 /** A pause after the last spinner step, so holding the arrow saves once. */
 const STEP_PAUSE_MS = 300;
 
-/** The draft of a field that commits on blur or Return, for an app's own field beside `DraftField` (a date): spread
+/** The draft of a field that commits on blur or Return, for an app's own field beside `DraftField`: spread
  *  `onChange`, `onBlur` and `onKeyDown` on the input, show `text` and `error`. A refused draft stays with its message, Escape brings
  *  the saved value back, and a saved value that changes elsewhere replaces what is shown unless a draft is
  *  being typed or stands refused. */

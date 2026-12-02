@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DraftField, NumberField, TextField, TimeField, type FieldVerdict } from "../index";
+import { DateField, DraftField, NumberField, TextField, TimeField, type FieldVerdict } from "../index";
 
 type Commit = (value: string) => FieldVerdict | Promise<FieldVerdict>;
 
@@ -434,6 +434,136 @@ describe("TimeField", () => {
     await user.tab();
 
     expect(screen.getByRole("alert")).toHaveTextContent("Quiet hours must end after they start.");
+  });
+});
+
+interface DateHarnessProps {
+  value?: string;
+  onCommit?: (value: string) => FieldVerdict | Promise<FieldVerdict>;
+  required?: boolean;
+  disabled?: boolean;
+}
+
+function DateHarness({ value = "2026-03-14", onCommit = () => undefined, required, disabled }: DateHarnessProps) {
+  return <DateField label="Release date" value={value} onCommit={onCommit} required={required} disabled={disabled} />;
+}
+
+const dateField = () => screen.getByLabelText("Release date");
+
+describe("DateField", () => {
+  it("shows the saved date in a date field named by the row's label", () => {
+    render(<DateHarness />);
+
+    expect(dateField()).toHaveValue("2026-03-14");
+    expect(dateField()).toHaveAttribute("type", "date");
+  });
+
+  it("commits a changed date on blur", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness onCommit={onCommit} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "2026-04-01" } });
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.tab();
+
+    expect(onCommit).toHaveBeenCalledWith("2026-04-01");
+  });
+
+  it("commits a changed date on Return", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness onCommit={onCommit} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "2026-04-01" } });
+    await user.keyboard("{Enter}");
+
+    expect(onCommit).toHaveBeenCalledWith("2026-04-01");
+  });
+
+  it("makes no call when the date was not changed", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness onCommit={onCommit} />);
+
+    await user.click(dateField());
+    await user.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("commits an empty value when it is cleared without required", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness onCommit={onCommit} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "" } });
+    await user.tab();
+
+    expect(onCommit).toHaveBeenCalledWith("");
+  });
+
+  it("restores the saved date for an emptied field with required, without a call", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness required onCommit={onCommit} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "" } });
+    await user.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(dateField()).toHaveValue("2026-03-14");
+  });
+
+  it("shows a message the app returns and keeps the chosen date", async () => {
+    const user = userEvent.setup();
+    render(<DateHarness onCommit={() => "The release cannot be in the past."} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "2026-01-02" } });
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("The release cannot be in the past.");
+    expect(dateField()).toHaveValue("2026-01-02");
+  });
+
+  it("restores the saved date and clears the message on Escape", async () => {
+    const user = userEvent.setup();
+    render(<DateHarness onCommit={() => "The release cannot be in the past."} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "2026-01-02" } });
+    await user.tab();
+    await screen.findByRole("alert");
+    await user.click(dateField());
+    await user.keyboard("{Escape}");
+
+    expect(dateField()).toHaveValue("2026-03-14");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("restores the saved date on Escape while the draft is dirty", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<DateHarness onCommit={onCommit} />);
+
+    await user.click(dateField());
+    fireEvent.change(dateField(), { target: { value: "2026-04-01" } });
+    await user.keyboard("{Escape}");
+    await user.tab();
+
+    expect(dateField()).toHaveValue("2026-03-14");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("disables the input when disabled", () => {
+    render(<DateHarness disabled />);
+
+    expect(dateField()).toBeDisabled();
   });
 });
 
