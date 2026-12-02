@@ -2,6 +2,9 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-02: ux.md → Overlays: a press on the scrim cancels every sheet; a sheet that must stay until it is
+  answered opts out (before: only sheets without input worth keeping closed). The owner's decision, from the
+  Taskboard adoption. Approved by the owner.
 - 2026-12-02: templates (CLAUDE.md, rules/commits.md) and decisions.md → Plan: every step ends in a commit
   and stands on its own so any session can pick it up; one session may do several steps in a row (it read as
   one step per session). Approved by the owner.
