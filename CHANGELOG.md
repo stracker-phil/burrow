@@ -6,6 +6,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Migration
+
+None yet.
+
+## 0.2.0 (2026-12-02)
+
 - The repository: plugin and marketplace, the `@burrow/ui` package and the two crates as empty scaffolds,
   docs and ADRs 0001–0008.
 - The `app-blueprint` skill, catalog and templates moved in from the user-level skill, unchanged apart from
