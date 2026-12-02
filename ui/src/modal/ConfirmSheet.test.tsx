@@ -61,8 +61,27 @@ describe("ConfirmSheet", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("cancels when the scrim is pressed", async () => {
+    const { onCancel, onConfirm } = renderSheet();
+
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
+
+    expect(onCancel).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("stays open when the scrim is pressed with dismissOnScrim off", async () => {
+    const onCancel = vi.fn();
+    render(<ConfirmSheet {...question} onCancel={onCancel} onConfirm={() => {}} dismissOnScrim={false} />);
+
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
+
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
   it("renames Cancel with the app's texts", () => {
-    render(<ConfirmSheet {...question} onCancel={() => {}} onConfirm={() => {}} texts={{ cancel: "Abbrechen" }} />);
+    render(<ConfirmSheet{...question} onCancel={() => {}} onConfirm={() => {}} texts={{ cancel: "Abbrechen" }} />);
 
     expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
@@ -122,6 +141,29 @@ describe("ConfirmHost", () => {
 
     await expect(answer).resolves.toBe(false);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("resolves false when the scrim is pressed and closes", async () => {
+    render(<ConfirmHost />);
+    const answer = ask();
+
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
+
+    await expect(answer).resolves.toBe(false);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps the sheet open and the question pending when the question sets dismissOnScrim to false", async () => {
+    render(<ConfirmHost />);
+    let settled = false;
+    void ask({ ...question, dismissOnScrim: false }).then(() => {
+      settled = true;
+    });
+
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
+
+    expect(screen.getByRole("alertdialog", { name: question.title })).toBeInTheDocument();
+    expect(settled).toBe(false);
   });
 
   it("answers the first question false when a second is asked, and shows the second", async () => {

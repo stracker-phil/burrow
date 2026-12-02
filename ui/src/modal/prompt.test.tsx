@@ -108,6 +108,30 @@ describe("prompt", () => {
     });
   });
 
+  describe("the scrim", () => {
+    const scrim = () => screen.getByRole("dialog").parentElement!;
+
+    it("resolves to null when it is pressed and closes", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim() });
+
+      await expect(answer).resolves.toBeNull();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("keeps the sheet open and the question pending when the question sets dismissOnScrim to false", async () => {
+      render(<PromptHost />);
+      const { settled } = ask({ ...RENAME, dismissOnScrim: false });
+
+      await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim() });
+
+      expect(screen.getByRole("dialog", { name: "Rename list" })).toBeInTheDocument();
+      expect(settled.done).toBe(false);
+    });
+  });
+
   describe("a blank field", () => {
     it.each(["", "   "])("disables the action for %j", async (text) => {
       render(<PromptHost />);

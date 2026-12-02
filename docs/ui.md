@@ -20,12 +20,12 @@ Three conventions hold for every piece:
 
 | Export | Does | The app passes |
 |---|---|---|
-| `Modal` | A sheet over a scrim: traps Tab, returns focus to the opener, Escape closes the topmost overlay only | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim` |
-| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel or Escape. A new question answers the open one with `false` | `{ title, text, action, safe? }` |
+| `Modal` | A sheet over a scrim: traps Tab, returns focus to the opener, Escape closes the topmost overlay only, a press on the scrim closes it (`dismissOnScrim={false}` keeps a sheet until it is answered) | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim` |
+| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel, Escape or a press on the scrim. A new question answers the open one with `false` | `{ title, text, action, safe?, dismissOnScrim? }` |
 | `ConfirmHost` | Shows the question `confirm()` asked | `texts: { cancel }` |
-| `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `safe?`, `onCancel`, `onConfirm`, `texts` |
+| `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `texts` |
 | `resetConfirm()` | Answers an open question with `false`; for test setup | |
-| `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel or Escape. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action }`; the host takes `texts: { cancel }` |
+| `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel, Escape or a press on the scrim. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action, dismissOnScrim? }`; the host takes `texts: { cancel }` |
 | `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `anchor` (the button's ref), `onClose`; optional `boundary` (a selector for an ancestor), `className`, `style` |
 | `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle | `texts: { somethingWrong, details, hideDetails, dismiss }` |
@@ -319,7 +319,8 @@ import "./shell.css"; // the app's own
 ```
 
 `@burrow/ui/styles.css` is `ui/src/styles/index.css`; single files are importable too
-(`@burrow/ui/styles/controls.css`, `@burrow/ui/menu/menu.css`) in the order `index.css` lists them.
+(`@burrow/ui/styles/controls.css`, `@burrow/ui/menu/menu.css`, any `ui/src/<path>.css` as
+`@burrow/ui/<path>.css`) in the order `index.css` lists them.
 
 **The palette is the app's.** Shared CSS never holds a color: it reads the tokens of `PALETTE_TOKENS`
 (`ui/src/styles/contract.ts`), which the app defines for both schemes. `tests/styles.test.ts` keeps the

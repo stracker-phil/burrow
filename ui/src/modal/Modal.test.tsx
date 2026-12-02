@@ -264,12 +264,12 @@ describe("Modal", () => {
   });
 
   describe("scrim", () => {
-    it("stays open when the scrim is pressed by default", async () => {
+    it("closes when the scrim is pressed by default", async () => {
       const { onClose, scrim } = renderModal();
 
       await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim });
 
-      expect(onClose).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
     });
 
     it("closes when the scrim is pressed with dismissOnScrim", async () => {
@@ -280,10 +280,20 @@ describe("Modal", () => {
       expect(onClose).toHaveBeenCalled();
     });
 
-    it("stays open when the sheet itself is pressed with dismissOnScrim", async () => {
-      const { onClose } = renderModal({ dismissOnScrim: true });
+    it("stays open when the scrim is pressed with dismissOnScrim off", async () => {
+      const { onClose, scrim } = renderModal({ dismissOnScrim: false });
+
+      await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim });
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Sheet" })).toBeInTheDocument();
+    });
+
+    it.each([true, false])("stays open when the sheet itself is pressed with dismissOnScrim %s", async (dismissOnScrim) => {
+      const { onClose } = renderModal({ dismissOnScrim });
 
       await userEvent.click(screen.getByRole("textbox", { name: "Name" }));
+      await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("dialog") });
 
       expect(onClose).not.toHaveBeenCalled();
     });

@@ -11,7 +11,7 @@
     "./query": "./ui/src/query/index.ts",
     "./styles.css": "./ui/src/styles/index.css",
     "./styles/*.css": "./ui/src/styles/*.css",
-    "./*/*.css": "./ui/src/*/*.css"
+    "./*.css": "./ui/src/*.css"
   },
   "files": [
     "ui/src",

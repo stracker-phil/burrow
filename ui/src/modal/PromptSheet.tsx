@@ -19,18 +19,20 @@ export interface PromptSheetProps {
   onCancel: () => void;
   /** Return or the action button, with the trimmed text; never a blank one. */
   onSubmit: (text: string) => void;
+  /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
+  dismissOnScrim?: boolean;
   texts?: Partial<PromptTexts>;
 }
 
-/** A sheet that asks for one line of text: the focus starts in the field, Return sends it, Escape cancels. The
+/** A sheet that asks for one line of text: the focus starts in the field, Return sends it, Escape or a press on the scrim cancels. The
  *  action button is off while the text is blank. */
-export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, texts }: PromptSheetProps) {
+export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, dismissOnScrim, texts }: PromptSheetProps) {
   const id = useId();
   const { cancel } = textsOf(TEXTS, texts);
   const [text, setText] = useState(value);
   const trimmed = text.trim();
   return (
-    <Modal className="sheet--narrow" labelledBy={`${id}-title`} onClose={onCancel}>
+    <Modal className="sheet--narrow" labelledBy={`${id}-title`} dismissOnScrim={dismissOnScrim} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <form
         className="sheet__form"
@@ -64,6 +66,7 @@ export function PromptHost({ texts }: { texts?: Partial<PromptTexts> }) {
       label={open.label}
       value={open.value}
       action={open.action}
+      dismissOnScrim={open.dismissOnScrim}
       onCancel={() => open.answer(null)}
       onSubmit={(text) => open.answer(text)}
       texts={texts}

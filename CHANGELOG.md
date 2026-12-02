@@ -6,9 +6,17 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: single stylesheets import as `@burrow/ui/<path>.css` (`@burrow/ui/menu/menu.css`); the
+  export pattern for them never matched.
+- `@burrow/ui`: a press on the scrim cancels every sheet by default: `Modal`, `ConfirmSheet` and `confirm()`
+  (answers `false`), `PromptSheet` and `prompt()` (answers `null`). `dismissOnScrim={false}`, or
+  `dismissOnScrim: false` on the question, keeps a sheet until it is answered.
+
 ### Migration
 
-None yet.
+- Sheets that must not close on a scrim press pass `dismissOnScrim={false}` (`Modal`, `ConfirmSheet`,
+  `PromptSheet`) or `dismissOnScrim: false` (`confirm()`, `prompt()`); drop `dismissOnScrim` where it was
+  `true`, as that is now the default.
 
 ## 0.3.0 (2026-12-02)
 
