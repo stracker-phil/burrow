@@ -11,6 +11,9 @@ release collects under **Unreleased**.
   win without specificity fights and `styles.css` can be imported whole.
 - `@burrow/ui`: `PageCommand.exclusiveWith` names commands that never apply at once, so `bindingHolders`
   lets them share a key (two Escapes in nested views).
+- `@burrow/ui`: `InlineText` (text edited in place, from Launcher and Taskboard), `timeAgo` and `shortWhen`
+  (relative times), `createRequestHelpers` (`fail`, `attempt`, `refusalOf`), `useLaunchEvents` (launch events
+  held until the page listens, from Taskboard).
 - `burrow-core`: new module `error`: every Burrow error is `Classified`, and `from_burrow_errors!` writes an
   app's `From` impls through one mapping function.
 

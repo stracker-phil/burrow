@@ -1,6 +1,7 @@
 import { FileText, Inbox, PanelLeft, Settings, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  InlineText,
   installPageKeys,
   openMenu,
   Palette,
@@ -11,6 +12,7 @@ import {
   registerPageCommands,
   registerPageScope,
   setFocusFallback,
+  shortWhen,
   ShortcutsDialog,
   Sidebar,
   Splitter,
@@ -219,6 +221,28 @@ function PanelPalette() {
   );
 }
 
+/** Text edited in place, and relative times beside it. */
+function InlineDemo() {
+  const [title, setTitle] = useState("Garden plans");
+  const [notes, setNotes] = useState("");
+  const [renaming, setRenaming] = useState(false);
+  const saved = new Date(Date.now() - 26 * 3_600_000);
+  return (
+    <Section title="Inline text">
+      <p>
+        <InlineText value={title} label="List name" required editing={renaming} onEditingChange={setRenaming} onSave={setTitle} />{" "}
+        <button type="button" className="btn" onClick={() => setRenaming(true)}>
+          Rename
+        </button>
+      </p>
+      <p>
+        <InlineText value={notes} label="Notes" placeholder="Add notes" multiline onSave={setNotes} />
+      </p>
+      <p>Saved {shortWhen(saved)}</p>
+    </Section>
+  );
+}
+
 /** The pieces added after the first playground: one section each, with made-up content. */
 export function ExtrasDemo() {
   return (
@@ -226,6 +250,7 @@ export function ExtrasDemo() {
       <ShellDemo />
       <MenuExtras />
       <PanelPalette />
+      <InlineDemo />
     </>
   );
 }

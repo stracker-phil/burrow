@@ -34,6 +34,10 @@ export {
   type KeyVerdictOptions,
 } from "./keys/dispatch";
 export { useDebounced } from "./hooks/useDebounced";
+export { InlineText, type InlineTextProps } from "./inline/InlineText";
+export { useLaunchEvents, type LaunchEventsOptions } from "./launch/useLaunchEvents";
+export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
+export { shortWhen, timeAgo, type RelativeTimeOptions, type RelativeTimeTexts } from "./time/relative";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";

@@ -1,0 +1,15 @@
+/* Text edited in place (InlineText): a button that looks like text, a field of the same size while editing. */
+@layer burrow {
+  .inline-text {
+    max-width: 100%; margin: 0 calc(-1 * var(--space-1)); padding: 2px var(--space-1); border: 1px solid transparent;
+    border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left;
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  button.inline-text:hover { background: var(--fill-hover); }
+  .inline-text--empty { color: var(--text-muted); }
+  .inline-text--read-only { margin: 0; padding-left: 0; padding-right: 0; }
+  .inline-text--editing {
+    border-color: var(--field-line); outline: none; background: var(--field); resize: none;
+    box-shadow: 0 0 0 3px var(--focus-ring-color);
+  }
+}

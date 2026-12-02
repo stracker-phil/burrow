@@ -12,6 +12,7 @@
 @import "../toasts/toasts.css";
 @import "../menu/menu.css";
 @import "../segmented/segmented.css";
+@import "../inline/inline.css";
 @import "../palette/palette.css";
 @import "../splitter/splitter.css";
 @import "../sidebar/sidebar.css";
