@@ -26,7 +26,7 @@ For the target app (default: the current repository):
    without `--options runtime`, files over ~400 lines of production code, real names or home paths in the
    repo (`demo-data.md`). Easy to miss: the version-equality test in `lib.rs`, the config-contract tests,
    Help → Open Log Folder and Show Data Folder, `scrollbar-gutter`, native `<select>`s or menus,
-   `.gitignore` holding `docs/plan/`, the `ship-step` catalog question, the `clippy.toml` network fence (only
+   `.gitignore` holding `docs/plan/`, `.claude/rules/plan.md`, the `ship-step` catalog question, the `clippy.toml` network fence (only
    with the Listed hosts option).
 3. Audit the code against `references/hardening.md`, rule by rule, using each rule's Check column; read the
    app's `review-<app>.md` first (its Open table is already known and goes into the plan as it stands, its
@@ -96,7 +96,9 @@ reference files to read and ends in something that can be committed on its own.
 
 ## 3. Where it goes
 
-Save it without asking unless the owner named a place: to the app's `docs/plan/modernize-<date>.md` when `docs/plan/` is
-gitignored, else to the session's scratchpad (say that scratchpad files are cleared later) and add "gitignore
-`docs/plan/`" to the plan's process phase. Report the path,
+Save it without asking unless the owner named a place: when `docs/plan/` is gitignored, its phases become
+steps of the app's plan (`.claude/rules/plan.md`, joining an open step list) and its "Keep" notes, catalog
+candidates and owner decisions go into `docs/plan/review.md`; else save it to the session's scratchpad (say
+that scratchpad files are cleared later) and add "gitignore `docs/plan/`" to the plan's process phase.
+Report where it went,
 the top three gaps and the owner decisions in a few lines.

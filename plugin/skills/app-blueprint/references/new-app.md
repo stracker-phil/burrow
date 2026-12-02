@@ -11,7 +11,7 @@ already said.
 
 1. **Name and job**: display name (`Projects`), binary name (`projects`), env prefix (`PROJECTS`), a
    one-line description, and what the app does in a few sentences. Is there a spec or mockup to put into
-   `docs/plan/`?
+   `docs/plan/input/`?
 2. **Choice decisions** (`decisions.md` marks them *Choice*), each with the catalog's options:
    `storage`, `reads`, `appearance`, `network-policy`, `closing-keeps-running` (Dock or menu-bar app),
    `status-bar`, `undo`.
@@ -87,8 +87,9 @@ app, not a copy of another app's wording. Fill `docs/adr/README.md`'s index. The
 
 ## 6. Step plan
 
-Write `docs/plan/steps.md` (gitignored): numbered steps, each one session, each `PENDING`, each ending with
-`ship-step`. The founding steps, then the app's features from the spec:
+Write the step plan into `docs/plan/` (gitignored) as `.claude/rules/plan.md` lays it out: `README.md` with
+the numbered steps, each PENDING and each ending with `ship-step`, and one file per step. The founding
+steps, then the app's features from the spec:
 
 1. **Skeleton**: Tauri app that builds and launches (icons from `bun tauri icon <png>`); `lib.rs` identity consts with the config-contract
    tests; `error.rs`, `lock.rs`, `events.rs`, `state.rs`; single instance, socket and CLI (`status`, `show`,

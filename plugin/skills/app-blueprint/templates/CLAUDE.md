@@ -25,10 +25,9 @@ only where its job differs; each deviation has an ADR.
   (`.claude/rules/demo-data.md`). The debug build runs on its own data folder with the demo seed.
 - UI changes follow `docs/ux.md` and `.claude/rules/stable-controls.md`.
 - New code follows `.claude/rules/robustness.md` (threads, files, outside content, the page).
-- The implementation plan lives in `docs/plan/` (gitignored). Each step stands on its own: it starts from the
-  last commit and leaves what the next step needs in the plan and the code, so any session can pick it up. A
-  session may work through several steps in a row; set a step's status from PENDING to DONE when it is
-  committed.
+- The implementation plan lives in `docs/plan/` (gitignored) and holds only what is still to do; its layout
+  and cleanup are in `.claude/rules/plan.md`. Each step stands on its own, so any session can pick it up,
+  and a session may work through several steps in a row.
 - Changes to the family catalog go through the owner (`app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs
