@@ -19,8 +19,9 @@ Every app pins a Burrow tag and builds against what it exports (ADR 0006, ADR 00
 - **Breaking is deliberate.** Renaming, removing or retyping an export, or changing what a component does with
   the same props, is a breaking change: note it under **Unreleased → Migration** in `CHANGELOG.md` with the
   steps an app takes. A new optional prop or a new export is not breaking.
-- **Small surface.** Export what two apps use today; a prop or option with one caller in one app stays in that
-  app.
+- **Reusable surface.** Export what another app of the family would use as is, even while one app has it (a
+  date field beside the time field): an app that does not find it in Burrow builds its own, incompatible copy.
+  What carries one app's domain, data shape or layout quirk stays in that app.
 - **Styles** hold no color: they read the palette tokens of `ui/src/styles/contract.ts` and Burrow's metric
   and motion tokens. Class names are BEM, state is an attribute (ADR 0010). A new palette token is a breaking
   change: every app's palette must define it.

@@ -27,7 +27,7 @@ Find every place the module touches its app and turn it into an input
 | the app's `AppError` in Rust | the module's own error type; the app converts it |
 | the app's IPC enum, command host | a generic parameter or trait |
 
-Keep the surface to what two apps use today.
+Export what another app would use as is, even while one app has it; one app's domain and quirks stay in it.
 
 ## 3. Move the code and its tests
 
