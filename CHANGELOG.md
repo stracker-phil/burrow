@@ -6,6 +6,19 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: `runPageCommand` takes `fromMenuBar` for runs from the native menu bar and notifications,
+  which an open overlay no longer holds back; every page command run closes an open `@burrow/ui` menu.
+- `@burrow/ui`: `invalidate` matches keys of plain values by hash, one pass over the cache.
+- `@burrow/ui`: `ReadMeta` is a type, so a misspelt `meta` key fails to compile.
+- `@burrow/ui`: `useOpenSettings()` for an app's own drill-down rows; `useDraft` exported for an app's own
+  fields; a picked Settings search hit keeps its wash when the app clears `reveal`.
+- `@burrow/ui`: `Palette` takes `aside` (a line in the field's row) and `onHighlight(row)`.
+- `burrow-core`: `JsonStore::save()` writes an unchanged value; `KeyEdit` keeps every override of a command
+  `KeyDefaults` does not know; `Spec::new` starts a command without naming the error type; new module
+  `log_file` (`RotatingLog`).
+- `burrow-tauri`: the log file is written through `RotatingLog`, so a file a rotation starts is 0600 too
+  (rotated files are now `<name>.1.log` … instead of dated names).
+
 ### Migration
 
 None yet.

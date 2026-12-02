@@ -588,6 +588,90 @@ mod known_commands {
     }
 }
 
+mod unknown_commands {
+    use super::*;
+
+    #[test]
+    fn clearing_a_command_the_table_does_not_know_keeps_the_null_override() {
+        let mut map = KeyOverrides::new();
+
+        KeyEdit::clear("x")
+            .apply_to(&mut map, &KeyDefaults::default())
+            .unwrap();
+
+        assert_eq!(map, ov(&[("x", None)]));
+    }
+
+    #[test]
+    fn clearing_through_the_store_with_an_empty_table_writes_null() {
+        let dir = temp_config_dir();
+        let store = open(dir.path());
+
+        let changed = store.apply(&KeyEdit::clear("x"), &KeyDefaults::default());
+
+        assert!(matches!(changed, Ok(true)));
+        assert_eq!(file_json(dir.path()), json!({"x": null}));
+    }
+
+    #[test]
+    fn setting_a_key_on_an_unknown_command_keeps_it() {
+        let mut map = KeyOverrides::new();
+
+        KeyEdit::set("x", "Mod+K")
+            .apply_to(&mut map, &KeyDefaults::default())
+            .unwrap();
+
+        assert_eq!(map, ov(&[("x", Some("Mod+K"))]));
+    }
+
+    #[test]
+    fn replace_with_an_empty_table_keeps_null_entries_and_bindings() {
+        let mut map = ov(&[("old", Some("Mod+J"))]);
+
+        KeyEdit::replace(ov(&[("x", None), ("y", Some("cmd+k"))]))
+            .apply_to(&mut map, &KeyDefaults::default())
+            .unwrap();
+
+        assert_eq!(map, ov(&[("x", None), ("y", Some("Mod+K"))]));
+    }
+
+    #[test]
+    fn a_known_command_without_a_default_still_drops_a_null_override() {
+        let defaults = KeyDefaults::new([("y", None::<&str>)]);
+        let mut map = KeyOverrides::new();
+
+        KeyEdit::replace(ov(&[("y", None), ("x", None)]))
+            .apply_to(&mut map, &defaults)
+            .unwrap();
+        KeyEdit::clear("y").apply_to(&mut map, &defaults).unwrap();
+
+        assert_eq!(map, ov(&[("x", None)]));
+    }
+
+    #[test]
+    fn a_known_commands_override_equal_to_its_default_is_still_dropped() {
+        let mut map = KeyOverrides::new();
+
+        KeyEdit::replace(ov(&[("a", Some("cmd+k")), ("x", Some("Mod+K"))]))
+            .apply_to(&mut map, &defaults())
+            .unwrap();
+
+        assert_eq!(map, ov(&[("x", Some("Mod+K"))]));
+    }
+
+    #[test]
+    fn taking_a_key_leaves_unknown_holders_with_a_null_override() {
+        let mut map = KeyOverrides::new();
+
+        KeyEdit::set("a", "Mod+J")
+            .taking_from(["x", "y"])
+            .apply_to(&mut map, &KeyDefaults::default())
+            .unwrap();
+
+        assert_eq!(map, ov(&[("a", Some("Mod+J")), ("x", None), ("y", None)]));
+    }
+}
+
 mod sharing_and_failure {
     use super::*;
 

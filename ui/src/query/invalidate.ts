@@ -1,4 +1,4 @@
-import { partialMatchKey, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { hashKey, partialMatchKey, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { isDocumentVisible } from "../window/documentVisible";
 
 /** The query keys each event of the app makes stale; an event without an entry changes no read. */
@@ -29,6 +29,27 @@ function invalidateWhere(client: QueryClient, predicate: (query: Query) => boole
   running.forEach((query) => rerunAfter(client, query));
 }
 
+const isPlain = (part: unknown) => part === null || typeof part !== "object";
+
+/** Whether a query falls under one of `keys`, as `partialMatchKey` decides. Keys of plain values are looked up
+ *  by the hash of each prefix of the query's key, so a large cache costs one pass, not one per key; a key with
+ *  an object part, which matches partially, is compared as before. */
+function underKeys(keys: readonly QueryKey[]): (query: Query) => boolean {
+  const plain = new Set<string>();
+  const partial: QueryKey[] = [];
+  for (const key of keys) {
+    if (key.every(isPlain)) plain.add(hashKey(key));
+    else partial.push(key);
+  }
+  return (query) => {
+    const queryKey = query.queryKey;
+    for (let length = 0; length <= queryKey.length; length += 1) {
+      if (plain.has(hashKey(queryKey.slice(0, length)))) return true;
+    }
+    return partial.some((key) => partialMatchKey(queryKey, key));
+  };
+}
+
 /**
  * Marks every query under one of `keys` stale and refetches the shown ones, for a change event from Rust. A read
  * already running is not restarted but runs once more after it, so a burst of events costs one more read, not one
@@ -36,7 +57,7 @@ function invalidateWhere(client: QueryClient, predicate: (query: Query) => boole
  */
 export function invalidate(client: QueryClient, keys: readonly QueryKey[]): void {
   if (keys.length === 0) return;
-  invalidateWhere(client, (query) => keys.some((key) => partialMatchKey(query.queryKey, key)));
+  invalidateWhere(client, underKeys(keys));
 }
 
 /** Invalidates what `table` lists for `event`; the app's event listener calls it for each event it subscribes to. */

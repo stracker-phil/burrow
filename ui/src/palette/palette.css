@@ -17,6 +17,7 @@
 .palette__glass { flex: none; }
 .palette__input input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
 .palette__input input::placeholder { color: var(--text-muted); }
+.palette__aside { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); }
 
 .palette__list { flex: 1; min-height: 0; padding: var(--space-2); }
 .palette__section + .palette__section { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--hairline); }

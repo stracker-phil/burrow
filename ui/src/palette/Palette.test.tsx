@@ -176,6 +176,35 @@ describe("Palette", () => {
       expect(screen.getByText("Hint for nothing")).toBeInTheDocument();
     });
 
+    it("has no aside without the prop", async () => {
+      await openPalette();
+
+      expect(screen.getByRole("combobox").closest("label")?.textContent).toBe("");
+    });
+
+    it("shows an aside node in the row of the field", async () => {
+      await openPalette({ aside: "4 projects" });
+
+      expect(screen.getByRole("combobox").closest("label")).toHaveTextContent("4 projects");
+      expect(within(screen.getByRole("listbox")).queryByText("4 projects")).not.toBeInTheDocument();
+    });
+
+    it("hands the highlighted row to an aside function and follows the highlight", async () => {
+      await openPalette({ aside: (active) => `On ${active?.title ?? "nothing"}` });
+      expect(screen.getByText("On Open project")).toBeInTheDocument();
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(screen.getByText("On Rename project")).toBeInTheDocument();
+      expect(screen.queryByText("On Open project")).not.toBeInTheDocument();
+    });
+
+    it("hands null to an aside function when no row is shown", async () => {
+      await openPalette({ sections: [], aside: (active) => `On ${active?.title ?? "nothing"}` });
+
+      expect(screen.getByText("On nothing")).toBeInTheDocument();
+    });
+
     it("is in English by default", async () => {
       await openPalette();
 
@@ -381,6 +410,83 @@ describe("Palette", () => {
 
       expect(selected()).toHaveAccessibleName("Zoom in");
       expect(screen.getByRole("option", { name: "Dark mode" })).toHaveAttribute("aria-checked", "true");
+    });
+  });
+
+  describe("onHighlight", () => {
+    it("hands over the first row when the palette opens", async () => {
+      const onHighlight = vi.fn();
+
+      await openPalette({ onHighlight });
+
+      expect(onHighlight).toHaveBeenLastCalledWith(openProject);
+    });
+
+    it("hands over null when the palette opens without rows", async () => {
+      const onHighlight = vi.fn();
+
+      await openPalette({ sections: [], onHighlight });
+
+      expect(onHighlight).toHaveBeenLastCalledWith(null);
+    });
+
+    it("hands over the row an arrow key moves to", async () => {
+      const onHighlight = vi.fn();
+      await openPalette({ onHighlight });
+
+      await userEvent.keyboard("{ArrowDown}");
+      expect(onHighlight).toHaveBeenLastCalledWith(renameProject);
+
+      await userEvent.keyboard("{ArrowUp}");
+      expect(onHighlight).toHaveBeenLastCalledWith(openProject);
+    });
+
+    it("hands over the row the pointer moves onto", async () => {
+      const onHighlight = vi.fn();
+      await openPalette({ onHighlight });
+
+      await userEvent.hover(screen.getByRole("option", { name: "Archive project" }));
+
+      expect(onHighlight).toHaveBeenLastCalledWith(archiveProject);
+    });
+
+    it("hands over the first enabled row of new rows", async () => {
+      const onHighlight = vi.fn();
+      const { update } = await openPalette({ onHighlight });
+      const shareProject = row("n2", "Share project");
+
+      update({ sections: plain(row("n1", "Duplicate project", { disabled: true }), shareProject) });
+
+      expect(onHighlight).toHaveBeenLastCalledWith(shareProject);
+    });
+
+    it("hands over null when the rows run out", async () => {
+      const onHighlight = vi.fn();
+      const { update } = await openPalette({ onHighlight });
+
+      update({ sections: [] });
+
+      expect(onHighlight).toHaveBeenLastCalledWith(null);
+    });
+
+    it("tells of each highlight once, not again when it renders again with the same one", async () => {
+      const seen: Array<string | null> = [];
+      const { update } = await openPalette({ onHighlight: (highlighted) => seen.push(highlighted?.id ?? null) });
+      await userEvent.keyboard("{ArrowDown}");
+
+      update({ footer: "Same rows" });
+      await userEvent.hover(screen.getByRole("option", { name: "Rename project" }));
+
+      expect(seen).toEqual(["open", "rename"]);
+    });
+
+    it("tells again when the same row is highlighted after another", async () => {
+      const seen: Array<string | null> = [];
+      await openPalette({ onHighlight: (highlighted) => seen.push(highlighted?.id ?? null) });
+
+      await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+
+      expect(seen).toEqual(["open", "rename", "open"]);
     });
   });
 

@@ -183,6 +183,85 @@ describe("invalidation", () => {
         expect(read.runs).toHaveLength(2);
       });
 
+      describe("which cached queries go stale", () => {
+        const stale = (queryKey: QueryKey) => stateOf(queryKey)?.isInvalidated;
+        const cache = (...keys: QueryKey[]) => keys.forEach((key) => client.setQueryData(key, "cached"));
+
+        it("marks a query whose key starts with the given key", () => {
+          cache(["issues", "open", 2], ["notes"]);
+
+          invalidate(client, [["issues"]]);
+
+          expect(stale(["issues", "open", 2])).toBe(true);
+          expect(stale(["notes"])).toBe(false);
+        });
+
+        it("marks a query with exactly the given key", () => {
+          cache(["issues", "open"], ["issues", "closed"]);
+
+          invalidate(client, [["issues", "open"]]);
+
+          expect(stale(["issues", "open"])).toBe(true);
+          expect(stale(["issues", "closed"])).toBe(false);
+        });
+
+        it("leaves a shorter query alone when the given key is longer", () => {
+          cache(["issues"]);
+
+          invalidate(client, [["issues", "open"]]);
+
+          expect(stale(["issues"])).toBe(false);
+        });
+
+        it("leaves a query alone when the given key is not a prefix of its key", () => {
+          cache(["issues", "open"], ["archive", "issues"]);
+
+          invalidate(client, [["open"], ["issues", "closed"]]);
+
+          expect(stale(["issues", "open"])).toBe(false);
+          expect(stale(["archive", "issues"])).toBe(false);
+        });
+
+        it("tells a number from the same digits as text", () => {
+          cache(["issues", 1], ["issues", "1"]);
+
+          invalidate(client, [["issues", 1]]);
+
+          expect(stale(["issues", 1])).toBe(true);
+          expect(stale(["issues", "1"])).toBe(false);
+        });
+
+        it("marks every query for the empty key", () => {
+          cache(["issues"], ["notes", 3], ["tags", "a", "b"]);
+
+          invalidate(client, [[]]);
+
+          expect(stale(["issues"])).toBe(true);
+          expect(stale(["notes", 3])).toBe(true);
+          expect(stale(["tags", "a", "b"])).toBe(true);
+        });
+
+        it("matches an object part partially, as the query cache does", () => {
+          cache(["issues", { list: "a", page: 2 }], ["issues", { list: "b" }]);
+
+          invalidate(client, [["issues", { list: "a" }]]);
+
+          expect(stale(["issues", { list: "a", page: 2 }])).toBe(true);
+          expect(stale(["issues", { list: "b" }])).toBe(false);
+        });
+
+        it("marks the queries of plain and object keys given together", () => {
+          cache(["notes", 1], ["issues", { list: "a", page: 2 }], ["issues", { list: "b" }], ["tags"]);
+
+          invalidate(client, [["notes"], ["issues", { list: "a" }]]);
+
+          expect(stale(["notes", 1])).toBe(true);
+          expect(stale(["issues", { list: "a", page: 2 }])).toBe(true);
+          expect(stale(["issues", { list: "b" }])).toBe(false);
+          expect(stale(["tags"])).toBe(false);
+        });
+      });
+
       it("does nothing for an empty list of keys", async () => {
         const { read } = await mountLoaded(["a"]);
 

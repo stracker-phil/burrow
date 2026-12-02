@@ -1,3 +1,4 @@
+import { closeMenu } from "../menu/menuState";
 import { overlayTakesKeys } from "../overlay/overlays";
 import { clearRegistry, getPageCommand, type PageCommand } from "./registry";
 import { isScopeActive } from "./scopes";
@@ -9,6 +10,9 @@ export interface RunPageCommandOptions {
   /** The request comes from an overlay itself (a palette row, a shortcuts sheet), so an open overlay does
    *  not hold the command back. */
   fromOverlay?: boolean;
+  /** The request is a click in the native menu bar or on a notification: deliberate, so an open overlay does
+   *  not hold it back either. The app's `page_command` listener and its notification handler pass it. */
+  fromMenuBar?: boolean;
 }
 
 let onError: PageCommandErrorHandler | null = null;
@@ -27,7 +31,9 @@ function report(error: unknown, command: PageCommand) {
 /** Whether the command's scope applies and its `when` allows it, whatever is open above the page. */
 export const isEnabled = (command: PageCommand): boolean => isScopeActive(command.scope) && command.when?.() !== false;
 
+/** Runs the command; an open `@burrow/ui` menu closes first, as a native menu does when one of its keys runs. */
 export function execute(command: PageCommand) {
+  closeMenu();
   try {
     Promise.resolve(command.run()).catch((error: unknown) => report(error, command));
   } catch (error) {
@@ -36,11 +42,11 @@ export function execute(command: PageCommand) {
 }
 
 /** Whether a command would run now, by the rules its key follows: registered, its scope active, enabled, and
- *  no sheet, popover or menu open unless it is `aboveOverlays`. For a menu's enabled state and a palette's rows. */
+ *  no sheet, popover or menu open unless it is `aboveOverlays` or the request is `fromOverlay` or `fromMenuBar`. For a menu's enabled state and a palette's rows. */
 export function canRunPageCommand(id: string, options: RunPageCommandOptions = {}): boolean {
   const command = getPageCommand(id);
   if (!command || !isEnabled(command)) return false;
-  return options.fromOverlay === true || command.aboveOverlays === true || !overlayTakesKeys();
+  return options.fromOverlay === true || options.fromMenuBar === true || command.aboveOverlays === true || !overlayTakesKeys();
 }
 
 /** Runs a command by id when it can run now (`canRunPageCommand`) and says whether it did; this is what the

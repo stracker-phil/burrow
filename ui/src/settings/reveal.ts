@@ -14,6 +14,10 @@ export const RevealContext = createContext<RevealTarget | undefined>(undefined);
 /** Opens a Settings page or detail by its address; a `DrillRow` asks through it. */
 export const OpenSettingsContext = createContext<(page: string) => void>(() => undefined);
 
+/** Opens a Settings page or detail by its address (`<page id>/<detail id>`), for a row of the app's own that
+ *  drills down as a `DrillRow` does. Inside a `SettingsWindow` page only. */
+export const useOpenSettings = (): ((page: string) => void) => useContext(OpenSettingsContext);
+
 interface RevealState {
   revealed: boolean;
   /** The `under` element, washed while the row itself has not shown up. */

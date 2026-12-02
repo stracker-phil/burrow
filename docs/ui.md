@@ -129,7 +129,7 @@ useEffect(() => installPageKeys(), []);
 | `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by" |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
 | `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
-| `runPageCommand(id, { fromOverlay })`, `canRunPageCommand(id, …)` | Runs a command by id under the same rules as its key (scope, `when`, no open overlay unless `aboveOverlays`) and says whether it ran. A palette row passes `fromOverlay` |
+| `runPageCommand(id, { fromOverlay, fromMenuBar })`, `canRunPageCommand(id, …)` | Runs a command by id under the same rules as its key (scope, `when`, no open overlay unless `aboveOverlays`) and says whether it ran. A palette row passes `fromOverlay`; the app's `page_command` listener (a click in the native menu bar) and its notification handler pass `fromMenuBar`, as both are deliberate. Every run closes an open `@burrow/ui` menu first |
 | `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
 | `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
 
@@ -148,7 +148,8 @@ const pages: SettingsPage[] = [
 
 | Export | Does |
 |---|---|
-| `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again); `navFooter` is a node fixed at the foot of the page list, outside its scroller and its search (a profile, a status) |
+| `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again); `navFooter` is a node fixed at the foot of the page list, outside its scroller and its search (a profile, a status). A picked search hit keeps its wash when the app clears `reveal` on a page change; a new `reveal` object goes before it |
+| `useOpenSettings()` | Opens a page or detail by its address from inside a page, for a row of the app's own that drills down as `DrillRow` does (one with a tile or buttons beside it) |
 | `focusSettingsSearch()` | Focuses the search field and selects its text, for an app whose ⌘F arrives from the menu; false when no Settings window is mounted |
 | `SettingsPage` | `id`, `title`, `icon?`, `group?` (runs of the same group share a heading), `intro?`, `keywords?`, `component`, `rows?` (its search index), `detail?` (`title(id)` and a component for a drill-down page with a Back control) |
 | `SettingsRow` | One index entry: `id` (the row's `anchor`), `title` (its label), `keywords?`, `under?` (the row to reveal while this one is not on the page) |
@@ -157,6 +158,7 @@ const pages: SettingsPage[] = [
 | `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading (`list` for rows that come from data and have no index entries); a row with label and description left and its control right (`anchor` for the search, `icon`, `nested` to indent it under the switch above); a switch row (`<input type="checkbox" role="switch">`); a row that opens a detail page |
 | `SettingsFilter` | A filter field for the top of a long page: `value`, `onChange`, `label`; Escape clears it first |
 | `TextField`, `NumberField`, `TimeField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere |
+| `useDraft({ value, onCommit, check?, required?, commitSteps? })` | The same behavior for an app's own input (a date): spread `onChange`, `onBlur` and `onKeyDown` on it, show `text`, and `error` below it |
 | `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
 | | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
 | `FixedShortcutRow`, `KeyCaps` | A key that cannot be changed, as a row of key caps without controls; the caps alone, from a binding |
@@ -234,7 +236,9 @@ Props beyond the example: `footer` (a node, or a function of the highlighted row
 buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
 `preventDefault` claims the key, e.g. ⌘↩), `variant="panel"` for a palette that is its own window (drawn in
 place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does),
-`emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits).
+`emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits),
+`aside` (a short line at the end of the field's row, a node or a function of the highlighted row, e.g. what the
+rows hold), `onHighlight(row)` (the highlighted row each time it changes, for rows or texts that follow it).
 
 Keys: ↑↓ move over enabled rows and wrap; ↩ runs the highlighted row. While `loading`, the shown rows stay
 and a pressed ↩ is kept: it runs the highlighted row once loading ends, unless the query changed meanwhile.
@@ -278,10 +282,10 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | Export | Does |
 |---|---|
 | `createQueryClient({ onError })` | The window's client: `staleTime: Infinity`, no retry, no refetch on focus or reconnect. `onError` gets every failed read unless the query has `meta: { quiet: true }` (a page that shows the failure itself) |
-| `invalidate(client, keys)` | Marks every query under one of the keys stale and refetches the shown ones. A read that is running is not restarted but runs once more after it settles, so no change is lost and a burst of events costs one more read. A hidden window fetches nothing |
+| `invalidate(client, keys)` | Marks every query under one of the keys stale and refetches the shown ones. A read that is running is not restarted but runs once more after it settles, so no change is lost and a burst of events costs one more read. A hidden window fetches nothing. Keys of plain values are matched by hash, so a large cache costs one pass |
 | `catchUpOnShow(client)` | Refetches what went stale while the window was hidden when it shows again; returns the remover. Without it a hidden window never catches up |
 | `invalidateEvent(client, table, event)`, `Invalidations<E>` | A table from event names to the keys they invalidate, and the call for the app's listener |
-| `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration; an app adds fields by augmenting `ReadMeta` in `@burrow/ui/query` |
+| `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration. A type, not an interface, so a misspelt key fails to compile; it cannot be augmented |
 
 ## Shell pieces (`sidebar/`, `splitter/`, `shortcuts/`)
 

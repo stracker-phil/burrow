@@ -1,9 +1,13 @@
-import { render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canRunPageCommand,
+  closeMenu,
   installPageKeys,
+  isMenuOpen,
+  MenuHost,
+  openMenu,
   registerPageCommands,
   registerPageScope,
   resetOverlays,
@@ -22,7 +26,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  resetOverlays();
+  act(() => {
+    closeMenu();
+    resetOverlays();
+  });
 });
 
 function OverlayProbe({ kind }: { kind: OverlayKind }) {
@@ -60,6 +67,24 @@ const cases: Case[] = [
   { name: "runs while only a float is open", overlay: "float", expected: true },
   { name: "runs under a sheet when the command is aboveOverlays", command: { aboveOverlays: true }, overlay: "sheet", expected: true },
   { name: "runs under a sheet when the request is fromOverlay", options: { fromOverlay: true }, overlay: "sheet", expected: true },
+  { name: "runs under a sheet when the request is fromMenuBar", options: { fromMenuBar: true }, overlay: "sheet", expected: true },
+  { name: "runs under a popover when the request is fromMenuBar", options: { fromMenuBar: true }, overlay: "popover", expected: true },
+  { name: "does nothing under a sheet when neither option is set", options: {}, overlay: "sheet", expected: false },
+  {
+    name: "honours when under an overlay when fromMenuBar",
+    command: { when: () => false },
+    options: { fromMenuBar: true },
+    overlay: "sheet",
+    expected: false,
+  },
+  {
+    name: "honours the scope under an overlay when fromMenuBar",
+    command: { scope: "canvas" },
+    scopeActive: false,
+    options: { fromMenuBar: true },
+    overlay: "sheet",
+    expected: false,
+  },
   {
     name: "honours when under an overlay when fromOverlay",
     command: { when: () => false },
@@ -103,6 +128,84 @@ describe("runPageCommand and canRunPageCommand", () => {
     unmount();
     expect(runPageCommand("sketch.open")).toBe(true);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("an open menu", () => {
+  const openActions = () => {
+    act(() => openMenu([{ text: "Archive", run: () => {} }], { x: 20, y: 30 }, "Actions"));
+  };
+
+  it("closes when a command runs from the menu bar, and the command ran", () => {
+    const run = vi.fn();
+    registerPageCommands([command("sketch.open", { run })]);
+    render(<MenuHost />);
+    openActions();
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    let ran = false;
+    act(() => {
+      ran = runPageCommand("sketch.open", { fromMenuBar: true });
+    });
+
+    expect(ran).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(isMenuOpen()).toBe(false);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("closes when a command runs from an overlay", () => {
+    registerPageCommands([command("sketch.open")]);
+    render(<MenuHost />);
+    openActions();
+
+    act(() => {
+      runPageCommand("sketch.open", { fromOverlay: true });
+    });
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("stays open when the command is unknown", () => {
+    render(<MenuHost />);
+    openActions();
+
+    act(() => {
+      runPageCommand("sketch.missing", { fromMenuBar: true });
+    });
+
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  it("stays open when the command is held back", () => {
+    registerPageCommands([command("sketch.open", { when: () => false })]);
+    render(<MenuHost />);
+    openActions();
+
+    act(() => {
+      runPageCommand("sketch.open", { fromMenuBar: true });
+    });
+
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
+  it("closes when a page key runs a command", () => {
+    const run = vi.fn();
+    registerPageCommands([command("sketch.open", { defaultBinding: "Mod+K", aboveOverlays: true, run })]);
+    const removeKeys = installPageKeys();
+    try {
+      render(<MenuHost />);
+      openActions();
+
+      act(() => {
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true, cancelable: true }));
+      });
+
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    } finally {
+      removeKeys();
+    }
   });
 });
 
