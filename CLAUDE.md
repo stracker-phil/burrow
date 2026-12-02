@@ -50,7 +50,8 @@ The apps it serves (read them for reference code; never write to them from here)
   `CHANGELOG.md` (ADR 0006, `docs/releasing.md`).
 - Refactor continuously: files over ~400 lines of production code get split into focused modules.
 - Keep modules small, isolated and replaceable: pure cores, a trait only where a second implementation
-  exists today. No speculative abstractions; a component moves in when two apps need it.
+  exists today. No speculative abstractions, but no waiting for a second app either: what works in one app and another app
+  would use as is moves in, so the next app finds it instead of building its own.
 - Demo data only (`.claude/rules/demo-data.md`). No path under the owner's home, no real names beyond the
   author line, no tokens.
 - UI components follow the family design language (`plugin/skills/app-blueprint/references/ux.md`) and

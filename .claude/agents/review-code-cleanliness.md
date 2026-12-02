@@ -49,7 +49,8 @@ If the caller names a file without a mode, default to `CHANGES in`.
 - Shared code that knows an app: an import of an app's store, texts, `api` module or name; `@tauri-apps/*`
   in `ui/`; a Tauri type in `burrow-core`.
 - Visible text written into a component instead of a prop with an English default.
-- A new export in `ui/src/index.ts` or a new `pub` item that no two apps need today.
+- A new export in `ui/src/index.ts` or a new `pub` item that carries one app's domain, data shape or layout
+  quirk, so no other app could use it as is.
 - A changed export, prop meaning or `pub` signature without a line under **Unreleased → Migration** in
   `CHANGELOG.md`.
 - Components subscribing to a whole store or holding state an app should own.
