@@ -1,8 +1,8 @@
 # Family decision catalog
 
 The decisions the owner's macOS apps share. This file is the single maintained source; the apps' ADRs
-are copies adapted to each app. It changes only with the owner's explicit consent (see `record.md`); every
-approved change is listed in `log.md`.
+are copies adapted to each app. Burrow sessions change it and report afterwards (see `record.md`); every
+change is listed in `log.md`.
 
 Each entry has a stable **slug** (templates reference it as `{{adr:<slug>}}`), its **Decision**, the **Why**,
 what was **Rejected**, **Options** where apps legitimately differ, and a **Reference**: Burrow's export where

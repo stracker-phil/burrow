@@ -47,7 +47,7 @@ Two rounds are in, Taskboard has adopted them, and its feedback is released (see
 | # | Step | Notes |
 |---|---|---|
 | 1 | Look at every component in the playground, in both schemes, and click each control twice | Before the next adoption: several look changes showed only in Taskboard's running app |
-| 2 | The upgrade mode of the plugin (see **Plugin**) | Taskboard is the first app to move to a newer tag and its test case |
+| 2 | Taskboard moves to the next tag through the plugin's `upgrade` mode | The mode's first run; what it misses goes into `upgrade.md` |
 | 3 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
 | 4 | Candidates not in Burrow yet | See the table below |
 
@@ -129,13 +129,12 @@ must stay in each app, so each keeps its `AppError` and maps Burrow's errors int
 
 | Item | Direction |
 |---|---|
-| Upgrade mode | a mode of the skill that moves an app to a new Burrow tag by following the changelog's Migration and Behavior changes; first in line, with Taskboard as its test case |
 | Generic agents (`ci`, `write-ts-unit-test`, `write-rust-unit-test`, `review-code-cleanliness`) | into the plugin, reading the app's commands from its `CLAUDE.md`; the per-app copies go |
 | `clean-up-code` skill | into the plugin as is |
 | Shared scripts | `release.sh`, `install.sh` and the signing scripts into the plugin, configured by bundle id; an "adopt step" skill with the rules every adoption step repeats |
 | Dev hooks over the debug socket | `menu dump` (the plan as JSON), `menu click <id>` (through `MenuBar::clicked`), `screenshot <window label>`, `key <chord>`, in `burrow-tauri`'s `dev`; one `burrow dev` CLI that finds the debug app by bundle id. Replaces AppleScript, which matched the release app by process name, and `pgrep` patterns that miss launches with options |
 | Template drift check | a quick plugin command that compares an app with `templates/`; `align` covers it inside a full audit |
-| Catalog references | entries point their **Reference** at Burrow modules as they land (owner's consent per change) |
+| Catalog references | entries point their **Reference** at Burrow modules as they land |
 
 ## Stays in the apps
 

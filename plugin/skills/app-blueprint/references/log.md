@@ -1,6 +1,12 @@
 # Catalog log
 
-Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
+Every change, newest first: date, what changed, the app it came from.
+
+- 2026-12-02: new mode `upgrade` (`upgrade.md`, SKILL.md): an app moves to a newer Burrow tag by the
+  changelog's Migration and Behavior changes, on the local checkout, pinning the tag in the last step.
+- 2026-12-02: who changes the catalog (record.md, SKILL.md, decisions.md header, ship-step item 8,
+  new-app.md): a Burrow session applies its recommendation, logs it and reports afterwards; the owner is no
+  approval step (the owner, 2026-12-02). App sessions name candidates instead of asking.
 
 - 2026-12-02: align.md: a template file the app lacks counts as a difference; the process phase gives each
   differing process file an outcome, upgrade or confirm (the owner keeps it, an ADR records why). Approved

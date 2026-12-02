@@ -208,6 +208,8 @@ that tag. Outside a plan, switch back before committing.
 
 ## Upgrading
 
+The plugin's `upgrade` mode (`burrow:app-blueprint upgrade`) writes the plan for these steps.
+
 1. Read `CHANGELOG.md` from the app's tag to the new one: every breaking change lists its migration steps,
    and every **Behavior changes** line is a check in the running debug app.
 2. Change the tag in `package.json` and `Cargo.toml`, run `bun install` and `cargo update -p burrow-core -p

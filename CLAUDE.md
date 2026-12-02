@@ -38,9 +38,9 @@ The apps it serves (read them for reference code; never write to them from here)
 - Write unit tests for every change and run them (through the `ci` agent) before every commit; tests and
   lint must be green.
 - Tests pin behavior, not internals: public interfaces only, no log assertions, no call counts.
-- **The catalog changes only with the owner's consent** (`.claude/rules/catalog.md`): everything under
-  `plugin/skills/app-blueprint/` is edited only after the owner said yes to the exact text. Edit it here, in
-  the repository, never in the installed plugin's cache.
+- **The catalog changes on Burrow's recommendation** (`.claude/rules/catalog.md`): a Burrow session edits
+  `plugin/skills/app-blueprint/` without asking, logs each change and reports it afterwards; the owner is no
+  approval step. Edit it here, in the repository, never in the installed plugin's cache.
 - **Shared code knows no app** (ADR 0007): no app's store, texts, API or names in `ui/` or `crates/`; what
   differs per app comes in as props, callbacks or trait implementations (`.claude/rules/public-api.md`).
 - **Code moves in from an app, not the other way** (ADR 0008, `docs/extracting.md`): a module enters Burrow
