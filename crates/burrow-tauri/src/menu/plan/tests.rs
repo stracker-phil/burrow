@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::super::shortcuts::{KeyRefusal, MenuShortcut};
 use super::*;
 
 #[derive(Default)]
@@ -58,6 +59,10 @@ fn planned_item_of(label: &str, command: &str) -> PlannedItem {
         check: false,
         enabled: true,
         checked: false,
+        key_hint: None,
+        takes_key: true,
+        default_key: None,
+        key: None,
     }
 }
 
@@ -445,4 +450,527 @@ fn a_command_becoming_unknown_asks_for_a_rebuild() {
     let next = plan_of(std::slice::from_ref(&menu), &Fake::knowing(&["app:a"]));
 
     assert_eq!(next.update_from(&shown), Update::Rebuild);
+}
+
+fn submenu_entry(id: &str, title: &str, entries: Vec<Entry>) -> Entry {
+    Entry::Submenu(Submenu::new(id, title, entries))
+}
+
+fn planned_submenu(id: &str, title: &str, entries: Vec<PlannedEntry>) -> PlannedEntry {
+    PlannedEntry::Submenu(PlannedSubmenu {
+        id: id.into(),
+        title: title.into(),
+        entries,
+    })
+}
+
+fn bar(entries: Vec<PlannedEntry>) -> Plan {
+    Plan {
+        menus: vec![PlannedMenu {
+            title: "Menu".into(),
+            entries,
+        }],
+    }
+}
+
+fn with_override(command: &str, binding: Option<&str>) -> KeyOverrides {
+    let mut overrides = KeyOverrides::new();
+    overrides.insert(command.into(), binding.map(String::from));
+    overrides
+}
+
+fn paused(menus: &[MenuSpec], status: &Fake, overrides: &KeyOverrides) -> Plan {
+    super::plan_with(menus, status, overrides, PlanOptions { keys_paused: true })
+}
+
+fn single_item(item: Item, overrides: &KeyOverrides) -> PlannedItem {
+    let status = Fake::knowing(&["app:a"]);
+    let menu = MenuSpec::new("Menu", [Entry::Item(item)]);
+    plan(&[menu], &status, overrides)
+        .item("app:a")
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn a_submenu_plans_its_entries_by_the_rules_of_a_menu() {
+    let status = Fake::knowing(&["app:a", "app:b"]);
+
+    let entries = one_menu(
+        vec![submenu_entry(
+            "recent",
+            "Recent",
+            vec![
+                Entry::Separator,
+                item("A", "app:a"),
+                Entry::Separator,
+                item("X", "app:x"),
+                Entry::Separator,
+                item("B", "app:b"),
+                Entry::Separator,
+            ],
+        )],
+        &status,
+    );
+
+    assert_eq!(
+        entries,
+        vec![planned_submenu(
+            "recent",
+            "Recent",
+            vec![
+                planned("A", "app:a"),
+                PlannedEntry::Separator,
+                planned("B", "app:b")
+            ]
+        )]
+    );
+}
+
+#[test]
+fn an_empty_submenu_is_left_out_unless_it_has_an_empty_text() {
+    let status = Fake::knowing(&["app:a"]);
+    let entries =
+        |submenu: Submenu| one_menu(vec![item("A", "app:a"), Entry::Submenu(submenu)], &status);
+
+    assert_eq!(
+        entries(Submenu::new("recent", "Recent", [item("X", "app:x")])),
+        vec![planned("A", "app:a")]
+    );
+    assert_eq!(
+        entries(Submenu::new("recent", "Recent", []).empty("No Recent Items")),
+        vec![
+            planned("A", "app:a"),
+            planned_submenu(
+                "recent",
+                "Recent",
+                vec![PlannedEntry::Placeholder("No Recent Items".into())]
+            )
+        ]
+    );
+}
+
+#[test]
+fn checked_decides_the_checkmark_whatever_the_bus_says() {
+    let status = Fake::knowing(&["app:a", "app:b"]).checking("app:a");
+    let menu = MenuSpec::new(
+        "Menu",
+        [
+            Entry::Item(Item::new("A", "app:a").checked(false)),
+            Entry::Item(Item::new("B", "app:b").checked(true)),
+        ],
+    );
+
+    let result = plan_of(&[menu], &status);
+
+    let marks: Vec<_> = result.items().map(|(_, i)| (i.check, i.checked)).collect();
+    assert_eq!(marks, vec![(true, false), (true, true)]);
+}
+
+#[test]
+fn a_plain_check_item_asks_the_bus_for_its_checkmark() {
+    let status = Fake::knowing(&["app:a", "app:b"]).checking("app:a");
+    let menu = MenuSpec::new(
+        "Menu",
+        [
+            Entry::Item(Item::new("A", "app:a").check()),
+            Entry::Item(Item::new("B", "app:b").check()),
+        ],
+    );
+
+    let result = plan_of(&[menu], &status);
+
+    let marks: Vec<_> = result.items().map(|(_, i)| i.checked).collect();
+    assert_eq!(marks, vec![true, false]);
+}
+
+#[test]
+fn an_item_without_a_key_has_none_even_when_the_owner_bound_one() {
+    let item = Item::new("Quit", "app:a").key("Mod+Q").no_key();
+
+    let planned = single_item(item, &with_override("app:a", Some("Mod+J")));
+
+    assert_eq!(
+        planned,
+        PlannedItem {
+            takes_key: false,
+            ..planned_item_of("Quit", "app:a")
+        }
+    );
+}
+
+#[test]
+fn a_key_the_menu_cannot_carry_gives_no_accelerator_and_not_the_default() {
+    let item = Item::new("Copy Value", "app:a").key("Mod+K");
+
+    let planned = single_item(item, &with_override("app:a", Some("Y")));
+
+    assert_eq!(planned.accelerator, None);
+    assert_eq!(planned.key.as_deref(), Some("Y"));
+    assert_eq!(planned.default_key.as_deref(), Some("Mod+K"));
+}
+
+#[test]
+fn a_key_the_menu_cannot_carry_is_shown_after_the_label() {
+    for (binding, hint) in [("Y", "Y"), ("Shift+Y", "⇧Y")] {
+        let item = Item::new("Copy Value", "app:a");
+
+        let planned = single_item(item, &with_override("app:a", Some(binding)));
+
+        assert_eq!(planned.key_hint.as_deref(), Some(hint), "{binding}");
+        assert_eq!(planned.text(), format!("Copy Value ({hint})"), "{binding}");
+    }
+}
+
+#[test]
+fn an_item_with_a_menu_key_or_none_shows_only_its_label() {
+    for key in [Some("Mod+K"), None] {
+        let mut item = Item::new("Copy Value", "app:a");
+        item.key = key.map(String::from);
+
+        let planned = single_item(item, &KeyOverrides::new());
+
+        assert_eq!(planned.key_hint, None, "{key:?}");
+        assert_eq!(planned.text(), "Copy Value", "{key:?}");
+    }
+}
+
+#[test]
+fn a_bare_function_key_is_an_accelerator() {
+    let planned = single_item(Item::new("Reload", "app:a").key("F5"), &KeyOverrides::new());
+
+    assert_eq!(planned.accelerator.as_deref(), Some("F5"));
+    assert_eq!(planned.key_hint, None);
+}
+
+#[test]
+fn resting_keys_leave_no_accelerator_and_no_native_entries() {
+    let status = Fake::knowing(&["app:a", "app:b"]);
+    let menus = [
+        MenuSpec::new(
+            "File",
+            [
+                item("X", "app:x"),
+                Entry::Item(Item::new("A", "app:a").key("Mod+K")),
+                Entry::Item(Item::new("B", "app:b").key("Mod+J")),
+                Entry::Separator,
+                Native::Quit.into(),
+            ],
+        ),
+        MenuSpec::new("Edit", [Native::Copy.into()]),
+        MenuSpec::new("Gone", [item("X", "app:x")]),
+    ];
+    let overrides = with_override("app:b", Some("Y"));
+
+    let resting = paused(&menus, &status, &overrides);
+    let active = plan(&menus, &status, &overrides);
+
+    let titles: Vec<_> = resting.menus.iter().map(|m| m.title.as_str()).collect();
+    assert_eq!(titles, vec!["File", "Edit"]);
+    assert_eq!(resting.menus[1].entries, Vec::<PlannedEntry>::new());
+    assert_eq!(resting.menus[0].entries.len(), 2);
+    for command in ["app:a", "app:b"] {
+        let (resting, active) = (
+            resting.item(command).unwrap(),
+            active.item(command).unwrap(),
+        );
+        assert_eq!(resting.accelerator, None, "{command}");
+        assert_eq!(resting.key, active.key, "{command}");
+        assert_eq!(resting.default_key, active.default_key, "{command}");
+        assert_eq!(resting.key_hint, active.key_hint, "{command}");
+    }
+    assert_eq!(
+        active.item("app:a").unwrap().accelerator.as_deref(),
+        Some("CmdOrCtrl+K")
+    );
+    assert_eq!(
+        resting.item("app:b").unwrap().key_hint.as_deref(),
+        Some("Y")
+    );
+}
+
+#[test]
+fn a_refilled_submenu_carries_only_its_new_entries() {
+    let a = || planned("A", "app:a");
+    let shown = bar(vec![
+        a(),
+        planned_submenu("recent", "Recent", vec![planned("B", "app:b")]),
+    ]);
+    let next = bar(vec![
+        a(),
+        planned_submenu(
+            "recent",
+            "Recent",
+            vec![planned("B", "app:b"), planned("C", "app:c")],
+        ),
+    ]);
+
+    assert_eq!(
+        next.update_from(&shown),
+        Update::Refill {
+            states: vec![],
+            submenus: vec![SubmenuChange {
+                id: "recent".into(),
+                entries: vec![planned("B", "app:b"), planned("C", "app:c")],
+            }],
+        }
+    );
+}
+
+#[test]
+fn states_outside_a_refilled_submenu_are_set_and_those_inside_are_not() {
+    let disabled = |label, command| PlannedItem {
+        enabled: false,
+        ..planned_item_of(label, command)
+    };
+    let shown = bar(vec![
+        planned("A", "app:a"),
+        planned_submenu(
+            "recent",
+            "Recent",
+            vec![planned("B", "app:b"), planned("X", "app:x")],
+        ),
+    ]);
+    let next = bar(vec![
+        PlannedEntry::Item(disabled("A", "app:a")),
+        planned_submenu(
+            "recent",
+            "Recent",
+            vec![
+                PlannedEntry::Item(disabled("B", "app:b")),
+                planned("Y", "app:y"),
+            ],
+        ),
+    ]);
+
+    let Update::Refill { states, submenus } = next.update_from(&shown) else {
+        panic!("expected a refill");
+    };
+
+    assert_eq!(
+        states,
+        vec![ItemChange {
+            command: "app:a".into(),
+            enabled: Some(false),
+            checked: None
+        }]
+    );
+    assert_eq!(submenus.len(), 1);
+}
+
+#[test]
+fn a_nested_submenu_that_differs_is_refilled_alone() {
+    let outer = |inner: Vec<PlannedEntry>| {
+        bar(vec![planned_submenu(
+            "outer",
+            "Outer",
+            vec![
+                planned("B", "app:b"),
+                planned_submenu("inner", "Inner", inner),
+            ],
+        )])
+    };
+    let shown = outer(vec![planned("C", "app:c")]);
+    let next = outer(vec![planned("C", "app:c"), planned("D", "app:d")]);
+
+    assert_eq!(
+        next.update_from(&shown),
+        Update::Refill {
+            states: vec![],
+            submenus: vec![SubmenuChange {
+                id: "inner".into(),
+                entries: vec![planned("C", "app:c"), planned("D", "app:d")],
+            }],
+        }
+    );
+}
+
+#[test]
+fn a_nested_submenu_with_another_title_or_id_refills_its_parent() {
+    let outer = |id: &str, title: &str| {
+        bar(vec![planned_submenu(
+            "outer",
+            "Outer",
+            vec![planned_submenu(id, title, vec![planned("C", "app:c")])],
+        )])
+    };
+    let shown = outer("inner", "Inner");
+
+    for (id, title) in [("inner", "Other"), ("other", "Inner")] {
+        let next = outer(id, title);
+
+        assert_eq!(
+            next.update_from(&shown),
+            Update::Refill {
+                states: vec![],
+                submenus: vec![SubmenuChange {
+                    id: "outer".into(),
+                    entries: vec![planned_submenu(id, title, vec![planned("C", "app:c")])],
+                }],
+            },
+            "{id} {title}"
+        );
+    }
+}
+
+#[test]
+fn a_submenu_title_changing_in_a_bar_menu_asks_for_a_rebuild() {
+    let with_title = |title: &str| {
+        bar(vec![planned_submenu(
+            "recent",
+            title,
+            vec![planned("A", "app:a")],
+        )])
+    };
+
+    assert_eq!(
+        with_title("Other").update_from(&with_title("Recent")),
+        Update::Rebuild
+    );
+}
+
+#[test]
+fn a_top_level_key_hint_difference_asks_for_a_rebuild() {
+    let shown = bar(vec![planned("A", "app:a")]);
+    let next = bar(vec![PlannedEntry::Item(PlannedItem {
+        key_hint: Some("Y".into()),
+        ..planned_item_of("A", "app:a")
+    })]);
+
+    assert_eq!(next.update_from(&shown), Update::Rebuild);
+}
+
+#[test]
+fn states_changing_inside_an_unchanged_submenu_stay_in_place() {
+    let submenu = |enabled: bool, checked: bool| {
+        bar(vec![planned_submenu(
+            "recent",
+            "Recent",
+            vec![PlannedEntry::Item(PlannedItem {
+                enabled,
+                checked,
+                ..planned_item_of("B", "app:b")
+            })],
+        )])
+    };
+
+    assert_eq!(
+        submenu(false, true).update_from(&submenu(true, false)),
+        Update::InPlace(vec![ItemChange {
+            command: "app:b".into(),
+            enabled: Some(false),
+            checked: Some(true)
+        }])
+    );
+}
+
+#[test]
+fn pausing_the_keys_rebuilds_when_an_item_has_a_key_or_a_menu_has_a_native_entry() {
+    let status = Fake::knowing(&["app:a"]);
+    let keyed = [MenuSpec::new(
+        "Menu",
+        [Entry::Item(Item::new("A", "app:a").key("Mod+K"))],
+    )];
+    let native = [MenuSpec::new(
+        "Menu",
+        [item("A", "app:a"), Native::Quit.into()],
+    )];
+    let neither = [MenuSpec::new("Menu", [item("A", "app:a")])];
+    let none = KeyOverrides::new();
+
+    for (what, menus, expected) in [
+        ("keyed", &keyed, Update::Rebuild),
+        ("native", &native, Update::Rebuild),
+        ("neither", &neither, Update::InPlace(vec![])),
+    ] {
+        let resting = paused(menus, &status, &none);
+        let active = plan(menus, &status, &none);
+
+        assert_eq!(resting.update_from(&active), expected, "{what} pausing");
+        assert_eq!(active.update_from(&resting), expected, "{what} resuming");
+    }
+}
+
+#[test]
+fn shortcuts_list_the_items_that_take_a_key_in_menu_order() {
+    let status =
+        Fake::knowing(&["app:a", "app:b", "app:c", "app:d", "app:e", "app:q"]).disabling("app:b");
+    let menus = [
+        MenuSpec::new(
+            "File",
+            [
+                Entry::Item(Item::new("A", "app:a").key("Mod+Shift+K")),
+                item("B", "app:b"),
+                Entry::Item(Item::new("Q", "app:q").key("Mod+Q").no_key()),
+                submenu_entry("recent", "Recent", vec![item("C", "app:c")]),
+            ],
+        ),
+        MenuSpec::new(
+            "Edit",
+            [
+                item("A again", "app:a"),
+                Entry::Item(Item::new("E", "app:e").no_key()),
+                item("D", "app:d"),
+            ],
+        ),
+    ];
+    let overrides = with_override("app:c", Some("Mod+J"));
+    let expected =
+        |menu: &str, label: &str, command: &str, default: Option<&str>, key: Option<&str>| {
+            MenuShortcut {
+                menu: menu.into(),
+                label: label.into(),
+                command: command.into(),
+                default_key: default.map(String::from),
+                key: key.map(String::from),
+            }
+        };
+
+    let listed = plan(&menus, &status, &overrides).shortcuts();
+
+    assert_eq!(
+        listed,
+        vec![
+            expected(
+                "File",
+                "A",
+                "app:a",
+                Some("Mod+Shift+K"),
+                Some("Mod+Shift+K")
+            ),
+            expected("File", "B", "app:b", None, None),
+            expected("File", "C", "app:c", None, Some("Mod+J")),
+            expected("Edit", "D", "app:d", None, None),
+        ]
+    );
+    assert_eq!(paused(&menus, &status, &overrides).shortcuts(), listed);
+}
+
+#[test]
+fn a_recorded_key_is_checked_against_the_commands_menu_item() {
+    let status = Fake::knowing(&["app:a", "app:q"]);
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            item("A", "app:a"),
+            Entry::Item(Item::new("Q", "app:q").no_key()),
+        ],
+    )];
+    let shown = plan_of(&menus, &status);
+
+    for (command, binding, expected) in [
+        ("app:a", "not a key", Err(KeyRefusal::Unreadable)),
+        ("app:none", "not a key", Err(KeyRefusal::Unreadable)),
+        ("app:q", "cmd+k", Err(KeyRefusal::TakesNoKey)),
+        ("app:a", "Y", Err(KeyRefusal::NotOnMenu("Y".into()))),
+        ("app:a", "cmd+k", Ok("Mod+K".to_string())),
+        ("app:none", "cmd+k", Ok("Mod+K".to_string())),
+        ("app:none", "Y", Ok("Y".to_string())),
+    ] {
+        assert_eq!(
+            shown.check_key(command, binding),
+            expected,
+            "{command} {binding}"
+        );
+    }
 }

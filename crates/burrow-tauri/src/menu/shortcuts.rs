@@ -1,0 +1,79 @@
+//! The menu's keys as Settings → Shortcuts lists them, and the check a recorded key passes before the app
+//! stores it. Pure: both read a `Plan`.
+
+use std::collections::BTreeSet;
+use std::fmt;
+
+use burrow_core::keys::normalize;
+
+use super::keys::menu_accelerator;
+use super::plan::Plan;
+
+/// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MenuShortcut {
+    /// The title of the bar's menu that holds the item, also for an item of a submenu.
+    pub menu: String,
+    pub label: String,
+    pub command: String,
+    /// The item's own key.
+    pub default_key: Option<String>,
+    /// The key the command has now: the owner's, which may be none, else the default.
+    pub key: Option<String>,
+}
+
+/// Why a key cannot go on a command's menu item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyRefusal {
+    /// The text names no single key.
+    Unreadable,
+    /// The command's item takes no key at all (`Item::no_key`).
+    TakesNoKey,
+    /// A real key, here in its stored form, that a menu item may not carry: it has no ⌘ or ⌃ and is no
+    /// function key, or Tauri has no name for it. An app whose page handles the key may store it anyway;
+    /// the item then shows it after its label.
+    NotOnMenu(String),
+}
+
+impl fmt::Display for KeyRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unreadable => write!(f, "This is not a key."),
+            Self::TakesNoKey => write!(f, "This menu item takes no shortcut."),
+            Self::NotOnMenu(_) => write!(f, "A menu shortcut needs ⌘ or ⌃, or is a function key."),
+        }
+    }
+}
+
+impl std::error::Error for KeyRefusal {}
+
+impl Plan {
+    /// Every item that takes a key, enabled or not, in menu order, with its default and its current key.
+    /// A command with several items is listed once, as its first item. It reads the same while the keys
+    /// rest.
+    pub fn shortcuts(&self) -> Vec<MenuShortcut> {
+        let mut listed = BTreeSet::new();
+        self.items()
+            .filter(|(_, item)| item.takes_key && listed.insert(item.command.as_str()))
+            .map(|(menu, item)| MenuShortcut {
+                menu: menu.to_string(),
+                label: item.label.clone(),
+                command: item.command.clone(),
+                default_key: item.default_key.clone(),
+                key: item.key.clone(),
+            })
+            .collect()
+    }
+
+    /// The stored form of a key recorded for `command`, or why its menu item cannot carry it. A command
+    /// without an item (one only the page runs) may take any key.
+    pub fn check_key(&self, command: &str, binding: &str) -> Result<String, KeyRefusal> {
+        let stored = normalize(binding).ok_or(KeyRefusal::Unreadable)?;
+        match self.item(command) {
+            None => Ok(stored),
+            Some(item) if !item.takes_key => Err(KeyRefusal::TakesNoKey),
+            Some(_) if menu_accelerator(&stored).is_none() => Err(KeyRefusal::NotOnMenu(stored)),
+            Some(_) => Ok(stored),
+        }
+    }
+}

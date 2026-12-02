@@ -13,31 +13,44 @@ app converts it once (`impl From<SaveError> for AppError`), in its own words and
 |---|---|---|
 | `lock` | `MutexExt::lock_unpoisoned`, `RwLockExt::{read_unpoisoned, write_unpoisoned}` | Lock access that survives a poisoned lock; for values updated in a single call |
 | `fs` | `create_private_dir(dir)` | Creates a folder 0700 and tightens an existing one (config dir, log dir) |
-| | `write_atomic(path, bytes, mode)` | A new, randomly named temp file beside `path`, fsync, rename; never writes through a planted link |
+| | `write_atomic(path, bytes, mode)` | A new, randomly named temp file beside `path`, fsync, rename, then the folder is synced so the new name survives a power cut; never writes through a planted link |
+| | `write_atomic_keeping_mode(path, bytes, new_file_mode)` | The same for a file in a folder the owner picked: the new file keeps the permission bits of the one it replaces; a new file gets `new_file_mode`. A link at `path` is replaced, never followed |
 | `json_file` | `JsonFile::{new, read_only, path, load, save}` | A private JSON document: a missing file loads `T::default()`, a broken one is moved aside to `<name>.<UTC stamp>.corrupt`, `save` writes 0600 atomically in a 0700 folder |
 | | `SaveError::{Unreadable(path), ReadOnly(path), Io(error)}` | `Unreadable`: the broken file could not be moved aside, so it is not overwritten. `ReadOnly`: a save through `JsonFile::read_only`, which also never moves a file aside |
+| | `load_existing()`, `keep_copy()` | `load_existing` is `None` for a missing or broken file, so a caller can tell "nothing there" from defaults. `keep_copy` puts the file's bytes beside it as `<name>.<UTC stamp>.dropped` (0600) before a repair that loses data is saved |
 | `json_store` | `JsonStore::{open, open_with(path, repair)}` | A `JsonFile` with its value in memory, for the app's own process; `repair` shapes the loaded value. Clones share the value |
 | | `JsonStore::open_read_only(path, repair)` | For a second process (CLI, MCP server, helper): never moves a file aside or writes; a changing update fails with `SaveError::ReadOnly` |
+| | `JsonStore::open_repairing(path, repair)`, `open_keeping_dropped(path, repair)` | `repair` gets the raw JSON and builds the value, so one bad field does not move the whole file aside. With `open_keeping_dropped` it also says whether it lost data: then a `.dropped` copy is kept and the repaired value is saved at once |
+| | `JsonStore::in_memory(value)` | A store without a file, for an app's tests and `Default` |
 | | `read(f)`, `update(f)`, `update_async(f)` | `update` is the one way to change the value: `f` changes a copy, the copy is saved, then swapped in, so a failed save or a panic keeps the old value; an unchanged value is not written. `update_async` saves on tokio's blocking pool, for async commands |
+| | `try_update(f)` | For an `f` that can refuse: on `Err` nothing is saved and the value stays as it was, even if `f` changed its copy first. `update` saves whatever `f` changed, whatever it returns |
 | `bus` | `CommandBus<H, E, T>::new(report)` | The app's commands by id, without a Tauri type: `H` is the host handlers act on (an `AppHandle`, a test double), `E` the app's error (`From<BusError>`), `T` the title type (`&'static str`, or a translated text so a missing translation does not compile). `report` gets every failure of `run` |
 | | `Command::new(id, title)` → `.help`, `.hidden`, `.quits`, `.enabled_when`, `.checked_when`, `.run` / `.run_now` | One command. `.family(arg)` makes it a prefix family (`app:settings:<page>`) whose handler and checks get the argument (`.enabled_for`, `.checked_for`, `.choices`, `.argument_from_words`) |
 | | `add`, `add_family`, `knows`, `info`, `family`, `state`, `is_enabled`, `is_checked`, `list(host)` | Registration and lookup; an exact id goes before a family, the longest prefix wins. `list` gives every command with its state now, for the palette |
 | | `start(host, id)`, `run_or_err`, `run` | `start` refuses an unknown id or a disabled command with `E::from(BusError::Unknown \| Disabled)` before any work runs; `run` reports instead of returning |
 | | `available(host)`, `CommandStatus` | The bus as "does it exist, is it enabled, is it checked", which the menu plan reads |
+| | `Command::with(meta)`, `Info::meta::<M>()` | A value of the app's own type on a command (its scope, its default key, whether it writes), read back through `info(id)` |
+| | `guard(f)`, `Guard::{Run, Handled}` | One check before every command starts, after the bus's own: let it run, do something else instead (`Handled`, the run counts as done), or refuse with the app's error. For a precondition many commands share; greying an item stays `enabled_when` |
 | `instance` | `forward_or_lock(config_dir, lock_name, socket, message, timeouts)` | The first thing a launch does: hand `message` to the running instance (`Launch::Forwarded`) or become it (`Launch::Owner(lock)`). A lock error is `LaunchError::Lock`: a launch never goes on unlocked. While another process holds the lock but does not answer yet, it waits up to `timeouts.startup` |
 | | `lock(config_dir, lock_name)`, `InstanceLock` | The instance lock alone; `None` while another process holds it. Dropping the value releases it |
 | `ipc` | `bind(socket, &lock)`, `serve(listener, handler, read_timeout)` | The owner's Unix socket: 0600 in a 0700 folder, a stale file replaced only with the lock, at most `MAX_CONNECTIONS` (32) at once, the peer's uid checked, one line of at most `MAX_MESSAGE_BYTES` (64 KiB) read within `read_timeout` |
 | | `Handler` | The app's side: its `Message`, `Result` and `Error` types, `handle(message)`, `kind(message)` for the log, `malformed()` for a line it cannot read, and `keep_open(message)` to take a connection over after the reply (a `watch` stream) |
 | | `try_forward(socket, message, timeout)`, `request(…)`, `open_request(…)` | The second process: a one-way message (`Forward::{Delivered, NoInstance, Rejected}`), a request with its `Result<R, E>` reply (`None` when nothing listens), and a request that keeps the connection for stream lines (`OpenReply`: the reply and a reader) |
-| `keys` | `Chord::parse(binding)`, `.binding()`, `.accelerator()`, `.key()`, `.is_function_key()`, the modifier flags | One key with its modifiers, read from the stored form (`Mod+Shift+K`) or a Tauri accelerator in any case and order; for an app's own rules about which keys a command may take |
+| `keys` | `Chord::parse(binding)`, `.binding()`, `.accelerator()`, `.key()`, `.is_function_key()`, the modifier flags | One key with its modifiers, read from the stored form (`Mod+Shift+K`) or a Tauri accelerator in any case and order (`opt` and `option` are Alt); for an app's own rules about which keys a command may take |
 | | `normalize(binding)`, `effective_binding(command, default, overrides)`, `KeyOverrides` | The stored normal form; the binding a command has now; the owner's bindings by command id (`None` is "no key"), the map the menu plan takes |
+| | `Chord::label()`, `binding_label(binding)` | What macOS shows for the key (`⇧⌘K`, `⌥↩`), the same text as `chordLabel` in `@burrow/ui`; empty for an unreadable binding. For status lines, the CLI and menu titles |
 | `keybindings` | `KeybindingsStore::open(path, renamed)` | The owner's bindings in a JSON file, read tolerantly: other spellings are normalised, an unreadable entry is dropped, ids in `renamed` move to their new name. Clones share the value |
+| | `KeybindingsStore::open_known(path, renamed, knows)`, `retain_known(overrides, knows)`, `KeyDefaults::knows(command)` | Also drops bindings of commands the app no longer has (`knows` is the app's check, such as `\|id\| bus.knows(id)`); the file changes with the next `apply` |
 | | `apply(&edit, &defaults)`, `apply_async(…)` | One change as one update and one save; `true` when something changed |
 | | `KeyEdit::{set, clear, reset, reset_all, replace}`, `.taking_from(holders)`, `.apply_to(map, defaults)` | The change: a key equal to the default removes the override; `taking_from` leaves the named holders without that key in the same step (Reassign); `apply_to` applies the same rules to a map kept elsewhere |
 | | `overrides()`, `effective(command, defaults)`, `holders(command, binding, defaults)` | Reads; `holders` names the other commands that hold a key, for "already used by" |
 | | `KeyDefaults::new(table)`, `KeyError::{NoCommand, InvalidBinding, Save}`, `repaired(overrides, renamed)` | The app's default table; the store's error for the app to convert; the tolerant read as a function |
 | `log_dir` | `prepare(dir, file_names)` | Makes the log folder 0700 and its log files 0600, creating the named ones without following a planted link |
 | `log_text` | `sanitize_log_text(text)` | Bounds outside text to 4096 bytes and escapes line breaks before it is logged |
+| `lenient` | `lenient`, `lenient_or(d, fallback)`, `lenient_list` | `#[serde(deserialize_with = …)]` helpers: an unreadable field loads its default or the fallback, an unreadable list entry is left out, and the rest of the file loads. The dropped value is logged by its error, never by its content |
+| `pending` | `PendingReplies<T>::{new, ask(timeout, send), answer(id, reply)}`, `NoReply::{NotSent, Dropped, TimedOut}` | Requests sent elsewhere (to the page, to a helper) under a fresh id, each awaiting the reply with that id. Registered before `send` runs; a late reply finds no one waiting |
+| `launch` | `LaunchQueue<T>::{new, send(message, deliver), listen(deliver), hold, is_listening}` | What a launch asks of the page (files, links, CLI messages), held until the page says it listens, then delivered in the order sent; later messages go straight through. `deliver` is the app's closure (an emit), so the queue knows no window |
+| `paths` | `tilde(path, home)` | A path under the home folder as `~/…`, for Status pages and messages |
 | `no_network` | `NETWORK_CRATES`, `declared_network_dependencies(manifest_text)`, `resolved_network_crates(manifest_path)` | The check behind an app's network decision; see below |
 | `test_util` (feature `test-util`) | `temp_config_dir()` | A private temp folder standing in for the config dir, in tests |
 
@@ -75,10 +88,20 @@ instead of the empty list. Burrow checks itself the same way (`crates/burrow-cor
 | `log` | `private_log_dir()`, `log_plugin()`, `init_logging(level)` | Three plugins, registered in this order: the log folder made private before the log file opens, the log plugin with the family's settings (stdout and a file, 5 MB, three files kept), the level the app chose |
 | | `log_builder()` | The same settings unbuilt, for an app that adds a target or a module level |
 | `menu` | `MenuSpec::new(title, entries)`, `MenuSpec::grouped(title, groups)`, `Item::new(label, command).key(binding).check()`, `Native::*`, `Entry` | The menu bar as a table the app builds in a function: items name command ids, `Native` holds the macOS items (`Native::Hide.with_text(…)` for a translated label) |
+| | `Submenu::new(id, title, entries).empty(text)`, `Entry::placeholder(text)`, `Item::checked(on)`, `Item::no_key()` | A submenu, also one whose entries follow the app's data (Open Recent): left out while empty unless `.empty("No Recent Items")` gives it a greyed line. `checked(on)` is a check item whose state comes from data, not the bus. `no_key()` is an item the owner cannot bind (Quit, the entries of a list) |
 | | `plan(menus, commands, overrides)` → `Plan` | Pure: leaves out items of unknown commands and the separators and menus that leaves empty, and gives each item its state from the bus and its accelerator from the owner's bindings (`KeyOverrides`). `Plan::items()` feeds the palette |
-| | `Plan::update_from(shown)` → `Update::{InPlace(changes), Rebuild}` | What it takes to get from the shown bar to this plan: per-item enabled and checked changes, or a rebuild when items, labels or keys differ |
-| | `MenuBar::{new, begin, show(app, turn, plan), clicked(app, id)}` | The only code that calls Tauri's menu API, always on the main thread and never under a lock. `begin` before the state is read orders concurrent refreshes; `show` updates in place or rebuilds; `clicked` undoes macOS's own toggle of a check item |
+| | `plan_with(…, PlanOptions { keys_paused })` | The plan while Settings records a shortcut: no item carries an accelerator and the macOS items, which always carry theirs, are left out, so every key reaches the page |
+| | `PlannedItem::{key, default_key, key_hint, text()}` | The command's key now and the item's own, in the stored form. The owner's binding always wins; one the menu cannot carry (`Y`) gives no accelerator and shows after the label instead, `Copy Value (Y)`, since the page still handles it |
+| | `Plan::update_from(shown)` → `Update::{InPlace(changes), Refill { states, submenus }, Rebuild}` | What it takes to get from the shown bar to this plan: per-item enabled and checked changes; the new entries of submenus whose lists changed, replaced inside the submenu; or a rebuild when a menu's own items, labels or keys differ |
+| | `Plan::shortcuts()` → `MenuShortcut { menu, label, command, default_key, key }` | Every item the owner can bind, in menu order, items of disabled commands included: the rows of Settings → Shortcuts |
+| | `Plan::check_key(command, binding)` → `Ok(stored form)` or `KeyRefusal::{Unreadable, TakesNoKey, NotOnMenu(stored form)}` | Whether a recorded key can go on the command's menu item. `NotOnMenu` carries the key, so an app may store it anyway and let the page handle it, or refuse it |
+
+| | `MenuBar::{new, begin, show(app, turn, plan), clicked(app, id)}` | The only code that calls Tauri's menu API, always on the main thread and never under a lock. `begin` before the state is read orders concurrent refreshes; `show` updates in place, refills submenus or rebuilds; `clicked` undoes macOS's own toggle of a check item |
+| | `MenuBar::pause_keys(paused)`, `keys_paused()` | The switch behind the page's "recording a shortcut" call; `true` when it changed, and the app then plans with `keys_paused` and shows the plan |
 | | `accelerator(binding)`, `menu_accelerator(binding)`, `effective_binding(command, default, overrides)` | A stored binding as Tauri accelerator text; a menu item gets one only for ⌘ or ⌃ combinations and function keys |
+| `settings_window` | `SettingsWindow::new(label, title, path, open_event).sized(size, min)` | The Settings window: `open(app, page)` builds it on first use at `<path>?page=<id>` and on a later ask emits `open_event` with the page to the window that exists; `close_requested(app, label)` hides it instead of closing; `hide(app)`. Bringing it forward and the Dock icon stay the app's |
+| `autostart` | `plugin(args)`, `is_on(app)`, `set(app, on)`, `AutostartError` | Launch at login through a LaunchAgent, which is the truth the setting mirrors; `args` is what a login launch gets (`--hidden`). Release builds only: in a debug build the plugin does nothing and `set` fails with `DebugBuild` |
+| `dev` (debug builds) | `window_frame(prefix)`, `parse_frame(raw)`, `place(window, frame)`, `background(prefix)`, `flag(prefix, name)`, `eval(app, main_label, js)`, `eval_target(js, main_label)` | What the dev scripts drive: `<PREFIX>_WINDOW_FRAME=x,y,w,h` places the window, `<PREFIX>_BACKGROUND` launches without taking focus, `eval` runs JS in the main window or in the one named by a first line `@label` |
 
 ### Refreshing the menu bar
 
@@ -88,6 +111,10 @@ let menus = menus(&place);                    // the app's table, from its curre
 let plan = burrow_tauri::menu::plan(&menus, &bus.available(&app), &overrides);
 bar.show(&app, turn, plan);                   // from any thread
 ```
+
+While Settings records a shortcut, the page calls a command of the app that runs `bar.pause_keys(true)` and
+refreshes with `plan_with(…, PlanOptions { keys_paused: bar.keys_paused() })`; `ShortcutRecorder`'s
+`onRecordingChange` is the page's side of it.
 
 The caller only ever hands over a finished plan, so it cannot hold a lock across a menu call
 (the catalog's `main-thread-only-dispatches`).

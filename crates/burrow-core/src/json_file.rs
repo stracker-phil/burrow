@@ -1,6 +1,8 @@
 //! A private JSON document on disk that repairs on load and saves atomically.
 
 use std::fs;
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -75,13 +77,21 @@ impl JsonFile {
         &self.path
     }
 
+    /// The file's value; `T::default()` for a missing file or a broken one, which is moved aside.
     pub fn load<T: DeserializeOwned + Default>(&self) -> T {
+        self.load_existing().unwrap_or_default()
+    }
+
+    /// The file's value, or `None` when there is none to build on: the file is missing, or it is broken
+    /// and was moved aside as [`load`](Self::load) does. For a caller that tells "no file" from a
+    /// default value, or reads the raw `serde_json::Value` to repair it field by field.
+    pub fn load_existing<T: DeserializeOwned>(&self) -> Option<T> {
         let reason = match fs::read(&self.path) {
             Ok(raw) => match serde_json::from_slice(&raw) {
-                Ok(value) => return value,
+                Ok(value) => return Some(value),
                 Err(e) => format!("invalid JSON ({e})"),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
             Err(e) => format!("unreadable ({e})"),
         };
         if self.read_only {
@@ -89,7 +99,62 @@ impl JsonFile {
         } else {
             self.quarantine(&reason);
         }
-        T::default()
+        None
+    }
+
+    /// Copies the file aside as `<name>.<UTC stamp>.dropped` (0600, never over an existing file or
+    /// through a link) before a repair that dropped part of it is saved over it. `false` when no copy
+    /// was made; the file is then never saved over, so what the repair dropped is not lost unseen. A
+    /// read-only file is not copied.
+    pub fn keep_copy(&self) -> bool {
+        if self.read_only {
+            return false;
+        }
+        match self.copy_aside("dropped") {
+            Ok(backup) => {
+                log::warn!(
+                    "{} lost entries to its repair; the original is kept as {}",
+                    self.path.display(),
+                    backup.display()
+                );
+                true
+            }
+            Err(e) => {
+                log::error!(
+                    "{} lost entries to its repair and cannot be copied aside ({e}); it will not be saved over",
+                    self.path.display()
+                );
+                self.poisoned.store(true, Ordering::Relaxed);
+                false
+            }
+        }
+    }
+
+    fn copy_aside(&self, label: &str) -> std::io::Result<PathBuf> {
+        let content = fs::read(&self.path)?;
+        let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S");
+        let mut backup = self.sibling(&format!("{stamp}.{label}"));
+        let mut n = 1;
+        loop {
+            // `create_new` refuses a taken name, a planted link included, so nothing is written through.
+            let created = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&backup);
+            match created {
+                Ok(mut file) => {
+                    file.write_all(&content)?;
+                    file.sync_all()?;
+                    return Ok(backup);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    backup = self.sibling(&format!("{stamp}-{n}.{label}"));
+                    n += 1;
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     fn quarantine(&self, reason: &str) {
@@ -438,5 +503,142 @@ mod tests {
         fs::write(&path, r#"{"items":["a"]}"#).unwrap();
 
         assert_eq!(JsonFile::read_only(&path).load::<Doc>(), doc("a"));
+    }
+
+    fn dropped_copies(dir: &Path) -> Vec<PathBuf> {
+        let mut found: Vec<PathBuf> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| {
+                let name = p.file_name().unwrap().to_string_lossy();
+                name.starts_with("doc.json.") && name.ends_with(".dropped")
+            })
+            .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn load_existing_tells_a_missing_file_from_a_valid_one() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let file = JsonFile::new(&path);
+
+        assert_eq!(file.load_existing::<Doc>(), None);
+        assert!(folder_listing(dir.path()).is_empty());
+
+        fs::write(&path, r#"{"items":["a"]}"#).unwrap();
+
+        assert_eq!(file.load_existing::<Doc>(), Some(doc("a")));
+    }
+
+    #[test]
+    fn load_existing_on_a_broken_file_gives_none_and_moves_it_aside() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        assert_eq!(JsonFile::new(&path).load_existing::<Doc>(), None);
+
+        let found = backups(dir.path());
+        assert_eq!(found.len(), 1);
+        assert_eq!(fs::read_to_string(&found[0]).unwrap(), "{ not json");
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn load_existing_on_a_broken_read_only_file_gives_none_and_leaves_it() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        assert_eq!(JsonFile::read_only(&path).load_existing::<Doc>(), None);
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn keep_copy_makes_a_private_dropped_copy_with_the_same_bytes() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, r#"{"items":["a"],"extra":1}"#).unwrap();
+        chmod(&path, 0o644);
+
+        assert!(JsonFile::new(&path).keep_copy());
+
+        let copies = dropped_copies(dir.path());
+        assert_eq!(copies.len(), 1);
+        assert_eq!(
+            fs::read(&copies[0]).unwrap(),
+            br#"{"items":["a"],"extra":1}"#
+        );
+        assert_eq!(mode_of(&copies[0]), 0o600);
+        assert_eq!(fs::read(&path).unwrap(), br#"{"items":["a"],"extra":1}"#);
+    }
+
+    #[test]
+    fn keep_copy_name_carries_a_utc_timestamp() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{}").unwrap();
+        JsonFile::new(&path).keep_copy();
+
+        let name = dropped_copies(dir.path())[0]
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        let stamp = name
+            .strip_prefix("doc.json.")
+            .and_then(|s| s.strip_suffix(".dropped"))
+            .unwrap();
+        assert!(
+            chrono::NaiveDateTime::parse_from_str(stamp, "%Y%m%dT%H%M%S").is_ok(),
+            "{name}"
+        );
+    }
+
+    #[test]
+    fn a_second_keep_copy_makes_a_second_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "first").unwrap();
+        let file = JsonFile::new(&path);
+
+        assert!(file.keep_copy());
+        fs::write(&path, "second").unwrap();
+        assert!(file.keep_copy());
+
+        let mut contents: Vec<String> = dropped_copies(dir.path())
+            .iter()
+            .map(|p| fs::read_to_string(p).unwrap())
+            .collect();
+        contents.sort();
+        assert_eq!(contents, vec!["first", "second"]);
+    }
+
+    #[test]
+    fn keep_copy_on_a_read_only_file_makes_nothing() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{}").unwrap();
+
+        assert!(!JsonFile::read_only(&path).keep_copy());
+
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn a_failed_keep_copy_returns_false_and_the_file_is_never_saved_over() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let file = JsonFile::new(&path);
+
+        assert!(!file.keep_copy());
+        let saved = file.save(&doc("a"));
+
+        assert!(matches!(saved, Err(SaveError::Unreadable(ref p)) if *p == path));
+        assert!(folder_listing(dir.path()).is_empty());
     }
 }

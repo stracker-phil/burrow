@@ -413,10 +413,9 @@ async fn start_returns_before_the_work_runs() {
     bus.add(noting("app:ping", "Ping"));
     let host = Host::new();
 
-    let work = bus
-        .start(host.clone(), "app:ping")
-        .ok()
-        .expect("the command starts");
+    let Ok(work) = bus.start(host.clone(), "app:ping") else {
+        panic!("the command starts");
+    };
     assert_eq!(host.ran(), Vec::<String>::new());
 
     work.await.unwrap();
@@ -549,4 +548,184 @@ fn the_bus_errors_read_with_the_id() {
         BusError::Disabled("app:save".into()).to_string(),
         "“app:save” isn't available right now."
     );
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Scope(&'static str);
+
+#[test]
+fn meta_returns_what_with_set_and_none_for_another_type_or_when_unset() {
+    let (mut bus, _) = bus();
+    bus.add(
+        spec("app:ping", "Ping")
+            .with(Scope("window"))
+            .run_now(|_| {}),
+    );
+    bus.add(noting("app:plain", "Plain"));
+
+    assert_eq!(
+        bus.info("app:ping").unwrap().meta::<Scope>(),
+        Some(&Scope("window"))
+    );
+    assert_eq!(bus.info("app:ping").unwrap().meta::<u32>(), None);
+    assert_eq!(bus.info("app:plain").unwrap().meta::<Scope>(), None);
+}
+
+#[test]
+fn a_second_with_replaces_the_first() {
+    let (mut bus, _) = bus();
+    bus.add(
+        spec("app:ping", "Ping")
+            .with(Scope("first"))
+            .with(Scope("second"))
+            .run_now(|_| {}),
+    );
+
+    assert_eq!(
+        bus.info("app:ping").unwrap().meta::<Scope>(),
+        Some(&Scope("second"))
+    );
+}
+
+#[test]
+fn meta_survives_turning_the_command_into_a_family() {
+    let (mut bus, _) = bus();
+    bus.add_family(
+        spec("app:page:", "Open")
+            .with(Scope("pages"))
+            .family("<page>")
+            .run(|_, _| async { Ok(()) }),
+    );
+
+    assert_eq!(
+        bus.info("app:page:keys").unwrap().meta::<Scope>(),
+        Some(&Scope("pages"))
+    );
+    assert_eq!(
+        bus.family("app:page:").unwrap().info().meta::<Scope>(),
+        Some(&Scope("pages"))
+    );
+}
+
+#[tokio::test]
+async fn a_guard_that_says_run_lets_the_work_run() {
+    let (mut bus, _) = bus();
+    bus.add(noting("app:ping", "Ping"));
+    bus.guard(|_, _, _| Ok(Guard::Run));
+    let host = Host::new();
+
+    let result = bus.run_or_err(host.clone(), "app:ping").await;
+
+    assert_eq!(result, Ok(()));
+    assert_eq!(host.ran(), vec!["app:ping"]);
+}
+
+#[tokio::test]
+async fn a_guard_that_handled_the_command_ends_ok_without_the_work() {
+    let (mut bus, reports) = bus();
+    bus.add(noting("app:ping", "Ping"));
+    bus.guard(|_, _, _| Ok(Guard::Handled));
+    let host = Host::new();
+
+    let result = bus.run_or_err(host.clone(), "app:ping").await;
+    let Ok(started) = bus.start(host.clone(), "app:ping") else {
+        panic!("it starts");
+    };
+    bus.run(host.clone(), "app:ping").await;
+
+    assert_eq!(result, Ok(()));
+    assert_eq!(started.await, Ok(()));
+    assert_eq!(host.ran(), Vec::<String>::new());
+    assert_eq!(reports.lock().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn a_guard_that_refuses_reaches_start_run_or_err_and_report() {
+    let (mut bus, reports) = bus();
+    bus.add(noting("app:ping", "Ping"));
+    bus.guard(|_, _, _| Err(AppError::Failed("needs setup".into())));
+    let host = Host::new();
+
+    let started = bus.start(host.clone(), "app:ping").err();
+    let result = bus.run_or_err(host.clone(), "app:ping").await;
+    bus.run(host.clone(), "app:ping").await;
+
+    let expected = AppError::Failed("needs setup".into());
+    assert_eq!(started, Some(expected.clone()));
+    assert_eq!(result, Err(expected.clone()));
+    assert_eq!(
+        *reports.lock().unwrap(),
+        vec![("main", "app:ping".to_string(), expected)]
+    );
+    assert_eq!(host.ran(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn the_guard_is_not_asked_for_an_unknown_or_a_disabled_id() {
+    let (mut bus, _) = bus();
+    bus.add(
+        spec("app:save", "Save")
+            .enabled_when(|_| false)
+            .run_now(|_| {}),
+    );
+    bus.guard(|_, _, _| Err(AppError::Failed("asked".into())));
+    let host = Host::new();
+
+    let unknown = bus.run_or_err(host.clone(), "app:nope").await;
+    let disabled = bus.run_or_err(host.clone(), "app:save").await;
+
+    assert_eq!(
+        unknown,
+        Err(AppError::Bus(BusError::Unknown("app:nope".into())))
+    );
+    assert_eq!(
+        disabled,
+        Err(AppError::Bus(BusError::Disabled("app:save".into())))
+    );
+}
+
+#[tokio::test]
+async fn the_guard_gets_the_full_id_of_a_family_member_and_the_commands_meta() {
+    let (mut bus, _) = bus();
+    bus.add_family(
+        spec("app:page:", "Open")
+            .with(Scope("pages"))
+            .family("<page>")
+            .run(|_, _| async { Ok(()) }),
+    );
+    bus.add(
+        spec("app:ping", "Ping")
+            .with(Scope("window"))
+            .run_now(|_| {}),
+    );
+    bus.guard(|host, id, info| {
+        host.note(format!("{id}|{:?}", info.meta::<Scope>()));
+        Ok(Guard::Run)
+    });
+    let host = Host::new();
+
+    bus.run_or_err(host.clone(), "app:page:keys").await.unwrap();
+    bus.run_or_err(host.clone(), "app:ping").await.unwrap();
+
+    assert_eq!(
+        host.ran(),
+        vec![
+            "app:page:keys|Some(Scope(\"pages\"))",
+            "app:ping|Some(Scope(\"window\"))"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_second_guard_replaces_the_first() {
+    let (mut bus, _) = bus();
+    bus.add(noting("app:ping", "Ping"));
+    bus.guard(|_, _, _| Err(AppError::Failed("first".into())));
+    bus.guard(|_, _, _| Ok(Guard::Run));
+    let host = Host::new();
+
+    let result = bus.run_or_err(host.clone(), "app:ping").await;
+
+    assert_eq!(result, Ok(()));
+    assert_eq!(host.ran(), vec!["app:ping"]);
 }
