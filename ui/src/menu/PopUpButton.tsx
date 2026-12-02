@@ -1,15 +1,24 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useCallback, useState, type Ref } from "react";
-import { openMenu, useMenuOpenOn } from "./menuState";
+import { openMenu, useMenuOpenOn, type MenuEntry } from "./menuState";
 
 export interface PopUpOption<T extends string | number> {
   value: T;
   label: string;
 }
 
+/** Choices under a caption, e.g. the light and the dark schemes. */
+export interface PopUpGroup<T extends string | number> {
+  caption: string;
+  options: readonly PopUpOption<T>[];
+}
+
+const isGroup = <T extends string | number>(entry: PopUpOption<T> | PopUpGroup<T>): entry is PopUpGroup<T> => "caption" in entry;
+
 export interface PopUpButtonProps<T extends string | number> {
   value: T;
-  options: readonly PopUpOption<T>[];
+  /** The choices, some of them grouped under captions. */
+  options: readonly (PopUpOption<T> | PopUpGroup<T>)[];
   onChange: (value: T) => void;
   "aria-label"?: string;
   "aria-invalid"?: boolean;
@@ -19,11 +28,16 @@ export interface PopUpButtonProps<T extends string | number> {
   className?: string;
   /** A search field's placeholder, for a long list of choices. */
   search?: string;
+  /** Shown, muted, while `value` is none of the choices. */
+  placeholder?: string;
+  /** The button and its menu in the monospace font, for code-like names (tables, columns). */
+  mono?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
 
 /** A macOS pop-up button: the current choice and a chevron, opening the choices as a menu that starts on the
- *  current one. It is as wide as its widest choice (or as its container makes it), so a choice never resizes it. */
+ *  current one. It is as wide as its widest choice or its placeholder (or as its container makes it), so a
+ *  choice never resizes it. */
 export function PopUpButton<T extends string | number>({
   value,
   options,
@@ -34,6 +48,8 @@ export function PopUpButton<T extends string | number>({
   disabled,
   className,
   search,
+  placeholder,
+  mono,
   ref,
 }: PopUpButtonProps<T>) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
@@ -46,18 +62,25 @@ export function PopUpButton<T extends string | number>({
     [ref],
   );
   const open = useMenuOpenOn(button);
-  const current = options.find((o) => o.value === value);
+  const choices = options.flatMap((entry) => (isGroup(entry) ? entry.options : [entry]));
+  const current = choices.find((o) => o.value === value);
 
   const show = () => {
     if (!button) return;
-    const entries = options.map((o) => ({
+    const row = (o: PopUpOption<T>): MenuEntry => ({
       text: o.label,
       checked: o.value === value,
       run: () => {
         if (o.value !== value) onChange(o.value);
       },
-    }));
-    openMenu(entries, button, label ?? button.labels?.[0]?.textContent ?? undefined, { search });
+    });
+    const entries = options.flatMap((entry, at): MenuEntry[] => {
+      if (isGroup(entry)) return [{ caption: entry.caption }, ...entry.options.map(row)];
+      // A separator ends the group before it, so a single choice after a group is not read as part of it.
+      const afterGroup = at > 0 && isGroup(options[at - 1]);
+      return afterGroup ? ["separator", row(entry)] : [row(entry)];
+    });
+    openMenu(entries, button, label ?? button.labels?.[0]?.textContent ?? undefined, { search, mono });
   };
 
   return (
@@ -65,7 +88,7 @@ export function PopUpButton<T extends string | number>({
       ref={attach}
       type="button"
       id={id}
-      className={className ? `popup-button ${className}` : "popup-button"}
+      className={["popup-button", mono && "popup-button--mono", className].filter(Boolean).join(" ")}
       aria-label={label}
       aria-invalid={invalid || undefined}
       aria-haspopup="menu"
@@ -79,12 +102,17 @@ export function PopUpButton<T extends string | number>({
       }}
     >
       <span className="popup-button__value">
-        <span>{current?.label ?? ""}</span>
-        {options.map((o) => (
+        {current ? <span>{current.label}</span> : <span data-placeholder="">{placeholder ?? ""}</span>}
+        {choices.map((o) => (
           <span key={String(o.value)} className="popup-button__sizer" aria-hidden="true">
             {o.label}
           </span>
         ))}
+        {placeholder !== undefined && (
+          <span className="popup-button__sizer" aria-hidden="true">
+            {placeholder}
+          </span>
+        )}
       </span>
       <ChevronsUpDown className="popup-button__chevron" size="0.92em" strokeWidth={2.2} aria-hidden="true" />
     </button>

@@ -1,24 +1,23 @@
-import { Activity, Keyboard, ListChecks, SlidersHorizontal } from "lucide-react";
+import { Activity, Bell, Info, Keyboard, ListChecks, Palette as PaletteIcon, SlidersHorizontal, UserRound } from "lucide-react";
 import { useState } from "react";
 import {
-  chordLabel,
-  confirm,
   DraftField,
   DrillRow,
+  focusSettingsSearch,
   Group,
+  LaunchAtLoginRow,
   NumberField,
   PopUpButton,
-  reassignQuestion,
   Row,
   SegmentedRow,
   SettingsWindow,
-  ShortcutRow,
-  StatusValue,
   Switch,
   TextField,
+  TimeField,
   type SettingsPage,
   type SettingsReveal,
 } from "../ui/src/index";
+import { AboutDemoPage, AppearanceDemoPage, DEMO_APP, DEMO_GLOBAL_KEY, DEMO_KEYS, DEMO_MENU_KEYS, ShortcutsDemoPage, StatusPage } from "./settingsPages";
 
 /** How long the made-up save takes. */
 const DEMO_SAVE_MS = 400;
@@ -41,6 +40,9 @@ function GeneralPage() {
   const [name, setName] = useState("Errands");
   const [folder, setFolder] = useState("~/Documents/Lists");
   const [days, setDays] = useState(30);
+  const [login, setLogin] = useState(false);
+  const [quiet, setQuiet] = useState(true);
+  const [quietFrom, setQuietFrom] = useState("22:00");
   return (
     <>
       <Group title="Lists">
@@ -74,6 +76,24 @@ function GeneralPage() {
         <SegmentedRow label="Density" anchor="density" options={["compact", "regular", "roomy"]} value={density} onChange={setDensity} />
         <Switch label="Reminders" description="A notification when an entry is due." anchor="reminders" checked={reminders} onChange={setReminders} />
         {reminders && <NumberField label="Remind me" anchor="remind-before" value={10} min={0} max={120} suffix="minutes before" onCommit={() => undefined} />}
+        <Switch label="Quiet hours" description="No notifications at night." anchor="quiet-hours" checked={quiet} onChange={setQuiet} />
+        <TimeField
+          label="Quiet from"
+          anchor="quiet-from"
+          nested
+          required
+          disabled={!quiet}
+          value={quietFrom}
+          onCommit={(next) => {
+            setQuietFrom(next);
+          }}
+        />
+        <Row label="Sound" anchor="sound" icon={<Bell size={14} />} nested disabled={!quiet}>
+          <span className="settings-value">Chime</span>
+        </Row>
+      </Group>
+      <Group title="Startup">
+        <LaunchAtLoginRow appName={DEMO_APP} checked={login} onChange={setLogin} />
       </Group>
     </>
   );
@@ -106,63 +126,6 @@ function ListDetail({ id }: { id: string }) {
   );
 }
 
-const DEMO_KEYS = [
-  { id: "new", title: "New Entry", fallback: "Mod+N" },
-  { id: "done", title: "Mark as Done", fallback: "Mod+D" },
-  { id: "today", title: "Go to Today", fallback: "Mod+T" },
-  { id: "archive", title: "Archive List", fallback: null },
-];
-
-function ShortcutsPage() {
-  const [bindings, setBindings] = useState<Record<string, string | null>>({ done: "Mod+Shift+D" });
-  const bindingOf = (id: string) => (id in bindings ? bindings[id] : (DEMO_KEYS.find((key) => key.id === id)?.fallback ?? null));
-  const change = async (id: string, title: string, binding: string | null) => {
-    const holders = binding ? DEMO_KEYS.filter((key) => key.id !== id && chordLabel(bindingOf(key.id)) === chordLabel(binding)) : [];
-    if (binding && holders.length > 0 && !(await confirm(reassignQuestion({ binding, command: title, holders: holders.map((key) => key.title) })))) return;
-    setBindings((before) => ({ ...before, ...Object.fromEntries(holders.map((key) => [key.id, null])), [id]: binding }));
-  };
-  return (
-    <Group title="In the main window">
-      {DEMO_KEYS.map((key) => (
-        <ShortcutRow
-          key={key.id}
-          title={key.title}
-          anchor={`shortcut-${key.id}`}
-          binding={bindingOf(key.id)}
-          defaultBinding={key.fallback}
-          onChange={(binding) => void change(key.id, key.title, binding)}
-        />
-      ))}
-    </Group>
-  );
-}
-
-function StatusPage() {
-  return (
-    <>
-      <Group title="This Mac" anchor="status-mac">
-        <Row label="Data folder">
-          <StatusValue label="Data folder" value="~/Library/…/Demo Lists" copyText="~/Library/Application Support/com.example.demo-lists" />
-        </Row>
-        <Row label="Version">
-          <StatusValue label="Version" value="1.4.0" />
-        </Row>
-      </Group>
-      <Group title="Sync" anchor="status-sync">
-        <Row label="Server">
-          <StatusValue label="Server" value="Connected to lists.example.com" tone="ok" />
-        </Row>
-        <Row label="Last sync" description="Every 15 minutes while the window is open.">
-          <StatusValue label="Last sync" value="2 hours ago" tone="warning" />
-        </Row>
-        <Row label="Backup">
-          <StatusValue label="Backup" value="The backup folder is missing" tone="error" />
-        </Row>
-      </Group>
-    </>
-  );
-}
-
 const DEMO_PAGES: SettingsPage[] = [
   {
     id: "general",
@@ -180,6 +143,10 @@ const DEMO_PAGES: SettingsPage[] = [
       { id: "density", title: "Density", keywords: ["compact", "spacing"] },
       { id: "reminders", title: "Reminders", keywords: ["notification"] },
       { id: "remind-before", title: "Remind me", keywords: ["minutes"], under: "reminders" },
+      { id: "quiet-hours", title: "Quiet hours", keywords: ["night"] },
+      { id: "quiet-from", title: "Quiet from", keywords: ["time"] },
+      { id: "sound", title: "Sound" },
+      { id: "launch-at-login", title: "Launch at login", keywords: ["startup", "autostart"] },
     ],
   },
   {
@@ -197,8 +164,23 @@ const DEMO_PAGES: SettingsPage[] = [
     group: "App",
     icon: <Keyboard size={14} />,
     intro: "Click a shortcut and press the new keys. ⌫ removes it, esc cancels.",
-    component: ShortcutsPage,
-    rows: DEMO_KEYS.map((key) => ({ id: `shortcut-${key.id}`, title: key.title })),
+    component: ShortcutsDemoPage,
+    rows: [DEMO_GLOBAL_KEY, ...DEMO_KEYS, ...DEMO_MENU_KEYS].map((key) => ({ id: key.id, title: key.title })),
+  },
+  {
+    id: "appearance",
+    title: "Appearance",
+    group: "App",
+    icon: <PaletteIcon size={14} />,
+    component: AppearanceDemoPage,
+    rows: [
+      { id: "mode", title: "Mode", keywords: ["dark", "light", "automatic"] },
+      { id: "look", title: "Look", keywords: ["theme"] },
+      { id: "light-scheme", title: "Light mode scheme", keywords: ["theme", "colors"] },
+      { id: "dark-scheme", title: "Dark mode scheme", keywords: ["theme", "colors"] },
+      { id: "accent", title: "Accent color", keywords: ["tint", "highlight"] },
+      { id: "text-size", title: "Text size", keywords: ["font", "larger", "smaller"] },
+    ],
   },
   {
     id: "status",
@@ -209,6 +191,18 @@ const DEMO_PAGES: SettingsPage[] = [
     rows: [
       { id: "status-mac", title: "This Mac" },
       { id: "status-sync", title: "Sync", keywords: ["server", "backup"] },
+    ],
+  },
+  {
+    id: "about",
+    title: "About",
+    group: "App",
+    icon: <Info size={14} />,
+    component: AboutDemoPage,
+    rows: [
+      { id: "about-version", title: "Version" },
+      { id: "about-data", title: "Data", keywords: ["data folder"] },
+      { id: "about-logs", title: "Logs", keywords: ["log folder", "bug report"] },
     ],
   },
 ];
@@ -230,9 +224,25 @@ export function SettingsDemo() {
         <button className="btn btn--primary" onClick={() => setPage("status")}>
           Open Status
         </button>
+        <button className="btn" title="What a menu item or a backend event does" onClick={() => focusSettingsSearch()}>
+          Focus the Search
+        </button>
       </div>
       <div className="playground__window">
-        <SettingsWindow pages={DEMO_PAGES} page={page} onPageChange={setPage} reveal={reveal} />
+        <SettingsWindow
+          pages={DEMO_PAGES}
+          page={page}
+          onPageChange={setPage}
+          reveal={reveal}
+          navFooter={
+            <>
+              <UserRound size={14} aria-hidden="true" />
+              <span className="playground__foot" role="status" aria-label="Settings of the profile Household">
+                Household
+              </span>
+            </>
+          }
+        />
       </div>
     </>
   );

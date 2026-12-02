@@ -1,0 +1,9 @@
+/* The edge between two panes (Splitter): a hairline with a wider grab area around it, like an NSSplitView
+   divider. It is a flex or grid child between the panes. */
+.splitter { position: relative; z-index: 3; flex: none; outline: none; background: var(--hairline); touch-action: none; transition: background-color var(--motion-fast) var(--ease-out); }
+.splitter--x { width: 1px; cursor: col-resize; }
+.splitter--y { height: 1px; cursor: row-resize; }
+.splitter::after { content: ""; position: absolute; }
+.splitter--x::after { inset: 0 calc(var(--splitter-grab) / -2); }
+.splitter--y::after { inset: calc(var(--splitter-grab) / -2) 0; }
+.splitter:focus-visible, .splitter[data-dragging] { background: var(--accent); }

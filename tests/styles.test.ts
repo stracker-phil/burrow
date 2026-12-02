@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PALETTE_TOKENS } from "../ui/src/index";
+import { PALETTE_TOKENS, scrollRuleProblems } from "../ui/src/index";
 
 const root = resolve(import.meta.dirname, "..");
 const stylesDir = join(root, "ui/src/styles");
@@ -61,6 +61,11 @@ describe("shared stylesheets", () => {
       [...definedIn(css)].filter((name) => palette.includes(name)).map((name) => `${file}: ${name}`),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("follow the scroll rule: native overlay scrollbars and every scrolling box a .scroller", () => {
+    const problems = sources.flatMap(({ file, css }) => scrollRuleProblems(css, file));
+    expect(problems).toEqual([]);
   });
 
   describe("index.css", () => {

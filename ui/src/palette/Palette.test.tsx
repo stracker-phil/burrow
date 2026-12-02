@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -61,8 +61,8 @@ function Harness({ initialQuery = "", sections = SECTIONS, onQueryChange, onRun,
             setQuery(next);
             onQueryChange?.(next);
           }}
-          onRun={(picked) => {
-            onRun?.(picked);
+          onRun={(picked, event) => {
+            onRun?.(picked, event);
             if (closeOnRun) setOpen(false);
           }}
           onClose={() => {
@@ -118,14 +118,32 @@ describe("Palette", () => {
     });
 
     it("shows the empty text when no row is left", async () => {
-      await openPalette({ sections: [{ caption: "Projects", rows: [] }] });
+      await openPalette({ initialQuery: "zzz", sections: [{ caption: "Projects", rows: [] }] });
 
       expect(screen.getByText("No results")).toBeInTheDocument();
       expect(screen.queryByRole("option")).not.toBeInTheDocument();
     });
 
+    it("does not show the empty text for a blank field", async () => {
+      await openPalette({ sections: [] });
+
+      expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    });
+
+    it("does not show the empty text for a field of spaces", async () => {
+      await openPalette({ initialQuery: "   ", sections: [] });
+
+      expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    });
+
+    it("shows the empty text for a blank field with emptyOnBlank", async () => {
+      await openPalette({ sections: [], emptyOnBlank: true });
+
+      expect(screen.getByText("No results")).toBeInTheDocument();
+    });
+
     it("does not show the empty text while the rows load", async () => {
-      await openPalette({ sections: [], loading: true });
+      await openPalette({ initialQuery: "zzz", sections: [], loading: true });
 
       expect(screen.queryByText("No results")).not.toBeInTheDocument();
     });
@@ -167,7 +185,7 @@ describe("Palette", () => {
     });
 
     it("shows the texts it is given", async () => {
-      const { update } = await openPalette({ texts: { label: "Jump to", placeholder: "Find a page", empty: "Nothing here" } });
+      const { update } = await openPalette({ initialQuery: "zzz", texts: { label: "Jump to", placeholder: "Find a page", empty: "Nothing here" } });
 
       expect(screen.getByRole("dialog", { name: "Jump to" })).toBeInTheDocument();
       expect(screen.getByRole("listbox", { name: "Jump to" })).toBeInTheDocument();
@@ -374,7 +392,7 @@ describe("Palette", () => {
 
       await userEvent.keyboard("{Enter}");
 
-      expect(onRun).toHaveBeenCalledWith(renameProject);
+      expect(onRun).toHaveBeenCalledWith(renameProject, expect.anything());
     });
 
     it("runs a row that is clicked", async () => {
@@ -383,7 +401,25 @@ describe("Palette", () => {
 
       await userEvent.click(screen.getByRole("option", { name: "Export report" }));
 
-      expect(onRun).toHaveBeenCalledWith(exportReport);
+      expect(onRun).toHaveBeenCalledWith(exportReport, expect.anything());
+    });
+
+    it("hands the click to onRun, with its modifiers", async () => {
+      const onRun = vi.fn();
+      await openPalette({ onRun });
+
+      fireEvent.click(screen.getByRole("option", { name: "Export report" }), { metaKey: true });
+
+      expect(onRun).toHaveBeenLastCalledWith(exportReport, expect.objectContaining({ type: "click", metaKey: true }));
+    });
+
+    it("hands the Return to onRun", async () => {
+      const onRun = vi.fn();
+      await openPalette({ onRun });
+
+      await userEvent.keyboard("{Enter}");
+
+      expect(onRun).toHaveBeenLastCalledWith(openProject, expect.objectContaining({ type: "keydown", key: "Enter" }));
     });
 
     it("does not run a disabled row that is clicked", async () => {
@@ -505,7 +541,17 @@ describe("Palette", () => {
       update({ loading: false, sections: fresh });
 
       expect(onRun).toHaveBeenCalledTimes(1);
-      expect(onRun).toHaveBeenCalledWith(fresh[0].rows[1]);
+      expect(onRun).toHaveBeenCalledWith(fresh[0].rows[1], expect.anything());
+    });
+
+    it("hands the kept Return to onRun", async () => {
+      const onRun = vi.fn();
+      const { update } = await openPalette({ onRun, loading: true });
+      await userEvent.keyboard("{Enter}");
+
+      update({ loading: false, sections: fresh });
+
+      expect(onRun).toHaveBeenCalledWith(fresh[0].rows[1], expect.objectContaining({ key: "Enter" }));
     });
 
     it("runs once for two Returns", async () => {
@@ -739,6 +785,170 @@ describe("Palette", () => {
       await userEvent.click(screen.getByRole("button", { name: "Preset query" }));
 
       expect(field()).toHaveValue("preset");
+    });
+  });
+
+  describe("row extras", () => {
+    it("shows the note with the title", async () => {
+      await openPalette({ sections: plain(row("inbox", "Inbox", { note: "3 unread" })) });
+
+      const note = screen.getByText("3 unread");
+      expect(note.parentElement).toHaveTextContent(/^Inbox/);
+      expect(screen.getByRole("option")).toHaveTextContent("Inbox3 unread");
+    });
+
+    it("shows the meta before the keys", async () => {
+      await openPalette({ sections: plain(row("sidebar", "Toggle sidebar", { meta: "Today", keys: "⇧⌘K" })) });
+
+      const meta = screen.getByText("Today");
+      const key = within(screen.getByRole("option")).getByText("K");
+      expect(meta.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows the meta of a row without keys", async () => {
+      await openPalette({ sections: plain(row("budget", "Budget", { meta: <em>Updated May 3</em> })) });
+
+      expect(within(screen.getByRole("option")).getByText("Updated May 3")).toBeInTheDocument();
+    });
+
+    it("draws the content in place of the title and still names the row by it", async () => {
+      await openPalette({ sections: plain(row("plan", "Quarterly plan", { content: <em>Match in the notes</em>, detail: "Hidden detail" })) });
+
+      const option = screen.getByRole("option", { name: "Quarterly plan" });
+      expect(within(option).getByText("Match in the notes")).toBeInTheDocument();
+      expect(within(option).queryByText("Quarterly plan")).not.toBeInTheDocument();
+      expect(within(option).queryByText("Hidden detail")).not.toBeInTheDocument();
+    });
+
+    it("puts the attributes on the option", async () => {
+      await openPalette({ sections: plain(row("plan", "Quarterly plan", { attributes: { "data-kind": "page", "data-path": "plans/q3" } })) });
+
+      expect(screen.getByRole("option", { name: "Quarterly plan" })).toHaveAttribute("data-kind", "page");
+      expect(screen.getByRole("option", { name: "Quarterly plan" })).toHaveAttribute("data-path", "plans/q3");
+    });
+
+    it.each([
+      [true, "visible", "true"],
+      [false, "hidden", "false"],
+    ])("shows the icon and the check of a row that is checked: %s", async (checked, visibility, ariaChecked) => {
+      await openPalette({ sections: plain(row("dark", "Dark mode", { checked, icon: <span>Moon icon</span> })) });
+
+      const option = screen.getByRole("option", { name: /Dark mode/ });
+      expect(within(option).getByText("Moon icon")).toBeInTheDocument();
+      expect(option.querySelector(".palette__check")).toHaveAttribute("visibility", visibility);
+      expect(option).toHaveAttribute("aria-checked", ariaChecked);
+    });
+
+    it("keeps a check slot on every row of a list with options", async () => {
+      await openPalette({ sections: plain(row("dark", "Dark mode", { checked: true }), row("zoom", "Zoom in")) });
+
+      for (const option of screen.getAllByRole("option")) expect(option.querySelector(".palette__check")).not.toBeNull();
+      expect(screen.getByRole("option", { name: "Zoom in" })).not.toHaveAttribute("aria-checked");
+    });
+  });
+
+  describe("variant panel", () => {
+    function PanelHost({ open = true, ...rest }: { open?: boolean } & Partial<PaletteProps>) {
+      return (
+        <>
+          <button type="button">Outside</button>
+          {open && <Palette query="" sections={SECTIONS} onQueryChange={() => {}} onRun={() => {}} onClose={() => {}} variant="panel" {...rest} />}
+        </>
+      );
+    }
+
+    it("renders in place, with no scrim", () => {
+      const { container } = render(<PanelHost />);
+
+      const dialog = screen.getByRole("dialog", { name: "Command palette" });
+      expect(container).toContainElement(dialog);
+      expect(dialog.parentElement).toBe(container);
+    });
+
+    it("lies in a portal on a scrim as a sheet", async () => {
+      const { container } = await openPalette();
+
+      expect(container).not.toContainElement(screen.getByRole("dialog"));
+    });
+
+    it("registers no overlay, so the page's shortcuts stay on", () => {
+      render(<PanelHost />);
+
+      expect(openOverlays()).toHaveLength(0);
+      expect(overlayTakesKeys()).toBe(false);
+    });
+
+    it("is not modal", () => {
+      render(<PanelHost />);
+
+      expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-modal");
+    });
+
+    it("takes the focus into the field and shows its rows", () => {
+      render(<PanelHost />);
+
+      expect(field()).toHaveFocus();
+      expect(screen.getAllByRole("option")).toHaveLength(4);
+    });
+
+    it("takes the focus back to the field when its window gets the keys again", () => {
+      render(<PanelHost />);
+      screen.getByRole("button", { name: "Outside" }).focus();
+
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(field()).toHaveFocus();
+    });
+
+    it("stops taking the focus back once unmounted", () => {
+      const { rerender } = render(<PanelHost />);
+      rerender(<PanelHost open={false} />);
+      const outside = screen.getByRole("button", { name: "Outside" });
+      outside.focus();
+
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(outside).toHaveFocus();
+    });
+
+    it("does not return the focus to what had it before when it unmounts", () => {
+      const { rerender } = render(<PanelHost open={false} />);
+      const outside = screen.getByRole("button", { name: "Outside" });
+      outside.focus();
+      rerender(<PanelHost />);
+      expect(field()).toHaveFocus();
+
+      rerender(<PanelHost open={false} />);
+
+      expect(outside).not.toHaveFocus();
+    });
+
+    it("calls onClose on Escape", async () => {
+      const onClose = vi.fn();
+      render(<PanelHost onClose={onClose} />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("still moves the highlight and runs a row", async () => {
+      const onRun = vi.fn();
+      render(<PanelHost onRun={onRun} />);
+
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+
+      expect(onRun).toHaveBeenCalledWith(renameProject, expect.anything());
+    });
+
+    it("shows the empty text for a query that leaves no row", () => {
+      render(<PanelHost query="zzz" sections={[]} />);
+
+      expect(screen.getByText("No results")).toBeInTheDocument();
     });
   });
 

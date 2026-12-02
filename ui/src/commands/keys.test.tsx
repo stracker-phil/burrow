@@ -151,6 +151,77 @@ describe("pageCommandForKey", () => {
     registerPageCommands([command("sketch.open", { defaultBinding: "Mod+K" })]);
     expect(pageCommandForKey(keyLike("Meta", mod))).toBeNull();
   });
+
+  describe("a fallback", () => {
+    let ownerAllowed: boolean;
+    let owner: PageCommand;
+    let fallback: PageCommand;
+
+    beforeEach(() => {
+      ownerAllowed = true;
+      owner = command("sketch.rename", { defaultBinding: "Mod+K", when: () => ownerAllowed });
+      fallback = command("sketch.rename.any", { fallbackFor: "sketch.rename" });
+      registerPageCommands([owner, fallback]);
+    });
+
+    it("is not found while its owner is enabled", () => {
+      expect(pageCommandForKey(keyLike("k", mod))).toBe(owner);
+    });
+
+    it("is found while its owner is disabled", () => {
+      ownerAllowed = false;
+      expect(pageCommandForKey(keyLike("k", mod))).toBe(fallback);
+    });
+
+    it("is found while its owner's scope is inactive", () => {
+      let shown = true;
+      registerPageScope({ id: "canvas", label: "Canvas", isActive: () => shown });
+      registerPageCommands([command("sketch.rename", { scope: "canvas", defaultBinding: "Mod+K" })]);
+      shown = false;
+      expect(pageCommandForKey(keyLike("k", mod))).toBe(fallback);
+    });
+
+    it("answers the key the owner is rebound to", () => {
+      ownerAllowed = false;
+      setBindingOverrides({ "sketch.rename": "Mod+J" });
+      expect(pageCommandForKey(keyLike("j", mod))).toBe(fallback);
+      expect(pageCommandForKey(keyLike("k", mod))).toBeNull();
+    });
+
+    it("is found for nothing when its owner is not registered", () => {
+      resetPageCommands();
+      registerPageCommands([fallback]);
+      expect(pageCommandForKey(keyLike("k", mod))).toBeNull();
+    });
+
+    it("is not found when its own when is false", () => {
+      ownerAllowed = false;
+      registerPageCommands([command("sketch.rename.any", { fallbackFor: "sketch.rename", when: () => false })]);
+      expect(pageCommandForKey(keyLike("k", mod))).toBeNull();
+    });
+  });
+
+  describe("a skipInText command", () => {
+    it("is not found when the target is a text field", () => {
+      registerPageCommands([command("sketch.delete", { defaultBinding: "Mod+Backspace", skipInText: true })]);
+      render(<input aria-label="Name" />);
+      expect(pageCommandForKey({ ...keyLike("Backspace", mod), target: screen.getByRole("textbox") })).toBeNull();
+    });
+
+    it("is found elsewhere", () => {
+      const run = command("sketch.delete", { defaultBinding: "Mod+Backspace", skipInText: true });
+      registerPageCommands([run]);
+      render(<button>Save</button>);
+      expect(pageCommandForKey({ ...keyLike("Backspace", mod), target: screen.getByRole("button") })).toBe(run);
+    });
+
+    it("leaves another command on the same key to answer in a text field", () => {
+      const other = command("sketch.select", { defaultBinding: "Mod+Backspace" });
+      registerPageCommands([command("sketch.delete", { defaultBinding: "Mod+Backspace", skipInText: true }), other]);
+      render(<input aria-label="Name" />);
+      expect(pageCommandForKey({ ...keyLike("Backspace", mod), target: screen.getByRole("textbox") })).toBe(other);
+    });
+  });
 });
 
 describe("the window's keydown handling", () => {
@@ -229,6 +300,23 @@ describe("the window's keydown handling", () => {
       const event = press("k", mod, screen.getByText("Press a key"));
       expect(run).not.toHaveBeenCalled();
       expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("passes a ⌘ combination in a text field for a skipInText command", () => {
+      const run = vi.fn();
+      registerPageCommands([command("sketch.delete", { defaultBinding: "Mod+Backspace", skipInText: true, run })]);
+      render(<input aria-label="Name" />);
+      const event = press("Backspace", mod, screen.getByRole("textbox"));
+      expect(run).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("runs a skipInText command outside a text field", () => {
+      const run = vi.fn();
+      registerPageCommands([command("sketch.delete", { defaultBinding: "Mod+Backspace", skipInText: true, run })]);
+      const event = press("Backspace", mod);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it.each([

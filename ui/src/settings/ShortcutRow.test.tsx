@@ -2,14 +2,16 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { reassignQuestion, ShortcutRow } from "../index";
+import { FixedShortcutRow, reassignQuestion, ShortcutRow } from "../index";
 
 interface HarnessProps {
   binding: string | null;
   defaultBinding: string | null;
+  removable?: boolean;
+  error?: string;
 }
 
-function Harness({ binding, defaultBinding }: HarnessProps) {
+function Harness({ binding, defaultBinding, removable, error }: HarnessProps) {
   const [reports, setReports] = useState<(string | null)[]>([]);
   return (
     <>
@@ -18,6 +20,8 @@ function Harness({ binding, defaultBinding }: HarnessProps) {
         description="Works in every window"
         binding={binding}
         defaultBinding={defaultBinding}
+        removable={removable}
+        error={error}
         onChange={(next) => setReports((all) => [...all, next])}
       />
       <output aria-label="Reports">{reports.map((next) => next ?? "null").join(",")}</output>
@@ -108,6 +112,63 @@ describe("ShortcutRow", () => {
     });
   });
 
+  describe("removable={false}", () => {
+    it("shows no Remove button for a bound key", () => {
+      render(<Harness binding="Mod+K" defaultBinding="Mod+K" removable={false} />);
+
+      expect(removeButton()).not.toBeInTheDocument();
+    });
+
+    it("keeps the recorder where it is with a placeholder in the Remove slot", () => {
+      const { container } = render(<Harness binding="Mod+K" defaultBinding="Mod+K" removable={false} />);
+
+      const [, second, third] = Array.from(container.querySelector(".settings-shortcut")!.children);
+      expect(second).toHaveAttribute("aria-hidden", "true");
+      expect(third).toBe(screen.getByRole("button", { name: "Record shortcut for New Task" }));
+    });
+
+    it("reports no change for ⌫ while recording", async () => {
+      const user = userEvent.setup();
+      render(<Harness binding="Mod+K" defaultBinding="Mod+K" removable={false} />);
+
+      await user.click(screen.getByRole("button", { name: "Record shortcut for New Task" }));
+      await user.keyboard("{Backspace}");
+
+      expect(reports()).toBeEmptyDOMElement();
+    });
+
+    it("still reports a recorded key and Reset", async () => {
+      const user = userEvent.setup();
+      render(<Harness binding="Mod+J" defaultBinding="Mod+K" removable={false} />);
+
+      await user.click(screen.getByRole("button", { name: "Record shortcut for New Task" }));
+      await user.keyboard("{Meta>}l{/Meta}");
+      await user.click(resetButton()!);
+
+      expect(reports()).toHaveTextContent("Mod+L,Mod+K");
+    });
+  });
+
+  describe("error", () => {
+    it("shows the reason as an alert", () => {
+      render(<Harness binding="Mod+K" defaultBinding="Mod+K" error="Menu keys need ⌘." />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Menu keys need ⌘.");
+    });
+
+    it("keeps the description beside the reason", () => {
+      render(<Harness binding="Mod+K" defaultBinding="Mod+K" error="Menu keys need ⌘." />);
+
+      expect(screen.getByText("Works in every window")).toBeInTheDocument();
+    });
+
+    it("shows no alert without one", () => {
+      render(<Harness binding="Mod+K" defaultBinding="Mod+K" />);
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
   describe("slots", () => {
     const slots = (container: HTMLElement) => Array.from(container.querySelector(".settings-shortcut")!.children);
 
@@ -148,6 +209,34 @@ describe("ShortcutRow", () => {
 
     expect(screen.getByRole("button", { name: "New Task zurücksetzen" })).toHaveAttribute("title", "Auf Standard");
     expect(screen.getByRole("button", { name: "New Task entfernen" })).toHaveAttribute("title", "Entfernen");
+  });
+});
+
+describe("FixedShortcutRow", () => {
+  it("shows the command, its description and the key as key caps with the key as one label", () => {
+    render(<FixedShortcutRow title="Quit Notebook" description="Closes every window" binding="Mod+Shift+Q" />);
+
+    expect(screen.getByText("Quit Notebook")).toBeInTheDocument();
+    expect(screen.getByText("Closes every window")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "⇧⌘Q" })).toBeInTheDocument();
+  });
+
+  it("offers no controls", () => {
+    render(<FixedShortcutRow title="Quit Notebook" binding="Mod+Q" />);
+
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("carries the anchor", () => {
+    const { container } = render(<FixedShortcutRow title="Quit Notebook" anchor="quit" binding="Mod+Q" />);
+
+    expect(container.querySelector('[data-anchor="quit"]')).toBeInTheDocument();
+  });
+
+  it("shows no key caps for a command without a key", () => {
+    render(<FixedShortcutRow title="Quit Notebook" binding={null} />);
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });
 

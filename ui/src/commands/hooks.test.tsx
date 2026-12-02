@@ -7,6 +7,7 @@ import {
   setBindingOverrides,
   useBindingLabel,
   usePageCommands,
+  withKey,
   type PageCommand,
 } from "../index";
 
@@ -66,6 +67,25 @@ describe("usePageCommands", () => {
 
     act(() => setBindingOverrides({ "garden.water": "Mod+J" }));
     expect(screen.getByText("Title of garden.water: Mod+J")).toBeInTheDocument();
+  });
+});
+
+describe("withKey", () => {
+  it("ends the text with the command's key as macOS writes it", () => {
+    registerPageCommands([command("sidebar.toggle", { defaultBinding: "Mod+Ctrl+S" })]);
+    expect(withKey("Toggle sidebar", "sidebar.toggle")).toBe("Toggle sidebar (⌃⌘S)");
+  });
+
+  it("follows the user's keys", () => {
+    registerPageCommands([command("sidebar.toggle", { defaultBinding: "Mod+Ctrl+S" })]);
+    setBindingOverrides({ "sidebar.toggle": "Mod+Shift+B" });
+    expect(withKey("Toggle sidebar", "sidebar.toggle")).toBe("Toggle sidebar (⇧⌘B)");
+  });
+
+  it("gives the text alone for a command without a key or an unknown id", () => {
+    registerPageCommands([command("sidebar.toggle")]);
+    expect(withKey("Toggle sidebar", "sidebar.toggle")).toBe("Toggle sidebar");
+    expect(withKey("Toggle sidebar", "missing")).toBe("Toggle sidebar");
   });
 });
 

@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { textsOf } from "../texts";
 import { openedPage, type SettingsMatch, type SettingsPage } from "./pages";
 import { OpenSettingsContext, RevealContext, type RevealTarget } from "./reveal";
@@ -30,6 +30,9 @@ export interface SettingsWindowProps {
   /** Opens the page scrolled to this row, washed in the accent once (`resolveSettingsTarget` finds page and
    *  row for an id). */
   reveal?: SettingsReveal;
+  /** Shown under the page list, whatever it lists: whose settings these are (a profile, an account). Its
+   *  role and content are the app's; the search does not find it. */
+  navFooter?: ReactNode;
   texts?: Partial<SettingsTexts>;
 }
 
@@ -43,7 +46,7 @@ interface Pick {
 /** The Settings window in System Settings layout: the page list with its search on the left, the current
  *  page's title in the strip and its content scrolling beside it. A picked row hit opens its page scrolled to
  *  the row and washes it in the accent, again on every pick. Closing and hiding the window is the app's. */
-export function SettingsWindow({ pages, page, onPageChange, reveal, texts }: SettingsWindowProps) {
+export function SettingsWindow({ pages, page, onPageChange, reveal, navFooter, texts }: SettingsWindowProps) {
   const text = textsOf(TEXTS, texts);
   const [picked, setPicked] = useState<Pick | null>(null);
   const opened = openedPage(pages, page);
@@ -61,7 +64,7 @@ export function SettingsWindow({ pages, page, onPageChange, reveal, texts }: Set
 
   return (
     <div className="settings">
-      <SettingsNav pages={pages} current={current.id} text={text} onPick={pick} />
+      <SettingsNav pages={pages} current={current.id} text={text} footer={navFooter} onPick={pick} />
       <div className="settings__pane">
         <header className="settings__strip" data-tauri-drag-region>
           {sub && (

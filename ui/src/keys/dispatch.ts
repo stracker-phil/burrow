@@ -56,15 +56,18 @@ export interface KeyVerdictOptions {
   repeatable?: boolean;
   /** The command also runs while a sheet, popover or menu is open (zoom, a shortcuts sheet). */
   aboveOverlays?: boolean;
+  /** The command leaves even its ⌘ or ⌃ key to a focused text field (⌘⌫ deletes text there). */
+  skipInText?: boolean;
 }
 
 /** Decides whether a window-level shortcut may answer this key press, so every app's key handler applies the
- *  same rules: never during text composition, in a recording or text field, on a focused control, or under
- *  an open overlay; a held key is taken but runs again only for a repeatable command. */
+ *  same rules: never during text composition, in a recording or text field (where ⌘ and ⌃ keys still act,
+ *  unless the command is `skipInText`), on a focused control, or under an open overlay; a held key is taken but runs again only for a repeatable command. */
 export function keyVerdict(event: KeydownLike, options: KeyVerdictOptions = {}): KeyVerdict {
   // WebKit reports the key press that ends a composition with `isComposing` false and key code 229.
   if (event.isComposing || event.keyCode === 229) return "pass";
   if (typingTakesKey(event) || activatesControl(event)) return "pass";
+  if (options.skipInText && isTextInput(event.target)) return "pass";
   if (!options.aboveOverlays && overlayTakesKeys()) return "pass";
   return event.repeat && !options.repeatable ? "swallow" : "run";
 }

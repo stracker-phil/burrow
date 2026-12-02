@@ -38,6 +38,12 @@
 .settings-nav__item--row { padding-block: var(--space-1); }
 .settings-nav__item--row .settings-nav__icon { align-self: flex-start; margin-top: 3px; }
 .settings-nav__row { font-size: var(--fs-caption); color: var(--text-secondary); }
+/* The foot stays under the list, which scrolls up to its hairline. */
+.settings-nav__foot {
+  display: flex; flex: none; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--settings-nav-foot-h);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0; padding: 0 var(--space-4); border-top: 1px solid var(--hairline);
+  color: var(--text-secondary);
+}
 .settings-nav__empty { margin: 0; padding: 0 var(--space-2); color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
 
 .settings__pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
@@ -80,6 +86,11 @@
 .settings-row[data-disabled] :is(.settings-row__text, .settings-row__control) { opacity: 0.45; }
 .settings-row--stacked { flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .settings-row--stacked .settings-row__control { flex-direction: column; align-items: stretch; }
+/* A row that depends on the switch above it: indented and joined to it, without a hairline between. */
+.settings-row--nested { min-height: 0; margin-top: calc(-1 * var(--space-3)); padding-left: var(--settings-nested-indent); }
+.settings-row + .settings-row--nested { border-top: none; }
+.settings-row__name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.settings-row__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
 /* A row that opens a page one level down. */
 .settings-row--drill { width: 100%; border: none; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
 .settings-row__chevron { flex: none; color: var(--text-muted); }
@@ -106,6 +117,7 @@
 .settings-field__line { display: flex; align-items: center; gap: var(--space-2); }
 .settings-field__input { width: var(--settings-field-width); }
 .settings-field__input--wide { width: var(--settings-field-wide-width); }
+.settings-field__input--time { width: var(--settings-field-time-width); }
 .settings-field__input--number { width: var(--settings-field-number-width); text-align: right; }
 .settings-field__input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text); }
 .settings-field__input[aria-invalid="true"]:focus { box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 3px var(--focus-ring-color); }
@@ -123,6 +135,7 @@
 /* A Shortcuts row: Reset and Remove keep their slot, shown or not, so the recorder never moves. */
 .settings-shortcut { display: flex; align-items: center; gap: var(--space-1); }
 .settings-shortcut__slot { visibility: hidden; }
+.settings-shortcut__error { display: block; color: var(--danger-text); user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out); }
 /* The recorder has one width, whatever it shows. */
 .settings-recorder {
   display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--settings-recorder-width); height: var(--control-h);

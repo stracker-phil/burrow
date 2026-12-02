@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openOverlays, resetOverlays, TooltipHost } from "../index";
+import { openOverlays, registerPageCommands, resetOverlays, resetPageCommands, setBindingOverrides, TooltipHost, type PageCommand } from "../index";
 
 function renderHost() {
   render(
@@ -32,6 +32,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   resetOverlays();
+  resetPageCommands();
 });
 
 describe("TooltipHost", () => {
@@ -341,6 +342,68 @@ describe("TooltipHost", () => {
       it("moves a tooltip inward so it stays 8px inside the right edge", async () => {
         expect(await tooltipLeftFor(window.innerWidth - 20)).toBe(window.innerWidth - 8 - TIP_WIDTH / 2);
       });
+    });
+  });
+
+  describe("command keys", () => {
+    function renderCommandButton(id = "sidebar.toggle") {
+      render(
+        <>
+          <button type="button" title="Toggle sidebar" data-command={id} />
+          <span>No tip here</span>
+          <TooltipHost />
+        </>,
+      );
+      return screen.getByRole("button", { name: "Toggle sidebar" });
+    }
+
+    const register = (extra: Partial<PageCommand> = {}) =>
+      registerPageCommands([{ id: "sidebar.toggle", title: "Toggle sidebar", run: () => {}, ...extra }]);
+
+    it("ends the tooltip with the key of the command", async () => {
+      register({ defaultBinding: "Mod+Ctrl+S" });
+      const button = renderCommandButton();
+
+      fireEvent.pointerOver(button);
+      await wait(450);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Toggle sidebar (⌃⌘S)");
+    });
+
+    it("names the key the user chose after the tooltip showed before", async () => {
+      register({ defaultBinding: "Mod+Ctrl+S" });
+      const button = renderCommandButton();
+      fireEvent.pointerOver(button);
+      await wait(450);
+      fireEvent.pointerDown(button);
+      act(() => setBindingOverrides({ "sidebar.toggle": "Mod+Shift+B" }));
+      await wait(700);
+
+      fireEvent.pointerOver(button);
+      await wait(450);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Toggle sidebar (⇧⌘B)");
+    });
+
+    it("shows the plain text when the command has no key", async () => {
+      register();
+      const button = renderCommandButton();
+
+      fireEvent.pointerOver(button);
+      await wait(450);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent(/^Toggle sidebar$/);
+    });
+
+    it("shows the plain text when the user removed the key", async () => {
+      register({ defaultBinding: "Mod+Ctrl+S" });
+      setBindingOverrides({ "sidebar.toggle": null });
+      const button = renderCommandButton();
+
+      fireEvent.pointerOver(button);
+      await wait(450);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent(/^Toggle sidebar$/);
     });
   });
 

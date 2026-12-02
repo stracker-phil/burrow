@@ -1,9 +1,10 @@
 import { RotateCcw, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { chordLabel } from "../keys/chord";
+import { chordLabel, type Chord } from "../keys/chord";
 import type { Question } from "../modal/confirm";
 import { textsOf } from "../texts";
 import { Row } from "./blocks";
+import { KeyCaps } from "./KeyCaps";
 import { SHORTCUT_TEXTS, ShortcutRecorder, type ShortcutTexts } from "./ShortcutRecorder";
 
 interface SlotButtonProps {
@@ -35,26 +36,67 @@ export interface ShortcutRowProps {
   /** A recorded key, null for a cleared one, or the default on Reset. The app asks before it takes a key
    *  another command holds (`reassignQuestion`) and saves. */
   onChange: (binding: string | null) => void;
+  /** Without it the row offers no Remove, and ⌫ while recording does nothing: a command that must keep a
+   *  key. The button's slot stays. */
+  removable?: boolean;
+  /** Why the last key was refused, under the description until the app clears it. */
+  error?: string;
+  onRecordingChange?: (recording: boolean) => void;
+  accepts?: (chord: Chord) => boolean;
   texts?: Partial<ShortcutTexts>;
 }
 
 /** A Shortcuts row: the command, its recorder, Reset while the key differs from the default and Remove while
  *  there is a key. Both buttons keep their slot, so the recorder never moves. */
-export function ShortcutRow({ title, description, anchor, binding, defaultBinding, onChange, texts }: ShortcutRowProps) {
+export function ShortcutRow({ title, description, anchor, binding, defaultBinding, onChange, removable = true, error, onRecordingChange, accepts, texts }: ShortcutRowProps) {
   const text = textsOf(SHORTCUT_TEXTS, texts);
   // By label, so the same key in stored form and as an accelerator counts as one.
   const changed = chordLabel(binding) !== chordLabel(defaultBinding);
+  const detail = error ? (
+    <>
+      {description}
+      <span className="settings-shortcut__error" role="alert">
+        {error}
+      </span>
+    </>
+  ) : (
+    description
+  );
   return (
-    <Row label={title} description={description} anchor={anchor}>
+    <Row label={title} description={detail} anchor={anchor}>
       <span className="settings-shortcut">
         <SlotButton shown={changed} label={text.reset(title)} title={text.resetTitle} onClick={() => onChange(defaultBinding)}>
           <RotateCcw size={11} aria-hidden="true" />
         </SlotButton>
-        <SlotButton shown={chordLabel(binding) !== ""} label={text.remove(title)} title={text.removeTitle} onClick={() => onChange(null)}>
+        <SlotButton shown={removable && chordLabel(binding) !== ""} label={text.remove(title)} title={text.removeTitle} onClick={() => onChange(null)}>
           <X size={11} aria-hidden="true" />
         </SlotButton>
-        <ShortcutRecorder value={binding} name={title} onChange={onChange} texts={texts} />
+        <ShortcutRecorder
+          value={binding}
+          name={title}
+          onChange={(next) => (next !== null || removable) && onChange(next)}
+          onRecordingChange={onRecordingChange}
+          accepts={accepts}
+          texts={texts}
+        />
       </span>
+    </Row>
+  );
+}
+
+export interface FixedShortcutRowProps {
+  title: string;
+  description?: ReactNode;
+  anchor?: string;
+  binding: string | null;
+}
+
+/** A key that cannot be changed (the system's, the app menu's), listed so the page names every key: its key
+ *  caps and no controls. */
+export function FixedShortcutRow({ title, description, anchor, binding }: FixedShortcutRowProps) {
+  return (
+    <Row label={title} description={description} anchor={anchor}>
+      <KeyCaps binding={binding} />
     </Row>
   );
 }

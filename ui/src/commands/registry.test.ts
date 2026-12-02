@@ -165,6 +165,39 @@ describe("bindingOf", () => {
     expect(bindingOf("garden.water", { "garden.water": "Mod+L" })).toBe("Mod+L");
     expect(bindingOf("garden.water", {})).toBe("Mod+K");
   });
+
+  describe("of a fallback", () => {
+    const pair = () =>
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.water.all", { fallbackFor: "garden.water" })]);
+
+    it("is the key of the command it stands in for", () => {
+      pair();
+      expect(bindingOf("garden.water.all")).toBe("Mod+W");
+    });
+
+    it("follows the owner's override", () => {
+      pair();
+      setBindingOverrides({ "garden.water": "alt+j" });
+      expect(bindingOf("garden.water.all")).toBe("Alt+J");
+    });
+
+    it("is none when the owner's key is removed", () => {
+      pair();
+      setBindingOverrides({ "garden.water": null });
+      expect(bindingOf("garden.water.all")).toBeNull();
+    });
+
+    it("follows the owner's key in custom overrides", () => {
+      pair();
+      expect(bindingOf("garden.water.all", { "garden.water": "Mod+L" })).toBe("Mod+L");
+    });
+
+    it("ignores an override on its own id", () => {
+      pair();
+      setBindingOverrides({ "garden.water.all": "Mod+Z" });
+      expect(bindingOf("garden.water.all")).toBe("Mod+W");
+    });
+  });
 });
 
 describe("setBindingOverrides", () => {
@@ -245,6 +278,24 @@ describe("bindingHolders", () => {
     expect(bindingHolders("a", "Mod+K", { b: "Mod+J" })).toEqual([]);
     expect(bindingHolders("a", "Mod+K", { b: null })).toEqual([]);
     expect(ids(bindingHolders("a", "Mod+Q", { b: "Mod+Q" }))).toEqual(["b"]);
+  });
+
+  it("never lists a fallback", () => {
+    registerPageCommands([
+      command("a", { defaultBinding: "Mod+K" }),
+      command("b", { defaultBinding: "Mod+K" }),
+      command("b.all", { fallbackFor: "b" }),
+    ]);
+    expect(ids(bindingHolders("a", "Mod+K"))).toEqual(["b"]);
+  });
+
+  it("returns nothing when asked for a fallback", () => {
+    registerPageCommands([
+      command("a", { defaultBinding: "Mod+K" }),
+      command("b", { defaultBinding: "Mod+J" }),
+      command("b.all", { fallbackFor: "b" }),
+    ]);
+    expect(bindingHolders("b.all", "Mod+K")).toEqual([]);
   });
 
   it("returns nothing for an unknown id or an unreadable binding", () => {

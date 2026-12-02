@@ -16,6 +16,8 @@ interface Props {
   label: string;
   /** A search field's placeholder (`openMenu`'s `search`). */
   search?: string;
+  /** The rows in the monospace font (`openMenu`'s `mono`); submenus follow. */
+  mono?: boolean;
   /** The text shown when the search leaves no row. */
   noMatch: (query: string) => string;
   placement: Placement;
@@ -54,7 +56,7 @@ function sectionsOf(entries: MenuEntry[]): Section[] {
 }
 
 /** One menu panel: its rows, the keys that move through them, and the submenu of the highlighted row. */
-export function MenuPanel({ entries: all, label, search, noMatch, placement, highlight, onChoose, onBack }: Props) {
+export function MenuPanel({ entries: all, label, search, mono, noMatch, placement, highlight, onChoose, onBack }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -169,7 +171,7 @@ export function MenuPanel({ entries: all, label, search, noMatch, placement, hig
     <>
       <div
         ref={ref}
-        className={checks ? "menu menu--checks scroller" : "menu scroller"}
+        className={["menu", checks && "menu--checks", mono && "menu--mono", "scroller"].filter(Boolean).join(" ")}
         role="menu"
         aria-label={label}
         tabIndex={-1}
@@ -196,6 +198,7 @@ export function MenuPanel({ entries: all, label, search, noMatch, placement, hig
           key={submenu.index}
           entries={submenu.items}
           label={submenu.label}
+          mono={mono}
           noMatch={noMatch}
           placement={submenu.placement}
           highlight={submenu.focused}
@@ -256,6 +259,7 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
       data-index={index}
       className={classes}
       title={item.title}
+      style={item.indent ? ({ "--menu-indent": item.indent } as CSSProperties) : undefined}
       data-active={active || undefined}
       aria-checked={choice ? item.checked : undefined}
       aria-disabled={disabled || undefined}

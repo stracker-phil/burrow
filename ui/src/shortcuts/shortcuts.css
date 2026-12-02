@@ -1,0 +1,11 @@
+/* The shortcuts overview (ShortcutsDialog): a sheet whose list scrolls while its title and Close stay. */
+.sheet.shortcuts { max-height: min(100%, 80vh); overflow: hidden; }
+.sheet.shortcuts > .shortcuts__list { flex: 1 1 auto; min-height: 0; }
+.shortcuts__list { display: flex; flex-direction: column; gap: var(--space-3); }
+.shortcuts__group { display: flex; flex: none; flex-direction: column; gap: var(--space-1); }
+.shortcuts__group + .shortcuts__group { padding-top: var(--space-3); border-top: 1px solid var(--hairline); }
+.shortcuts__heading { margin: 0; font-size: var(--fs-meta); font-weight: 600; color: var(--text-muted); }
+.shortcuts__rows { margin: 0; }
+.shortcuts__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; }
+.shortcuts__row dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcuts__row dd { display: inline-flex; flex: none; gap: 2px; margin: 0; }

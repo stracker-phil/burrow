@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { rowsKey, type PaletteRow } from "./rows";
+import { rowsKey, type PaletteRow, type PaletteRunEvent } from "./rows";
 
 interface Options {
   /** Every row shown, in order. */
   rows: PaletteRow[];
   query: string;
   loading: boolean;
-  onRun: (row: PaletteRow) => void;
+  onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
   /** The app's own keys, asked first; `preventDefault` keeps the key from the palette. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>, active: PaletteRow | null) => void;
 }
@@ -26,17 +26,18 @@ export function usePaletteKeys({ rows, query, loading, onRun, onKeyDown }: Optio
   const stillPicked = picked?.among === shown ? enabled.find((row) => row.id === picked.id) : undefined;
   const active = stillPicked ?? enabled[0] ?? null;
 
-  const keptReturn = useRef(false);
+  const keptReturn = useRef<KeyboardEvent<HTMLElement> | null>(null);
   const keptForQuery = useRef(query);
   // No dependencies: it runs the row of the render in which the loading ended.
   useEffect(() => {
     if (keptForQuery.current !== query) {
       keptForQuery.current = query;
-      keptReturn.current = false;
+      keptReturn.current = null;
     }
-    if (loading || !keptReturn.current) return;
-    keptReturn.current = false;
-    if (active) onRun(active);
+    const kept = keptReturn.current;
+    if (loading || !kept) return;
+    keptReturn.current = null;
+    if (active) onRun(active, kept);
   });
 
   const highlight = (row: PaletteRow) => {
@@ -68,8 +69,8 @@ export function usePaletteKeys({ rows, query, loading, onRun, onKeyDown }: Optio
         // Return with a modifier is the app's (`onKeyDown`).
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
         if (event.repeat) break;
-        if (loading) keptReturn.current = true;
-        else if (active) onRun(active);
+        if (loading) keptReturn.current = event;
+        else if (active) onRun(active, event);
         break;
       default:
         return;

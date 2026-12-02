@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { DraftField, NumberField, TextField, type FieldVerdict } from "../index";
+import { DraftField, NumberField, TextField, TimeField, type FieldVerdict } from "../index";
 
 type Commit = (value: string) => FieldVerdict | Promise<FieldVerdict>;
 
@@ -341,6 +341,99 @@ describe("TextField", () => {
       expect(field()).toHaveValue("Gamma");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
+  });
+});
+
+interface TimeHarnessProps {
+  value?: string;
+  onCommit?: (value: string) => FieldVerdict | Promise<FieldVerdict>;
+  required?: boolean;
+}
+
+function TimeHarness({ value = "22:00", onCommit = () => undefined, required }: TimeHarnessProps) {
+  return <TimeField label="Quiet from" value={value} onCommit={onCommit} required={required} />;
+}
+
+const timeField = () => screen.getByLabelText("Quiet from");
+
+describe("TimeField", () => {
+  it("shows the saved time in a field named by the row's label", () => {
+    render(<TimeHarness />);
+
+    expect(timeField()).toHaveValue("22:00");
+    expect(timeField()).toHaveAttribute("type", "time");
+  });
+
+  it("commits a changed time on blur", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<TimeHarness onCommit={onCommit} />);
+
+    await user.click(timeField());
+    fireEvent.change(timeField(), { target: { value: "23:30" } });
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.tab();
+
+    expect(onCommit).toHaveBeenCalledWith("23:30");
+  });
+
+  it("commits a changed time on Return", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<TimeHarness onCommit={onCommit} />);
+
+    await user.click(timeField());
+    fireEvent.change(timeField(), { target: { value: "23:30" } });
+    await user.keyboard("{Enter}");
+
+    expect(onCommit).toHaveBeenCalledWith("23:30");
+  });
+
+  it("makes no call when the time was not changed", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<TimeHarness onCommit={onCommit} />);
+
+    await user.click(timeField());
+    await user.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("commits an empty value when it is cleared without required", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<TimeHarness onCommit={onCommit} />);
+
+    await user.click(timeField());
+    fireEvent.change(timeField(), { target: { value: "" } });
+    await user.tab();
+
+    expect(onCommit).toHaveBeenCalledWith("");
+  });
+
+  it("restores the saved time for an emptied field with required, without a call", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<TimeHarness required onCommit={onCommit} />);
+
+    await user.click(timeField());
+    fireEvent.change(timeField(), { target: { value: "" } });
+    await user.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(timeField()).toHaveValue("22:00");
+  });
+
+  it("shows a message the app returns", async () => {
+    const user = userEvent.setup();
+    render(<TimeHarness onCommit={() => "Quiet hours must end after they start."} />);
+
+    await user.click(timeField());
+    fireEvent.change(timeField(), { target: { value: "21:00" } });
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Quiet hours must end after they start.");
   });
 });
 

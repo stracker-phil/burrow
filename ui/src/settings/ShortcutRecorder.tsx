@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from "react";
-import { chordLabel, chordOfEvent, formatBinding } from "../keys/chord";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { chordLabel, chordOfEvent, formatBinding, type Chord } from "../keys/chord";
 import { textsOf } from "../texts";
 
 export interface ShortcutTexts {
@@ -44,6 +44,12 @@ export interface ShortcutRecorderProps {
   name: string;
   /** The recorded binding in stored form, or null when it was cleared. The app checks it and saves it. */
   onChange: (binding: string | null) => void;
+  /** Told when recording starts and when it ends, also by unmounting: the app rests its native menu
+   *  accelerators meanwhile, which would otherwise take the pressed keys. */
+  onRecordingChange?: (recording: boolean) => void;
+  /** Whether a pressed chord may be recorded (a system-wide key needs a modifier); a press it turns down is
+   *  ignored and the recording goes on. */
+  accepts?: (chord: Chord) => boolean;
   texts?: Partial<ShortcutTexts>;
 }
 
@@ -51,10 +57,20 @@ const bare = (event: KeyboardEvent) => !event.metaKey && !event.ctrlKey && !even
 
 /** Shows a command's key; a click records the next key press. While it records it carries `data-recording`,
  *  so the window's shortcuts rest: Escape cancels, ⌫ or ⌦ clears the key, Tab and a click elsewhere leave. */
-export function ShortcutRecorder({ value, name, onChange, texts }: ShortcutRecorderProps) {
+export function ShortcutRecorder({ value, name, onChange, onRecordingChange, accepts, texts }: ShortcutRecorderProps) {
   const [recording, setRecording] = useState(false);
   const text = textsOf(SHORTCUT_TEXTS, texts);
   const label = chordLabel(value);
+
+  const tell = useRef(onRecordingChange);
+  useEffect(() => {
+    tell.current = onRecordingChange;
+  });
+  useEffect(() => {
+    if (!recording) return;
+    tell.current?.(true);
+    return () => tell.current?.(false);
+  }, [recording]);
 
   const onRecordingKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     // Tab is never a shortcut: it moves the focus on, which ends the recording.
@@ -67,8 +83,8 @@ export function ShortcutRecorder({ value, name, onChange, texts }: ShortcutRecor
       return onChange(null);
     }
     const chord = chordOfEvent(event);
-    // A modifier alone: keep listening.
-    if (!chord) return;
+    // A modifier alone, or a key the app does not take here: keep listening.
+    if (!chord || (accepts && !accepts(chord))) return;
     setRecording(false);
     onChange(formatBinding(chord));
   };

@@ -115,3 +115,5 @@
   text-align: center;
   white-space: nowrap;
 }
+/* The keys of one shortcut, a cap each (KeyCaps). */
+.keycaps { display: inline-flex; flex: none; align-items: center; gap: 2px; }

@@ -9,14 +9,17 @@ export interface GroupProps {
   description?: ReactNode;
   /** Its id in the page's `rows`, for the search. */
   anchor?: string;
+  /** Its rows come from data (accounts, folders, diagnostics), not from the page's `rows`: they carry no
+   *  anchors, and the search finds the group. */
+  list?: boolean;
   children: ReactNode;
 }
 
 /** An inset block of rows under an optional heading. */
-export function Group({ title, description, anchor, children }: GroupProps) {
+export function Group({ title, description, anchor, list, children }: GroupProps) {
   const ref = useRevealAnchor<HTMLElement>(anchor);
   return (
-    <section ref={ref} className="settings-group" aria-label={title} data-anchor={anchor}>
+    <section ref={ref} className="settings-group" aria-label={title} data-anchor={anchor} data-list={list || undefined}>
       {title && <h3 className="settings-group__title">{title}</h3>}
       {description && <p className="settings-group__description">{description}</p>}
       <div className="settings-group__card">{children}</div>
@@ -33,23 +36,40 @@ export interface RowProps {
   htmlFor?: string;
   /** The control goes below the label instead of beside it. */
   stacked?: boolean;
+  /** Indented under the switch above it, which it depends on, without a hairline between them. */
+  nested?: boolean;
+  /** Drawn before the label. */
+  icon?: ReactNode;
   /** Dimmed: it has no effect with the current settings. */
   disabled?: boolean;
   children?: ReactNode;
 }
 
+const rowClass = (stacked: boolean | undefined, nested: boolean | undefined) =>
+  ["settings-row", stacked && "settings-row--stacked", nested && "settings-row--nested"].filter(Boolean).join(" ");
+
 /** One row of a group: label and description on the left, the control (a value, a button, a field) on the right. */
-export function Row({ label, description, anchor, htmlFor, stacked, disabled, children }: RowProps) {
+export function Row({ label, description, anchor, htmlFor, stacked, nested, icon, disabled, children }: RowProps) {
   const ref = useRevealAnchor<HTMLDivElement>(anchor);
+  const name = htmlFor ? (
+    <label className="settings-row__label" htmlFor={htmlFor}>
+      {label}
+    </label>
+  ) : (
+    <div className="settings-row__label">{label}</div>
+  );
   return (
-    <div ref={ref} className={stacked ? "settings-row settings-row--stacked" : "settings-row"} data-anchor={anchor} data-disabled={disabled || undefined}>
+    <div ref={ref} className={rowClass(stacked, nested)} data-anchor={anchor} data-disabled={disabled || undefined}>
       <div className="settings-row__text">
-        {htmlFor ? (
-          <label className="settings-row__label" htmlFor={htmlFor}>
-            {label}
-          </label>
+        {icon !== undefined ? (
+          <div className="settings-row__name">
+            <span className="settings-row__icon" aria-hidden="true">
+              {icon}
+            </span>
+            {name}
+          </div>
         ) : (
-          <div className="settings-row__label">{label}</div>
+          name
         )}
         {description && <div className="settings-row__description">{description}</div>}
       </div>
@@ -76,15 +96,17 @@ export interface SwitchProps {
   description?: ReactNode;
   anchor?: string;
   checked: boolean;
+  /** Indented under the switch above it. */
+  nested?: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
 }
 
 /** A row whose control is a switch named by the row's label; its state shows by color only. */
-export function Switch({ label, description, anchor, checked, disabled, onChange }: SwitchProps) {
+export function Switch({ label, description, anchor, checked, nested, disabled, onChange }: SwitchProps) {
   const id = useId();
   return (
-    <Row label={label} description={description} anchor={anchor} htmlFor={id} disabled={disabled}>
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} nested={nested} disabled={disabled}>
       <SwitchInput id={id} checked={checked} disabled={disabled} onChange={onChange} />
     </Row>
   );

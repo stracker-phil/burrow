@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { returnFocus } from "../overlay/focusFallback";
 import { useOverlay } from "../overlay/overlays";
 import { textsOf } from "../texts";
 import { MenuPanel } from "./MenuPanel";
@@ -38,11 +39,6 @@ function placementOf(at: OpenMenu["at"]): Placement {
   return { below: { left, top, right, bottom } };
 }
 
-/** Puts the focus back on the menu's opener, if it is still on the page. */
-function returnFocus(opener: HTMLElement | null) {
-  if (opener?.isConnected) opener.focus({ preventScroll: true });
-}
-
 /** Closes the menu on Escape, a press outside it, a scroll, a resize or the window losing focus; once closed, the
  *  focus goes back to the opener unless a row moved it on (a field, a sheet). */
 function useDismiss(layer: RefObject<HTMLDivElement | null>, menu: OpenMenu) {
@@ -74,7 +70,7 @@ function useDismiss(layer: RefObject<HTMLDivElement | null>, menu: OpenMenu) {
       window.removeEventListener("blur", closeMenu);
       window.removeEventListener("resize", closeMenu);
       const focused = document.activeElement;
-      if (!focused || focused === document.body || inside(focused)) returnFocus(menu.opener);
+      if (!focused || focused === document.body || inside(focused)) returnFocus(menu.opener, { preventScroll: true });
     };
   }, [layer, menu]);
 }
@@ -90,7 +86,7 @@ function OpenMenuLayer({ menu, texts, keyboardOpened }: { menu: OpenMenu; texts:
   // The focus goes back first, so a sheet the row opens returns it there too.
   const choose = (item: MenuItem) => {
     closeMenu();
-    returnFocus(menu.opener);
+    returnFocus(menu.opener, { preventScroll: true });
     item.run?.();
   };
 
@@ -100,6 +96,7 @@ function OpenMenuLayer({ menu, texts, keyboardOpened }: { menu: OpenMenu; texts:
         entries={menu.entries}
         label={menu.label ?? texts.menu}
         search={menu.search}
+        mono={menu.mono}
         noMatch={texts.noMatch}
         placement={placement}
         highlight={highlight}

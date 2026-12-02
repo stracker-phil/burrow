@@ -42,6 +42,21 @@ describe("installNativeMenuGuard", () => {
     expect(fire(host.querySelector("#t")!).defaultPrevented).toBe(false);
   });
 
+  it("keeps the native menu on an element the extra selector matches, children included", () => {
+    uninstall = installNativeMenuGuard(document, ".code-editor");
+    const host = mount("<div class='code-editor'><span id='inside'>x</span></div><div id='plain'></div>");
+
+    expect(fire(host.querySelector("#inside")!).defaultPrevented).toBe(false);
+    expect(fire(host.querySelector("#plain")!).defaultPrevented).toBe(true);
+  });
+
+  it("still keeps the native menu on an input when an extra selector is given", () => {
+    uninstall = installNativeMenuGuard(document, ".code-editor");
+    const host = mount("<input id='t' />");
+
+    expect(fire(host.querySelector("#t")!).defaultPrevented).toBe(false);
+  });
+
   it("leaves an event that something else prevented prevented", () => {
     uninstall = installNativeMenuGuard();
     const host = mount("<div id='plain'></div>");

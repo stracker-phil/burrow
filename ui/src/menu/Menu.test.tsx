@@ -1008,6 +1008,52 @@ describe("Menu", () => {
     });
   });
 
+  describe("indent", () => {
+    it("moves a row in by the levels it is given", () => {
+      render(<MenuHost />);
+
+      show([{ text: "Projects" }, { text: "Inbox", indent: 1 }, { text: "Drafts", indent: 2 }]);
+
+      expect(row("Inbox").style.getPropertyValue("--menu-indent")).toBe("1");
+      expect(row("Drafts").style.getPropertyValue("--menu-indent")).toBe("2");
+    });
+
+    it("leaves a row without an indent where it is", () => {
+      render(<MenuHost />);
+
+      show([{ text: "Projects" }, { text: "Inbox", indent: 1 }]);
+
+      expect(row("Projects").style.getPropertyValue("--menu-indent")).toBe("");
+    });
+  });
+
+  describe("mono", () => {
+    it("shows the rows in the monospace font when asked", () => {
+      render(<MenuHost />);
+
+      show([{ text: "users" }, { text: "orders" }], { x: 20, y: 30 }, "Tables", { mono: true });
+
+      expect(screen.getByRole("menu", { name: "Tables" })).toHaveClass("menu--mono");
+    });
+
+    it("keeps the default font without it", () => {
+      render(<MenuHost />);
+
+      show([{ text: "users" }], { x: 20, y: 30 }, "Tables");
+
+      expect(screen.getByRole("menu", { name: "Tables" })).not.toHaveClass("menu--mono");
+    });
+
+    it("carries it into a submenu", () => {
+      render(<MenuHost />);
+
+      show([{ text: "public", items: [{ text: "users" }] }], { x: 20, y: 30 }, "Schemas", { mono: true });
+      fireEvent.click(row("public"));
+
+      expect(screen.getByRole("menu", { name: "public" })).toHaveClass("menu--mono");
+    });
+  });
+
   describe("useMenuOpenOn", () => {
     function Anchors() {
       const [first, setFirst] = useState<HTMLButtonElement | null>(null);
