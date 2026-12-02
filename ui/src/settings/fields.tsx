@@ -27,8 +27,8 @@ export interface DraftFieldProps {
   mono?: boolean;
   /** A unit after the field. */
   suffix?: string;
-  /** `time` is a time of day as `HH:MM`, empty for none. */
-  type?: "text" | "time";
+  /** `time` is a time of day as `HH:MM`, `date` a day as `YYYY-MM-DD`; empty for none. */
+  type?: "text" | "time" | "date";
   disabled?: boolean;
 }
 
@@ -57,6 +57,7 @@ function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix,
     "settings-field__input",
     range && "settings-field__input--number",
     type === "time" && "settings-field__input--time",
+    type === "date" && "settings-field__input--date",
     wide && "settings-field__input--wide",
     mono && "input--mono",
   ]
@@ -132,6 +133,19 @@ export function TimeField({ label, description, anchor, stacked, nested, ...fiel
   return (
     <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={field.disabled}>
       <Field {...field} id={id} type="time" />
+    </Row>
+  );
+}
+
+export type DateFieldProps = TimeFieldProps;
+
+/** A row with a field for a day (`YYYY-MM-DD`, an expiry, a start date), committed on blur or Return like a
+ *  `DraftField`. Without `required` it may be cleared, which commits an empty value (no date). */
+export function DateField({ label, description, anchor, stacked, nested, ...field }: DateFieldProps) {
+  const id = useId();
+  return (
+    <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={field.disabled}>
+      <Field {...field} id={id} type="date" />
     </Row>
   );
 }

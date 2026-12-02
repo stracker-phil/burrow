@@ -12,6 +12,7 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `ReadMeta` is a type, so a misspelt `meta` key fails to compile.
 - `@burrow/ui`: `useOpenSettings()` for an app's own drill-down rows; `useDraft` exported for an app's own
   fields; a picked Settings search hit keeps its wash when the app clears `reveal`.
+- `@burrow/ui`: `DateField`, beside `TimeField`.
 - `@burrow/ui`: `Palette` takes `aside` (a line in the field's row) and `onHighlight(row)`.
 - `burrow-core`: `JsonStore::save()` writes an unchanged value; `KeyEdit` keeps every override of a command
   `KeyDefaults` does not know; `Spec::new` starts a command without naming the error type; new module

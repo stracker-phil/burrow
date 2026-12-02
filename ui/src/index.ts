@@ -119,7 +119,7 @@ export { ShortcutRecorder, type ShortcutRecorderProps, type ShortcutTexts } from
 export { reassignQuestion, ShortcutRow, type Reassignment, type ShortcutRowProps } from "./settings/ShortcutRow";
 export { StatusValue, type StatusTexts, type StatusTone, type StatusValueProps } from "./settings/StatusValue";
 export { useDraft, type DraftOptions, type FieldCommit, type FieldVerdict } from "./settings/useDraft";
-export { TimeField, type TimeFieldProps } from "./settings/fields";
+export { DateField, TimeField, type DateFieldProps, type TimeFieldProps } from "./settings/fields";
 export { focusSettingsSearch } from "./settings/searchFocus";
 export { useOpenSettings } from "./settings/reveal";
 export { KeyCaps, type KeyCapsProps } from "./settings/KeyCaps";
