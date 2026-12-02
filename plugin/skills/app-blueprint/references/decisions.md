@@ -717,6 +717,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Git setup:** commit signing is off in each app's repo-local config, overriding the owner's global
   signing: `git config --local commit.gpgsign false` and `git config --local user.signingkey ""`.
   `.git/config` isn't committed, so each fresh clone or `git init` needs both lines again.
-- **Plan:** `docs/plan/` (gitignored) holds the step plan; one step per session; PENDING → DONE on commit.
+- **Plan:** `docs/plan/` (gitignored) holds the step plan; each step stands on its own so any session can pick
+  it up, and one session may do several in a row; PENDING → DONE on commit.
 - **Reviews:** a whole-app review follows `hardening.md` → Mode: review and writes `../review-<app>.md`
   with pattern tags; a pattern seen in a second app, or with a severe outcome, becomes a hardening rule.
