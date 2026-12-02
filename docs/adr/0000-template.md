@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (YYYY-MM-DD). (Supersedes NNNN.)
+Accepted (YYYY-MM-DD). (Changed YYYY-MM-DD: what moved.)
 
 ## Context
 
