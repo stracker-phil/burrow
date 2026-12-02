@@ -14,7 +14,8 @@ command catalog moves onto the shared bus), then Launcher, Claude Manager, Daybo
 Adopt Burrow <tag> in this app. Burrow is the family's shared library at ../burrow (read-only from here).
 
 Read first, in ../burrow: docs/adopting.md, docs/roadmap.md (the sections "What each app does when it
-adopts" and "Done"), docs/ui.md, docs/crates.md, and the Migration notes in CHANGELOG.md.
+adopts" and "Done"), docs/ui.md, docs/crates.md, and the Behavior changes and Migration notes in
+CHANGELOG.md.
 
 Then copy ../burrow/plugin/skills/app-blueprint/templates/.claude/rules/plan.md into this app's
 .claude/rules/ (if it has none) and write the step plan into docs/plan/ as that rule lays it out: one step
@@ -25,7 +26,8 @@ changing code.
 Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
 never push). Work through the steps in order, in this session or a later one. Replace the app's copy with
 Burrow's export; where the app needs its own texts, store, log or error type, keep one thin wrapper. Don't
-change Burrow from here: if a module doesn't fit, stop and say what Burrow would need.
+change Burrow from here: if a module doesn't fit, stop and say what Burrow would need. Work on the local
+checkout (docs/adopting.md → Working on Burrow and an app at once); the plan's last step pins the tag.
 ```
 
 The steps follow the sections below: the plugin, the pins, the palette and class rename, the hosts, the
@@ -186,23 +188,30 @@ test-util = ["dep:tempfile", "burrow-core/test-util"]
 
 ## Working on Burrow and an app at once
 
-While a component moves in or changes, point the app at the local checkout and switch back to a tag before
-committing the app:
+During an adoption or an upgrade, and while a component moves in or changes, the app runs on the local
+checkout, so a Burrow fix is tried in minutes instead of after a pushed tag:
 
 ```toml
-# src-tauri/Cargo.toml, temporarily
+# src-tauri/Cargo.toml
 [patch."https://github.com/stracker-phil/burrow"]
 burrow-core = { path = "../../burrow/crates/burrow-core" }
+burrow-tauri = { path = "../../burrow/crates/burrow-tauri" }
 ```
 
 ```sh
-bun add @burrow/ui@file:../burrow   # temporarily; restore the github: line before the commit
+bun add @burrow/ui@link:../burrow   # a link, so Burrow edits arrive without a reinstall
 ```
+
+The app's steps commit on the checkout. The plan's last step puts the `github:` line back with the released
+tag, removes the `[patch]`, runs the tests against the tag and commits; it waits until the owner has pushed
+that tag. Outside a plan, switch back before committing.
 
 ## Upgrading
 
-1. Read `CHANGELOG.md` from the app's tag to the new one; every breaking change lists its migration steps.
+1. Read `CHANGELOG.md` from the app's tag to the new one: every breaking change lists its migration steps,
+   and every **Behavior changes** line is a check in the running debug app.
 2. Change the tag in `package.json` and `Cargo.toml`, run `bun install` and `cargo update -p burrow-core -p
    burrow-tauri`.
-3. Apply the migration steps, run the app's tests and lint, check the changed components in the debug app.
+3. Apply the migration steps, run the app's tests and lint, check the changed components and each behavior
+   change in the debug app.
 4. Commit as one step: "Update Burrow to X.Y.Z".

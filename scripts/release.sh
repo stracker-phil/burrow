@@ -28,12 +28,12 @@ next=$(BUMP=$bump bun -e '
 
   const log = readFileSync("CHANGELOG.md", "utf8");
   const unreleased = log.match(/^## Unreleased\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
-  if (!unreleased || !unreleased[1].replace(/### Migration|None yet[^\n]*/g, "").trim()) {
+  if (!unreleased || !unreleased[1].replace(/### (Behavior changes|Migration)|None yet[^\n]*/g, "").trim()) {
     console.error("release: CHANGELOG.md has nothing under Unreleased");
     process.exit(1);
   }
   const date = new Date().toISOString().slice(0, 10);
-  writeFileSync("CHANGELOG.md", log.replace(/^## Unreleased\n/m, `## Unreleased\n\n### Migration\n\nNone yet.\n\n## ${next} (${date})\n`));
+  writeFileSync("CHANGELOG.md", log.replace(/^## Unreleased\n/m, `## Unreleased\n\n### Behavior changes\n\nNone yet.\n\n### Migration\n\nNone yet.\n\n## ${next} (${date})\n`));
 
   pkg.version = next;
   writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
