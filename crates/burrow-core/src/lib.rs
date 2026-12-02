@@ -8,9 +8,13 @@ pub mod json_file;
 pub mod json_store;
 pub mod keybindings;
 pub mod keys;
+pub mod launch;
+pub mod lenient;
 pub mod lock;
 pub mod log_dir;
 pub mod log_text;
 pub mod no_network;
+pub mod paths;
+pub mod pending;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;

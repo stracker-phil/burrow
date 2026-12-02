@@ -500,6 +500,94 @@ mod reads {
     }
 }
 
+mod known_commands {
+    use super::*;
+
+    fn knows_a_and_new(id: &str) -> bool {
+        matches!(id, "a" | "new")
+    }
+
+    #[test]
+    fn a_table_knows_every_listed_id_even_without_a_default() {
+        let defaults = defaults();
+
+        for (id, expected) in [("a", true), ("c", true), ("unknown", false), ("", false)] {
+            assert_eq!(defaults.knows(id), expected, "{id:?}");
+        }
+    }
+
+    #[test]
+    fn retain_known_keeps_exactly_the_accepted_entries_none_bindings_included() {
+        let overrides = ov(&[
+            ("a", Some("Mod+Q")),
+            ("b", None),
+            ("gone", Some("Mod+J")),
+            ("also-gone", None),
+        ]);
+
+        let kept = retain_known(overrides, |id| defaults().knows(id));
+
+        assert_eq!(kept, ov(&[("a", Some("Mod+Q")), ("b", None)]));
+    }
+
+    #[test]
+    fn retain_known_with_a_predicate_that_accepts_nothing_leaves_no_overrides() {
+        let kept = retain_known(ov(&[("a", Some("Mod+Q"))]), |_| false);
+
+        assert_eq!(kept, KeyOverrides::new());
+    }
+
+    #[test]
+    fn open_known_applies_renames_first_so_a_renamed_id_survives() {
+        let dir = temp_config_dir();
+        fs::write(
+            dir.path().join("keybindings.json"),
+            r#"{"old":"Mod+J","a":null,"retired":"Mod+L"}"#,
+        )
+        .unwrap();
+
+        let store = KeybindingsStore::open_known(
+            dir.path().join("keybindings.json"),
+            &[("old", "new")],
+            knows_a_and_new,
+        );
+
+        assert_eq!(
+            store.overrides(),
+            ov(&[("a", None), ("new", Some("Mod+J"))])
+        );
+    }
+
+    #[test]
+    fn open_known_leaves_the_file_unchanged_until_the_next_apply() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("keybindings.json");
+        let raw = r#"{"old":"Mod+J","retired":"Mod+L"}"#;
+        fs::write(&path, raw).unwrap();
+        let store = KeybindingsStore::open_known(&path, &[("old", "new")], knows_a_and_new);
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+        assert!(corrupt_siblings(dir.path()).is_empty());
+
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+
+        assert_eq!(file_json(dir.path()), json!({"a": "Mod+Q", "new": "Mod+J"}));
+    }
+
+    #[test]
+    fn open_known_on_a_missing_file_gives_no_overrides_and_creates_nothing() {
+        let dir = temp_config_dir();
+
+        let store =
+            KeybindingsStore::open_known(dir.path().join("keybindings.json"), &[], knows_a_and_new);
+
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert!(names_in(dir.path()).is_empty());
+    }
+}
+
 mod sharing_and_failure {
     use super::*;
 

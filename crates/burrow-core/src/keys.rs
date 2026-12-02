@@ -45,6 +45,23 @@ const NAMED: &[(&str, &str)] = &[
     ("PageDown", "PageDown"),
 ];
 
+/// `(stored name, symbol)` for the keys a label shows as a symbol; the page's `chordLabel` has the same table.
+const SYMBOLS: &[(&str, &str)] = &[
+    ("Enter", "↩"),
+    ("Escape", "⎋"),
+    ("Tab", "⇥"),
+    ("Backspace", "⌫"),
+    ("Delete", "⌦"),
+    ("ArrowUp", "↑"),
+    ("ArrowDown", "↓"),
+    ("ArrowLeft", "←"),
+    ("ArrowRight", "→"),
+    ("PageUp", "⇞"),
+    ("PageDown", "⇟"),
+    ("Home", "↖"),
+    ("End", "↘"),
+];
+
 /// One key with its modifiers, for an app's own rules about which keys a command may take.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Chord {
@@ -83,7 +100,7 @@ impl Chord {
                 Some(&mut self.command)
             }
             "ctrl" | "control" => Some(&mut self.control),
-            "alt" | "option" => Some(&mut self.option),
+            "alt" | "option" | "opt" => Some(&mut self.option),
             "shift" => Some(&mut self.shift),
             _ => None,
         }
@@ -112,6 +129,20 @@ impl Chord {
             key => (self.shift, accelerator_key(key)?),
         };
         Some(self.joined(["CmdOrCtrl", "Ctrl", "Alt", "Shift"], shift, key))
+    }
+
+    /// What a menu row, a palette or a command line shows, as macOS writes it (`⇧⌘K`, `⌥↩`): modifiers in
+    /// the order `⌃⌥⇧⌘`, then the key's symbol or its stored name.
+    pub fn label(&self) -> String {
+        let held = [self.control, self.option, self.shift, self.command];
+        let mut label: String = ["⌃", "⌥", "⇧", "⌘"]
+            .into_iter()
+            .zip(held)
+            .filter_map(|(symbol, held)| held.then_some(symbol))
+            .collect();
+        let symbol = SYMBOLS.iter().find(|(name, _)| *name == self.key);
+        label.push_str(symbol.map_or(self.key.as_str(), |(_, symbol)| symbol));
+        label
     }
 
     fn joined(&self, names: [&str; 4], shift: bool, key: &str) -> String {
@@ -185,6 +216,11 @@ fn function_key(part: &str) -> Option<String> {
 /// A binding in its stored form, from any spelling; `None` for text that names no single key.
 pub fn normalize(binding: &str) -> Option<String> {
     Chord::parse(binding).map(|chord| chord.binding())
+}
+
+/// The macOS label of a binding in any spelling ([`Chord::label`]); empty for text that names no single key.
+pub fn binding_label(binding: &str) -> String {
+    Chord::parse(binding).map_or_else(String::new, |chord| chord.label())
 }
 
 /// The binding a command has now: the owner's when there is one (which may be "no key"), else `default`.
@@ -278,6 +314,68 @@ mod tests {
                 .binding(),
             "Mod+Ctrl+Alt+Shift+ArrowUp"
         );
+    }
+
+    #[test]
+    fn a_label_prints_modifiers_in_the_macos_order() {
+        for (input, expected) in [
+            ("Mod+Shift+K", "⇧⌘K"),
+            ("Mod+Ctrl+Alt+Shift+K", "⌃⌥⇧⌘K"),
+            ("shift+cmd+alt+ctrl+k", "⌃⌥⇧⌘K"),
+            ("K", "K"),
+            ("Alt+Enter", "⌥↩"),
+        ] {
+            assert_eq!(Chord::parse(input).unwrap().label(), expected, "{input}");
+        }
+    }
+
+    #[test]
+    fn a_label_shows_named_keys_as_symbols_and_leaves_other_keys_as_stored() {
+        for (input, expected) in [
+            ("Enter", "↩"),
+            ("Escape", "⎋"),
+            ("Tab", "⇥"),
+            ("Backspace", "⌫"),
+            ("Delete", "⌦"),
+            ("ArrowUp", "↑"),
+            ("ArrowDown", "↓"),
+            ("ArrowLeft", "←"),
+            ("ArrowRight", "→"),
+            ("PageUp", "⇞"),
+            ("PageDown", "⇟"),
+            ("Home", "↖"),
+            ("End", "↘"),
+            ("Space", "Space"),
+            ("F5", "F5"),
+            ("Mod+,", "⌘,"),
+        ] {
+            assert_eq!(Chord::parse(input).unwrap().label(), expected, "{input}");
+        }
+    }
+
+    #[test]
+    fn binding_label_reads_any_spelling() {
+        for (input, expected) in [
+            ("CmdOrCtrl+Up", "⌘↑"),
+            ("cmdorctrl+shift+comma", "⇧⌘,"),
+            ("Mod++", "⌘+"),
+            ("esc", "⎋"),
+        ] {
+            assert_eq!(binding_label(input), expected, "{input}");
+        }
+    }
+
+    #[test]
+    fn binding_label_is_empty_for_text_that_names_no_single_key() {
+        for input in ["Mod+Shift", "", "Mod+K+J"] {
+            assert_eq!(binding_label(input), "", "{input:?}");
+        }
+    }
+
+    #[test]
+    fn opt_is_read_as_alt() {
+        assert_eq!(normalize("Opt+K").as_deref(), Some("Alt+K"));
+        assert_eq!(normalize("Option+K").as_deref(), Some("Alt+K"));
     }
 
     #[test]

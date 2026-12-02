@@ -1,10 +1,12 @@
-//! What the menu bar shows, as plain data: the table resolved against the bus and the key bindings, and
-//! the difference between two such states.
+//! What the menu bar shows, as plain data: the table resolved against the bus and the key bindings. The
+//! difference between two such states is in `update`, the Shortcuts page's view of one in `shortcuts`.
 
 use burrow_core::bus::CommandStatus;
+use burrow_core::keys::{binding_label, normalize};
 
 use super::keys::{KeyOverrides, effective_binding, menu_accelerator};
-use super::spec::{Entry, Item, MenuSpec, Native};
+use super::spec::{Entry, Item, MenuSpec, Native, Submenu};
+pub use super::update::{ItemChange, SubmenuChange, Update};
 
 /// The whole bar as it is shown: what `MenuBar::show` takes and remembers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -25,125 +27,191 @@ pub enum PlannedEntry {
     Item(PlannedItem),
     Separator,
     Native(Native, Option<String>),
+    Submenu(PlannedSubmenu),
+    /// A greyed line that runs nothing.
+    Placeholder(String),
+}
+
+/// A submenu of a plan; never empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedSubmenu {
+    /// The native submenu's id.
+    pub id: String,
+    pub title: String,
+    pub entries: Vec<PlannedEntry>,
 }
 
 /// A command's item with everything the native item is built from, and its state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedItem {
     pub command: String,
+    /// As the table wrote it; `text` is what the native item shows.
     pub label: String,
-    /// In Tauri's notation (`CmdOrCtrl+Shift+K`); `None` for no key or one a menu item may not take.
+    /// In Tauri's notation (`CmdOrCtrl+Shift+K`); `None` for no key, one a menu item may not take, or
+    /// while the keys rest.
     pub accelerator: Option<String>,
     pub check: bool,
     pub enabled: bool,
     /// Always false for an item that is no checkbox.
     pub checked: bool,
+    /// A key the menu cannot carry, as macOS writes it (`⇧Y`); shown after the label, since the page still
+    /// handles it.
+    pub key_hint: Option<String>,
+    /// Whether the owner may give the item a key.
+    pub takes_key: bool,
+    /// The item's own key in the stored form (`Mod+Shift+K`).
+    pub default_key: Option<String>,
+    /// The key the command has now, in the stored form, whether or not the menu can carry it.
+    pub key: Option<String>,
 }
 
-/// What it takes to turn the shown bar into another plan.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Update {
-    /// The same items, labels and keys: only these states changed (none, when the plans are equal).
-    InPlace(Vec<ItemChange>),
-    /// Items, labels, keys or native items differ: the bar has to be built again.
-    Rebuild,
+impl PlannedItem {
+    /// What the native item shows: the label, and in brackets a key the menu cannot carry (`Copy Value (Y)`).
+    pub fn text(&self) -> String {
+        match &self.key_hint {
+            Some(keys) => format!("{} ({keys})", self.label),
+            None => self.label.clone(),
+        }
+    }
 }
 
-/// The states of one command's item that changed; `None` leaves a state as it is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ItemChange {
-    pub command: String,
-    pub enabled: Option<bool>,
-    pub checked: Option<bool>,
+/// How `plan_with` resolves keys.
+#[derive(Clone, Copy, Default)]
+pub struct PlanOptions {
+    /// No item carries an accelerator and macOS's own items, which always carry theirs, are left out, so
+    /// every key press reaches the page: set while Settings records a shortcut (`MenuBar::keys_paused`).
+    pub keys_paused: bool,
 }
 
 /// Resolves the table into what the bar shows now: items of commands the bus doesn't know are left out,
 /// then separators that stand first, last or doubled and menus left empty; each item gets its state from
 /// the bus and its accelerator from the owner's binding, else the item's default.
 pub fn plan(menus: &[MenuSpec], commands: &dyn CommandStatus, overrides: &KeyOverrides) -> Plan {
+    plan_with(menus, commands, overrides, PlanOptions::default())
+}
+
+/// `plan` with options. The owner's binding always wins over the item's default: one the menu cannot
+/// carry (no ⌘ or ⌃ and no function key) leaves the item without an accelerator instead of bringing the
+/// default back.
+pub fn plan_with(
+    menus: &[MenuSpec],
+    commands: &dyn CommandStatus,
+    overrides: &KeyOverrides,
+    options: PlanOptions,
+) -> Plan {
+    let resolver = Resolver {
+        commands,
+        overrides,
+        options,
+    };
     let menus = menus
         .iter()
         .map(|menu| PlannedMenu {
             title: menu.title.clone(),
-            entries: planned_entries(&menu.entries, commands, overrides),
+            entries: resolver.entries(&menu.entries),
         })
-        .filter(|menu| !menu.entries.is_empty())
+        .zip(menus)
+        .filter(|(planned, menu)| !planned.entries.is_empty() || resolver.rests(menu))
+        .map(|(planned, _)| planned)
         .collect();
     Plan { menus }
 }
 
-fn planned_entries(
-    entries: &[Entry],
-    commands: &dyn CommandStatus,
-    overrides: &KeyOverrides,
-) -> Vec<PlannedEntry> {
-    let mut planned: Vec<PlannedEntry> = Vec::new();
-    for entry in entries {
-        match entry {
-            Entry::Item(item) if commands.knows(&item.command) => {
-                planned.push(PlannedEntry::Item(planned_item(item, commands, overrides)));
-            }
-            Entry::Item(_) => {}
-            Entry::Separator => {
-                if !matches!(planned.last(), None | Some(PlannedEntry::Separator)) {
-                    planned.push(PlannedEntry::Separator);
+struct Resolver<'a> {
+    commands: &'a dyn CommandStatus,
+    overrides: &'a KeyOverrides,
+    options: PlanOptions,
+}
+
+impl Resolver<'_> {
+    /// Whether the menu is empty only because its native items rest: it keeps its place then, so the
+    /// bar's titles don't jump while a key is recorded.
+    fn rests(&self, menu: &MenuSpec) -> bool {
+        let native = |entry: &Entry| matches!(entry, Entry::Native(..));
+        self.options.keys_paused && menu.entries.iter().any(native)
+    }
+
+    fn entries(&self, entries: &[Entry]) -> Vec<PlannedEntry> {
+        let mut planned: Vec<PlannedEntry> = Vec::new();
+        for entry in entries {
+            match entry {
+                Entry::Item(item) if self.commands.knows(&item.command) => {
+                    planned.push(PlannedEntry::Item(self.item(item)));
                 }
-            }
-            Entry::Native(native, text) => {
-                planned.push(PlannedEntry::Native(*native, text.clone()));
+                Entry::Item(_) => {}
+                Entry::Separator => {
+                    if !matches!(planned.last(), None | Some(PlannedEntry::Separator)) {
+                        planned.push(PlannedEntry::Separator);
+                    }
+                }
+                Entry::Native(..) if self.options.keys_paused => {}
+                Entry::Native(native, text) => {
+                    planned.push(PlannedEntry::Native(*native, text.clone()));
+                }
+                Entry::Submenu(submenu) => {
+                    planned.extend(self.submenu(submenu).map(PlannedEntry::Submenu));
+                }
+                Entry::Placeholder(text) => planned.push(PlannedEntry::Placeholder(text.clone())),
             }
         }
-    }
-    if planned.last() == Some(&PlannedEntry::Separator) {
-        planned.pop();
-    }
-    planned
-}
-
-fn planned_item(
-    item: &Item,
-    commands: &dyn CommandStatus,
-    overrides: &KeyOverrides,
-) -> PlannedItem {
-    let binding = effective_binding(&item.command, item.key.as_deref(), overrides);
-    PlannedItem {
-        command: item.command.clone(),
-        label: item.label.clone(),
-        accelerator: binding.and_then(menu_accelerator),
-        check: item.check,
-        enabled: commands.is_enabled(&item.command),
-        checked: item.check && commands.is_checked(&item.command),
-    }
-}
-
-impl PlannedItem {
-    /// Whether the native item of `other` could become this one by setting states alone.
-    fn same_item(&self, other: &Self) -> bool {
-        self.command == other.command
-            && self.label == other.label
-            && self.accelerator == other.accelerator
-            && self.check == other.check
+        if planned.last() == Some(&PlannedEntry::Separator) {
+            planned.pop();
+        }
+        planned
     }
 
-    fn change_from(&self, shown: &Self) -> Option<ItemChange> {
-        let enabled = (self.enabled != shown.enabled).then_some(self.enabled);
-        let checked = (self.checked != shown.checked).then_some(self.checked);
-        (enabled.is_some() || checked.is_some()).then(|| ItemChange {
-            command: self.command.clone(),
-            enabled,
-            checked,
+    fn submenu(&self, submenu: &Submenu) -> Option<PlannedSubmenu> {
+        let mut entries = self.entries(&submenu.entries);
+        if entries.is_empty() {
+            entries.push(PlannedEntry::Placeholder(submenu.empty.clone()?));
+        }
+        Some(PlannedSubmenu {
+            id: submenu.id.clone(),
+            title: submenu.title.clone(),
+            entries,
         })
+    }
+
+    fn item(&self, item: &Item) -> PlannedItem {
+        let binding = item
+            .takes_key
+            .then(|| effective_binding(&item.command, item.key.as_deref(), self.overrides))
+            .flatten();
+        let on_menu = binding.and_then(menu_accelerator);
+        let key_hint = match (&on_menu, binding) {
+            (None, Some(binding)) => Some(binding_label(binding)).filter(|label| !label.is_empty()),
+            _ => None,
+        };
+        let checked = item
+            .checked
+            .unwrap_or_else(|| self.commands.is_checked(&item.command));
+        PlannedItem {
+            command: item.command.clone(),
+            label: item.label.clone(),
+            accelerator: on_menu.filter(|_| !self.options.keys_paused),
+            check: item.check,
+            enabled: self.commands.is_enabled(&item.command),
+            checked: item.check && checked,
+            key_hint,
+            takes_key: item.takes_key,
+            default_key: item
+                .key
+                .as_deref()
+                .filter(|_| item.takes_key)
+                .and_then(normalize),
+            key: binding.and_then(normalize),
+        }
     }
 }
 
 impl Plan {
-    /// Every command item in menu order with its menu's title: the palette's list of the menus.
+    /// Every command item in menu order, those of submenus included, with its menu's title: the palette's
+    /// list of the menus.
     pub fn items(&self) -> impl Iterator<Item = (&str, &PlannedItem)> {
         self.menus.iter().flat_map(|menu| {
-            menu.entries.iter().filter_map(|entry| match entry {
-                PlannedEntry::Item(item) => Some((menu.title.as_str(), item)),
-                _ => None,
-            })
+            let mut found = Vec::new();
+            collect_items(&menu.entries, &mut found);
+            found.into_iter().map(|item| (menu.title.as_str(), item))
         })
     }
 
@@ -153,31 +221,15 @@ impl Plan {
             .map(|(_, item)| item)
             .find(|item| item.command == command)
     }
+}
 
-    /// How the bar showing `shown` becomes this plan: state changes item by item when both hold the same
-    /// menus, items, labels and keys in the same order, else a rebuild.
-    pub fn update_from(&self, shown: &Plan) -> Update {
-        if self.menus.len() != shown.menus.len() {
-            return Update::Rebuild;
+fn collect_items<'a>(entries: &'a [PlannedEntry], found: &mut Vec<&'a PlannedItem>) {
+    for entry in entries {
+        match entry {
+            PlannedEntry::Item(item) => found.push(item),
+            PlannedEntry::Submenu(submenu) => collect_items(&submenu.entries, found),
+            _ => {}
         }
-        let mut changes = Vec::new();
-        for (menu, shown_menu) in self.menus.iter().zip(&shown.menus) {
-            if menu.title != shown_menu.title || menu.entries.len() != shown_menu.entries.len() {
-                return Update::Rebuild;
-            }
-            for pair in menu.entries.iter().zip(&shown_menu.entries) {
-                match pair {
-                    (PlannedEntry::Item(item), PlannedEntry::Item(shown_item))
-                        if item.same_item(shown_item) =>
-                    {
-                        changes.extend(item.change_from(shown_item));
-                    }
-                    (entry, shown_entry) if entry == shown_entry => {}
-                    _ => return Update::Rebuild,
-                }
-            }
-        }
-        Update::InPlace(changes)
     }
 }
 

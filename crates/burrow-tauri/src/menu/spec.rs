@@ -41,6 +41,23 @@ pub enum Entry {
     Separator,
     /// One of macOS's own items, with the app's text for it when the system's English one won't do.
     Native(Native, Option<String>),
+    /// A menu inside the menu, usually a list that follows the app's data.
+    Submenu(Submenu),
+    /// A greyed line that runs nothing: a caption, or a list's "No Recent Items".
+    Placeholder(String),
+}
+
+impl Entry {
+    /// A greyed line that runs nothing.
+    pub fn placeholder(text: impl Into<String>) -> Self {
+        Self::Placeholder(text.into())
+    }
+}
+
+impl From<Submenu> for Entry {
+    fn from(submenu: Submenu) -> Self {
+        Self::Submenu(submenu)
+    }
 }
 
 impl From<Item> for Entry {
@@ -63,8 +80,13 @@ pub struct Item {
     pub command: String,
     /// The default key binding, in the stored notation (`Mod+Shift+K`) or Tauri's (`CmdOrCtrl+Shift+K`).
     pub key: Option<String>,
-    /// A checkbox item: the bus's checked check decides its checkmark.
+    /// A checkbox item: the bus's checked check decides its checkmark, unless `checked` does.
     pub check: bool,
+    /// The checkmark as the app's data gives it (the open project in a list); `None` asks the bus.
+    pub checked: Option<bool>,
+    /// Whether the item may have a key at all; false for one no single key press may run (Quit) and for
+    /// the items of a list. Such an item ignores `key` and the owner's binding and is not offered for one.
+    pub takes_key: bool,
 }
 
 impl Item {
@@ -75,6 +97,8 @@ impl Item {
             command: command.into(),
             key: None,
             check: false,
+            checked: None,
+            takes_key: true,
         }
     }
 
@@ -87,6 +111,53 @@ impl Item {
     /// Makes it a checkbox item.
     pub fn check(mut self) -> Self {
         self.check = true;
+        self
+    }
+
+    /// Makes it a checkbox item whose checkmark the app's data decides, not the bus.
+    pub fn checked(mut self, on: bool) -> Self {
+        self.check = true;
+        self.checked = Some(on);
+        self
+    }
+
+    /// Takes the item's key away for good: it shows none, and the owner cannot give it one.
+    pub fn no_key(mut self) -> Self {
+        self.takes_key = false;
+        self
+    }
+}
+
+/// A menu inside a menu. Its `id` names the native submenu, so a plan that differs only in its entries
+/// replaces them in place instead of building the whole bar again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Submenu {
+    /// Unique among the bar's submenus and no command's id.
+    pub id: String,
+    pub title: String,
+    pub entries: Vec<Entry>,
+    /// The greyed line shown while no entry is left; without one an empty submenu is left out.
+    pub empty: Option<String>,
+}
+
+impl Submenu {
+    /// A submenu with its entries as written, left out while it has none.
+    pub fn new(
+        id: impl Into<String>,
+        title: impl Into<String>,
+        entries: impl IntoIterator<Item = Entry>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            title: title.into(),
+            entries: entries.into_iter().collect(),
+            empty: None,
+        }
+    }
+
+    /// Keeps the submenu while it has no entries, showing `text` greyed instead ("No Recent Items").
+    pub fn empty(mut self, text: impl Into<String>) -> Self {
+        self.empty = Some(text.into());
         self
     }
 }
@@ -166,8 +237,25 @@ mod tests {
                 command: "app:grid".into(),
                 key: Some("Mod+G".into()),
                 check: true,
+                checked: None,
+                takes_key: true,
             }
         );
+    }
+
+    #[test]
+    fn checked_makes_a_checkbox_whose_mark_the_app_decides() {
+        let item = Item::new("Grid", "app:grid").checked(false);
+
+        assert!(item.check);
+        assert_eq!(item.checked, Some(false));
+    }
+
+    #[test]
+    fn no_key_takes_the_key_away() {
+        let item = Item::new("Quit", "app:quit").no_key();
+
+        assert!(!item.takes_key);
     }
 
     #[test]

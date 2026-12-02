@@ -73,11 +73,23 @@ struct Found<'a, H, E, T> {
 }
 
 type Report<H, E> = Arc<dyn Fn(&H, &str, &E) + Send + Sync>;
+type GuardFn<H, E, T> = Arc<dyn Fn(&H, &str, &Info<H, T>) -> Result<Guard, E> + Send + Sync>;
+
+/// What the bus's guard says about a command that is about to start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Guard {
+    /// The command runs.
+    Run,
+    /// The guard did something else instead (opened the page where the missing thing is set up): the
+    /// command's work is skipped and the run counts as done.
+    Handled,
+}
 
 /// The app's commands by id: registered once at startup, then asked and run from every surface.
 pub struct CommandBus<H, E, T = &'static str> {
     entries: Vec<Entry<H, E, T>>,
     report: Report<H, E>,
+    guard: Option<GuardFn<H, E, T>>,
 }
 
 impl<H, E, T> CommandBus<H, E, T>
@@ -92,7 +104,21 @@ where
         Self {
             entries: Vec::new(),
             report: Arc::new(report),
+            guard: None,
         }
+    }
+
+    /// Sets the one check that runs before every command starts, after the bus found it and its own
+    /// enabled check passed: `guard` gets the host, the id as run and the command's [`Info`] (with the
+    /// app's [`meta`](Info::meta)). It lets the command run, does something else instead
+    /// ([`Guard::Handled`]), or refuses with the app's error, which reaches the caller like a failure of
+    /// the command. For a precondition many commands share; it does not grey menu items, which is
+    /// `enabled_when`. A second call replaces the first.
+    pub fn guard(
+        &mut self,
+        guard: impl Fn(&H, &str, &Info<H, T>) -> Result<Guard, E> + Send + Sync + 'static,
+    ) {
+        self.guard = Some(Arc::new(guard));
     }
 
     /// Registers a command; a later registration of the same id replaces the earlier one.
@@ -194,7 +220,8 @@ where
     }
 
     /// The command's work, ready to await, for a caller that answers before it runs; an unknown or
-    /// disabled id is refused with the app's error for that `BusError`.
+    /// disabled id is refused with the app's error for that `BusError`, then the bus's
+    /// [`guard`](Self::guard) is asked.
     pub fn start(&self, host: H, id: &str) -> Result<RunFuture<E>, E> {
         let found = self
             .find(id)
@@ -202,6 +229,11 @@ where
         let argument = &id[found.argument..];
         if !state(found.info, &host, argument).enabled {
             return Err(BusError::Disabled(id.to_string()).into());
+        }
+        if let Some(guard) = &self.guard
+            && guard(&host, id, found.info)? == Guard::Handled
+        {
+            return Ok(Box::pin(async { Ok(()) }));
         }
         Ok((found.run)(host, argument.to_string()))
     }

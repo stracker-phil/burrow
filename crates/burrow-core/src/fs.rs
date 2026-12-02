@@ -19,26 +19,71 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
 
 /// Writes a temp file beside `path` and renames it over `path`, so readers never see half a file. The
 /// temp file has a random name and must be new, so a link planted under a guessable name is never
-/// written through.
+/// written through. The folder is synced after the rename, so the new name survives a power cut; a
+/// folder that cannot be synced is logged, since the file is in place by then.
 pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    replace(path, bytes, mode, None)
+}
+
+/// [`write_atomic`] for a file in a folder the user picked: the new file gets the permission bits of the
+/// file it replaces, so one the user shared stays shared. A file that is new (or a link, which is
+/// replaced, never followed) gets `new_file_mode`, narrowed by the process's umask.
+pub fn write_atomic_keeping_mode(
+    path: &Path,
+    bytes: &[u8],
+    new_file_mode: u32,
+) -> std::io::Result<()> {
+    let replaced = fs::symlink_metadata(path)
+        .ok()
+        .filter(fs::Metadata::is_file)
+        .map(|meta| meta.permissions().mode() & 0o777);
+    // The temp file stays private until it has its content and gets the replaced file's mode.
+    let mode = replaced.map_or(new_file_mode, |_| 0o600);
+    replace(path, bytes, mode, replaced)
+}
+
+/// `exact_mode` is set on the written file whatever the umask says.
+fn replace(path: &Path, bytes: &[u8], mode: u32, exact_mode: Option<u32>) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(format!(".{}.tmp", uuid::Uuid::new_v4().simple()));
     let tmp = path.with_file_name(name);
-    let written = write_synced(&tmp, bytes, mode).and_then(|()| fs::rename(&tmp, path));
-    if written.is_err() {
-        let _ = fs::remove_file(&tmp);
+    let written = write_synced(&tmp, bytes, mode, exact_mode).and_then(|()| fs::rename(&tmp, path));
+    match &written {
+        Ok(()) => sync_folder(path),
+        Err(_) => {
+            let _ = fs::remove_file(&tmp);
+        }
     }
     written
 }
 
-fn write_synced(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+fn write_synced(
+    path: &Path,
+    bytes: &[u8],
+    mode: u32,
+    exact_mode: Option<u32>,
+) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(mode)
         .open(path)?;
     file.write_all(bytes)?;
+    if let Some(mode) = exact_mode {
+        file.set_permissions(fs::Permissions::from_mode(mode))?;
+    }
     file.sync_all()
+}
+
+/// Without this a power cut after the rename can bring the old file back.
+fn sync_folder(path: &Path) {
+    let folder = path
+        .parent()
+        .filter(|folder| !folder.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    if let Err(e) = fs::File::open(folder).and_then(|folder| folder.sync_all()) {
+        log::warn!("Couldn't sync {} after a write: {e}", folder.display());
+    }
 }
 
 #[cfg(test)]
@@ -147,6 +192,80 @@ mod tests {
         assert_eq!(fs::read(&path).unwrap(), b"new");
         assert_eq!(fs::read_to_string(&victim).unwrap(), "keep me");
         assert!(planted.is_symlink());
+    }
+
+    #[test]
+    fn keeping_mode_gives_the_new_content_the_replaced_files_mode() {
+        for mode in [0o644, 0o640, 0o600] {
+            let dir = temp_config_dir();
+            let path = dir.path().join("notes.md");
+            fs::write(&path, b"old").unwrap();
+            chmod(&path, mode);
+
+            write_atomic_keeping_mode(&path, b"new", 0o600).unwrap();
+
+            assert_eq!(fs::read(&path).unwrap(), b"new", "{mode:o}");
+            assert_eq!(mode_of(&path), mode, "{mode:o}");
+            assert_eq!(names_in(dir.path()), ["notes.md"], "{mode:o}");
+        }
+    }
+
+    #[test]
+    fn keeping_mode_gives_a_new_file_the_new_file_mode() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("notes.md");
+
+        write_atomic_keeping_mode(&path, b"fresh", 0o600).unwrap();
+
+        assert_eq!(fs::read(&path).unwrap(), b"fresh");
+        assert_eq!(mode_of(&path), 0o600);
+        assert_eq!(names_in(dir.path()), ["notes.md"]);
+    }
+
+    #[test]
+    fn keeping_mode_replaces_a_link_with_a_regular_file_and_leaves_its_target() {
+        let dir = temp_config_dir();
+        let target = dir.path().join("target.md");
+        let link = dir.path().join("link.md");
+        fs::write(&target, b"target").unwrap();
+        chmod(&target, 0o644);
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        write_atomic_keeping_mode(&link, b"new", 0o600).unwrap();
+
+        assert!(!link.is_symlink());
+        assert_eq!(fs::read(&link).unwrap(), b"new");
+        assert_eq!(mode_of(&link), 0o600);
+        assert_eq!(fs::read(&target).unwrap(), b"target");
+        assert_eq!(mode_of(&target), 0o644);
+        assert_eq!(names_in(dir.path()), ["link.md", "target.md"]);
+    }
+
+    #[test]
+    fn a_failed_write_keeping_mode_leaves_no_temp_file() {
+        let dir = temp_config_dir();
+        let target = dir.path().join("taken");
+        fs::create_dir(&target).unwrap();
+
+        assert!(write_atomic_keeping_mode(&target, b"x", 0o600).is_err());
+
+        assert_eq!(names_in(dir.path()), ["taken"]);
+    }
+
+    #[test]
+    fn write_atomic_succeeds_when_the_folder_cannot_be_opened_for_reading() {
+        let dir = temp_config_dir();
+        let folder = dir.path().join("drop-box");
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("report.pdf");
+        chmod(&folder, 0o300);
+
+        let written = write_atomic(&path, b"%PDF demo", 0o600);
+
+        chmod(&folder, 0o700);
+        assert!(written.is_ok());
+        assert_eq!(fs::read(&path).unwrap(), b"%PDF demo");
+        assert_eq!(names_in(&folder), ["report.pdf"]);
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! Building a command: `Command::new(id, title)`, its flags and checks, then its work.
 
+use std::any::Any;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -44,6 +45,7 @@ pub struct Info<H, T> {
     pub quits: bool,
     pub(super) enabled: Option<Check<H>>,
     pub(super) checked: Option<Check<H>>,
+    meta: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 impl<H, T> Info<H, T> {
@@ -55,7 +57,14 @@ impl<H, T> Info<H, T> {
             quits: false,
             enabled: None,
             checked: None,
+            meta: None,
         }
+    }
+
+    /// The app's own facts about the command, set with `Command::new(..).with(facts)`; `None` when
+    /// the command has none or they are of another type.
+    pub fn meta<M: Any>(&self) -> Option<&M> {
+        self.meta.as_deref()?.downcast_ref()
     }
 
     /// The one line for help and the palette; the title when the command has none.
@@ -86,6 +95,14 @@ impl<H: Clone + Send + Sync + 'static, T> Spec<H, T> {
     /// Marks a command after which the app is gone, so a caller answers before it runs.
     pub fn quits(mut self) -> Self {
         self.info.quits = true;
+        self
+    }
+
+    /// Attaches the app's own facts about the command (its scope, whether it writes, what it needs
+    /// before it runs): one value of a type the app picks, read back with [`Info::meta`] by lists,
+    /// by callers that filter commands and by the bus's guard. A second call replaces the first.
+    pub fn with(mut self, meta: impl Any + Send + Sync) -> Self {
+        self.info.meta = Some(Arc::new(meta));
         self
     }
 

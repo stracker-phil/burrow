@@ -40,6 +40,11 @@ impl KeyDefaults {
         Self { bindings }
     }
 
+    /// Whether the table lists `command`, with or without a default binding.
+    pub fn knows(&self, command: &str) -> bool {
+        self.bindings.contains_key(command)
+    }
+
     /// The default binding of a command in stored form; `None` for no default or an unknown command.
     pub fn of(&self, command: &str) -> Option<&str> {
         self.bindings.get(command)?.as_deref()
@@ -283,6 +288,19 @@ pub fn repaired(overrides: KeyOverrides, renamed: &[(&str, &str)]) -> KeyOverrid
     kept
 }
 
+/// `overrides` without the entries whose command `knows` refuses: bindings left behind by a command the
+/// app no longer has, which would otherwise hold their key forever. `knows` is the app's call, such as
+/// `|id| defaults.knows(id)` for a table that lists every command, or `|id| bus.knows(id)`.
+pub fn retain_known(mut overrides: KeyOverrides, knows: impl Fn(&str) -> bool) -> KeyOverrides {
+    let before = overrides.len();
+    overrides.retain(|command, _| knows(command));
+    let dropped = before - overrides.len();
+    if dropped > 0 {
+        log::warn!("Ignoring {dropped} key bindings of unknown commands");
+    }
+    overrides
+}
+
 /// The file's content. Every entry is read on its own, so one of the wrong type never costs the others.
 #[derive(Serialize, Debug, Clone, Default)]
 #[serde(transparent)]
@@ -315,6 +333,19 @@ impl KeybindingsStore {
     pub fn open(path: impl Into<PathBuf>, renamed: &[(&str, &str)]) -> Self {
         let store =
             JsonStore::open_with(path, |stored: Stored| Stored(repaired(stored.0, renamed)));
+        Self { store }
+    }
+
+    /// [`open`](Self::open), then [`retain_known`]: after the renames, overrides of commands `knows`
+    /// refuses are dropped. Like every repair on load, the file gets it with the next change.
+    pub fn open_known(
+        path: impl Into<PathBuf>,
+        renamed: &[(&str, &str)],
+        knows: impl Fn(&str) -> bool,
+    ) -> Self {
+        let store = JsonStore::open_with(path, |stored: Stored| {
+            Stored(retain_known(repaired(stored.0, renamed), knows))
+        });
         Self { store }
     }
 

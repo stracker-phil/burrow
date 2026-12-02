@@ -7,6 +7,9 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 |---|---|
 | `navigation` | `guard()`: a plugin that keeps every webview on the app's own pages; `is_app_page(url)` |
 | `log` | The log plugin with the family's settings, a private log folder before it starts, the app's level |
-| `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`) |
+| `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`), with data-driven submenus and the Shortcuts listing |
+| `settings_window` | `SettingsWindow`: built on first use, hidden instead of closed, opened at a page |
+| `autostart` | Launch at login through a LaunchAgent, release builds only |
+| `dev` | Debug builds: window frame and background launch from the environment, JS evaluation in a window |
 
 How an app uses each module: [docs/crates.md](../../docs/crates.md).
