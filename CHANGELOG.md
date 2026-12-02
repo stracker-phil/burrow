@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.4.0 (2026-12-02)
+
 - `@burrow/ui`: every shared stylesheet puts its rules in the `burrow` cascade layer, so the app's own rules
   win without specificity fights and `styles.css` can be imported whole.
 - `@burrow/ui`: `PageCommand.exclusiveWith` names commands that never apply at once, so `bindingHolders`
