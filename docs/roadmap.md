@@ -42,18 +42,14 @@ in [ui.md](ui.md) → Styles.
 
 ## Next
 
-Two rounds are in and Taskboard has adopted them (see **Done**). What follows, in this order:
+Two rounds are in, Taskboard has adopted them, and its feedback is released (see **Done**). What follows, in this order:
 
 | # | Step | Notes |
 |---|---|---|
 | 1 | Look at every component in the playground, in both schemes, and click each control twice | Before the next adoption: several look changes showed only in Taskboard's running app |
-| 2 | A release with Taskboard's feedback | `scripts/release.sh patch` when the owner asks, then the owner pushes the tag; Taskboard moves its pin and drops its workarounds (the `Done` row of the feedback lists them) |
-| 3 | A **Behavior changes** section in `CHANGELOG.md` beside **Migration** | What an app notices without changing code (a toast for every failed read, no write for an unchanged value, log file modes, IPC error replies, the scrim cancelling): each line a check in the adopting app's running build. `docs/releasing.md`, `adopting.md` and `release.sh` learn the section |
-| 4 | Adoption on path dependencies | While an app adopts, it points at `../burrow` (`link:` in `package.json`, a `[patch]` with a path in Cargo) and moves to the tag at the end, as ADR 0008 already has the reference app do: a Burrow fix is tried in minutes instead of waiting for a pushed tag. `adopting.md` and the start prompt say how |
-| 5 | Burrow's CSS in a cascade layer (`@layer burrow`) | The app's own CSS then wins without specificity fights and an app imports `styles.css` whole even while its own `.sidebar` or `.settings-row` still exists (Taskboard imports 17 files one by one). Changes which rule wins in an adopted app, so it is a Behavior change with a check of each app's overrides. A class prefix (`bw-`) is the alternative and would rename every class (ADR 0010) |
-| 6 | The upgrade mode of the plugin (see **Plugin**) | Taskboard is the first app to move to a newer tag and its test case |
-| 7 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
-| 8 | Candidates not in Burrow yet | See the table below |
+| 2 | The upgrade mode of the plugin (see **Plugin**) | Taskboard is the first app to move to a newer tag and its test case |
+| 3 | The apps adopt: TimeTracker, Hamster, then Launcher, Claude Manager, Daybook, DataBee | One plan per app, from the start prompt in [adopting.md](adopting.md). What does not fit comes back here as a change and a new tag. Launcher and Claude Manager share a lineage, so the second is quick after the first; DataBee is the oldest and has the most to rename |
+| 4 | Candidates not in Burrow yet | See the table below |
 
 ### Candidates
 
@@ -83,8 +79,6 @@ modules around it, or sooner when an app asks for it.
 | A typed mock of the app's API for tests, firing events at the registered listeners | Taskboard (`test/apiMock.ts`), a copy in every app | A `@burrow/ui/testing` door with `createInvokeMock<Api>()` and `emit()`; the app's API type is the parameter |
 | Relative times ("just now", "5 min ago", "yesterday at 09:12") | Taskboard (`lib/relativeTime.ts`) | Compare TimeTracker and Daybook; the texts come in as props |
 | A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
-| One error trait every Burrow error implements (`kind`, `message`) | every app writes `From<SaveError>`, `From<BusError>`, `From<KeyError>` | A blanket `impl<E: Trait> From<E> for AppError` collides with the app's other `From` impls under Rust's coherence rules, so the trait saves the match inside each impl, not the impls; decide with the next app |
-| Commands that layer are no clash on the Shortcuts page (two Escapes: "Close the preview" over "Back from the Issue view") | Taskboard | `bindingHolders` already skips fallbacks and scopes that never apply together, but reports a scope nested in another; needs a declared relation (`exclusiveWith`) or a rule for nested scopes |
 
 ## What each app does when it adopts
 
@@ -128,7 +122,8 @@ The steps in order, for any app: [adopting.md](adopting.md).
 Tied to one app, replaced, or too small to share: `useApiResult` (Daybook and DataBee, which Query
 replaces), Hamster's `write_private_file` and `write_file_atomically` wrappers, the one-line folder reveals.
 The error core: the apps share only three kinds and a ten-line serializer, and the generated TypeScript type
-must stay in each app, so each keeps its `AppError` and converts Burrow's module errors into it.
+must stay in each app, so each keeps its `AppError` and maps Burrow's errors into it with one function
+(`from_burrow_errors!`).
 
 ## Plugin
 
@@ -176,3 +171,4 @@ Described in [ui.md](ui.md) and [crates.md](crates.md); the release each landed 
 | `burrow-core`: `lenient`, `pending`, `launch`, `paths`, key labels, the store's repair variants, bus `meta` and `guard` | each app's `launch.rs` keeps its message enum and its emit; four Rust key labels become `binding_label` |
 | `burrow-tauri`: submenus and refills, paused keys, `Plan::shortcuts`, `settings_window`, `autostart`, `dev` | the env prefix and window labels are the app's; in a running app: a refill with the menu open, recording ⌘Q while paused, the first `?page=` open |
 | Taskboard's feedback: `fromMenuBar`, a menu closed by any command run, `useOpenSettings`, `useDraft`, `DateField`, `Palette` `aside` and `onHighlight`, `JsonStore::save`, `RotatingLog`, `Spec::new`, overrides of unknown commands kept | each app's `page_command` listener and notification handler pass `fromMenuBar`; rotated logs are numbered (`<name>.1.log`), the old dated ones stay in the folder. Taskboard drops `fromOverlay` for menu runs, its `OpenSettingsPage` context, its date field, the `Places::next` bump, its `Command` alias and the `F24` defaults |
+| `@layer burrow`, `PageCommand.exclusiveWith`, `burrow-core`: `error` (`Classified`, `from_burrow_errors!`); adoption on path dependencies, Behavior changes in the changelog | every app checks its element and global rules against Burrow's controls (they now win) and may import `styles.css` whole; commands that never apply at once declare `exclusiveWith` instead of showing a clash; the `From` impls for Burrow's errors become one mapping function and one macro line |

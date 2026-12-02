@@ -68,8 +68,50 @@ describe("shared stylesheets", () => {
     expect(problems).toEqual([]);
   });
 
+  describe("the layer", () => {
+    const indexFile = relative(root, join(stylesDir, "index.css"));
+    const layered = sources.filter(({ file }) => file !== indexFile);
+    const opening = "@layer burrow {";
+
+    const closesEarly = (css: string) => {
+      let depth = 0;
+      let opened = false;
+      for (let i = 0; i < css.length; i++) {
+        if (css[i] === "{") {
+          depth++;
+          opened = true;
+        }
+        if (css[i] === "}") depth--;
+        if (depth < 0) return true;
+        if (opened && depth === 0 && i < css.length - 1) return true;
+      }
+      return depth !== 0;
+    };
+
+    it("finds stylesheets besides index.css", () => {
+      expect(layered.length).toBeGreaterThan(0);
+    });
+
+    it("holds every other stylesheet's rules in one @layer burrow block", () => {
+      const offenders = layered
+        .filter(({ css }) => {
+          const text = css.trim();
+          return !text.startsWith(opening) || !text.endsWith("}") || closesEarly(text);
+        })
+        .map(({ file }) => file);
+      expect(offenders).toEqual([]);
+    });
+
+    it("lets index.css hold only @import lines", () => {
+      const index = sources.find(({ file }) => file === indexFile);
+      const lines = (index?.css ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.filter((line) => !/^@import\s+["'][^"']+["'][^;{}]*;$/.test(line))).toEqual([]);
+    });
+  });
+
   describe("index.css", () => {
-    const index = stripComments(readText(join(stylesDir, "index.css")));
+    const index =stripComments(readText(join(stylesDir, "index.css")));
     const imported = [...index.matchAll(/@import\s+["']([^"']+)["']/g)].map((match) => match[1]);
 
     it("imports every other stylesheet in the folder", () => {

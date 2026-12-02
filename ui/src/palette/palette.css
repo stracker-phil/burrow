@@ -1,66 +1,68 @@
 /* The command palette (Palette): a panel over the scrim near the top of the window. An app sizes and places
    it with the --palette-* tokens of metrics.css. */
-.palette {
-  position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-start; justify-content: center;
-  padding: var(--palette-top) var(--space-4) var(--space-4); background: var(--scrim);
-  animation: fade-in var(--motion-fast) var(--ease-out);
-}
-.palette__panel {
-  display: flex; flex-direction: column; width: min(var(--palette-width), 100%); max-height: 100%; overflow: hidden;
-  border: 1px solid var(--border); border-radius: var(--palette-radius); background: var(--panel-bg); box-shadow: var(--shadow-popover);
-  color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-base) var(--ease-out); transform-origin: top center;
-}
-.palette__input {
-  display: flex; flex: none; align-items: center; gap: var(--space-3); height: var(--palette-input-h); padding: 0 18px;
-  border-bottom: 1px solid var(--hairline); color: var(--text-muted); font-size: var(--palette-input-fs);
-}
-.palette__glass { flex: none; }
-.palette__input input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-.palette__input input::placeholder { color: var(--text-muted); }
-.palette__aside { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); }
+@layer burrow {
+  .palette {
+    position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-start; justify-content: center;
+    padding: var(--palette-top) var(--space-4) var(--space-4); background: var(--scrim);
+    animation: fade-in var(--motion-fast) var(--ease-out);
+  }
+  .palette__panel {
+    display: flex; flex-direction: column; width: min(var(--palette-width), 100%); max-height: 100%; overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--palette-radius); background: var(--panel-bg); box-shadow: var(--shadow-popover);
+    color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-base) var(--ease-out); transform-origin: top center;
+  }
+  .palette__input {
+    display: flex; flex: none; align-items: center; gap: var(--space-3); height: var(--palette-input-h); padding: 0 18px;
+    border-bottom: 1px solid var(--hairline); color: var(--text-muted); font-size: var(--palette-input-fs);
+  }
+  .palette__glass { flex: none; }
+  .palette__input input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
+  .palette__input input::placeholder { color: var(--text-muted); }
+  .palette__aside { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); }
 
-.palette__list { flex: 1; min-height: 0; padding: var(--space-2); }
-.palette__section + .palette__section { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--hairline); }
-.palette__caption {
-  padding: var(--space-2) 10px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted);
-}
-/* A row is one line of a fixed height, whatever it carries. */
-.palette__row {
-  display: flex; align-items: center; gap: var(--space-3); height: var(--palette-row-h); padding: 0 10px; border-radius: var(--radius);
-  white-space: nowrap; transition: background-color var(--motion-fast) var(--ease-out);
-}
-.palette__row[aria-selected="true"] { background: var(--palette-highlight); }
-.palette__row[aria-disabled="true"] { color: var(--text-muted); }
-/* The icon's slot; shown once one row fills it. */
-.palette__lead { display: none; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--text-secondary); }
-.palette__list--leads .palette__lead { display: inline-flex; }
-.palette__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.palette__detail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-meta); color: var(--text-muted); }
-.palette__note { margin-left: var(--space-2); color: var(--text-muted); }
-/* A row's own layout in place of the title: it takes the title's room and stays one line. */
-.palette__content { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; }
-.palette__meta { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--text-muted); }
-.palette__keys { display: inline-flex; flex: none; gap: 2px; }
-/* The check of an option that is on, in a slot every row keeps once one row is an option. */
-.palette__check { display: none; flex: none; color: var(--text-secondary); }
-.palette__list--checks .palette__check { display: block; }
-.palette__empty { display: flex; align-items: center; height: var(--palette-row-h); padding: 0 10px; color: var(--text-muted); }
+  .palette__list { flex: 1; min-height: 0; padding: var(--space-2); }
+  .palette__section + .palette__section { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--hairline); }
+  .palette__caption {
+    padding: var(--space-2) 10px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted);
+  }
+  /* A row is one line of a fixed height, whatever it carries. */
+  .palette__row {
+    display: flex; align-items: center; gap: var(--space-3); height: var(--palette-row-h); padding: 0 10px; border-radius: var(--radius);
+    white-space: nowrap; transition: background-color var(--motion-fast) var(--ease-out);
+  }
+  .palette__row[aria-selected="true"] { background: var(--palette-highlight); }
+  .palette__row[aria-disabled="true"] { color: var(--text-muted); }
+  /* The icon's slot; shown once one row fills it. */
+  .palette__lead { display: none; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--text-secondary); }
+  .palette__list--leads .palette__lead { display: inline-flex; }
+  .palette__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .palette__detail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-meta); color: var(--text-muted); }
+  .palette__note { margin-left: var(--space-2); color: var(--text-muted); }
+  /* A row's own layout in place of the title: it takes the title's room and stays one line. */
+  .palette__content { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; }
+  .palette__meta { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--text-muted); }
+  .palette__keys { display: inline-flex; flex: none; gap: 2px; }
+  /* The check of an option that is on, in a slot every row keeps once one row is an option. */
+  .palette__check { display: none; flex: none; color: var(--text-secondary); }
+  .palette__list--checks .palette__check { display: block; }
+  .palette__empty { display: flex; align-items: center; height: var(--palette-row-h); padding: 0 10px; color: var(--text-muted); }
 
-/* A palette that is its own window (variant "panel"): it fills the window, which is its frame. */
-.palette__panel--fill { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+  /* A palette that is its own window (variant "panel"): it fills the window, which is its frame. */
+  .palette__panel--fill { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none; }
 
-/* The footer keeps its height whatever the app puts in it. */
-.palette__footer {
-  display: flex; flex: none; align-items: center; gap: var(--space-4); height: var(--palette-footer-h); padding: 0 18px; overflow: hidden;
-  border-top: 1px solid var(--hairline); background: var(--fill-subtle); font-size: var(--fs-meta); color: var(--text-muted); white-space: nowrap;
+  /* The footer keeps its height whatever the app puts in it. */
+  .palette__footer {
+    display: flex; flex: none; align-items: center; gap: var(--space-4); height: var(--palette-footer-h); padding: 0 18px; overflow: hidden;
+    border-top: 1px solid var(--hairline); background: var(--fill-subtle); font-size: var(--fs-meta); color: var(--text-muted); white-space: nowrap;
+  }
+  /* A footer button that narrows the palette to one kind of row (a prefix); aria-pressed while it applies. */
+  .palette__prefix {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+    transition: color var(--motion-fast) var(--ease-out);
+  }
+  .palette__prefix:hover, .palette__prefix[aria-pressed="true"] { color: var(--text); }
+  .palette__prefix[aria-pressed="true"] .keycap { background: var(--fill-pressed); color: var(--text); }
+  /* Pushes the hints after it to the footer's end. */
+  .palette__spacer { flex: 1; }
 }
-/* A footer button that narrows the palette to one kind of row (a prefix); aria-pressed while it applies. */
-.palette__prefix {
-  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit;
-  transition: color var(--motion-fast) var(--ease-out);
-}
-.palette__prefix:hover, .palette__prefix[aria-pressed="true"] { color: var(--text); }
-.palette__prefix[aria-pressed="true"] .keycap { background: var(--fill-pressed); color: var(--text); }
-/* Pushes the hints after it to the footer's end. */
-.palette__spacer { flex: 1; }

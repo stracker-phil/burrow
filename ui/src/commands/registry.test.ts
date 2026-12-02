@@ -303,4 +303,57 @@ describe("bindingHolders", () => {
     expect(bindingHolders("missing", "Mod+K")).toEqual([]);
     expect(bindingHolders("a", "Mod+")).toEqual([]);
   });
+
+  describe("with exclusiveWith", () => {
+    it("still reports the clash when no command lists the other", () => {
+      registerPageCommands([
+        command("preview.close", { defaultBinding: "Escape" }),
+        command("view.back", { defaultBinding: "Escape" }),
+      ]);
+      expect(ids(bindingHolders("preview.close", "Escape"))).toEqual(["view.back"]);
+    });
+
+    it("does not list a command the asked command names", () => {
+      registerPageCommands([
+        command("preview.close", { defaultBinding: "Escape", exclusiveWith: ["view.back"] }),
+        command("view.back", { defaultBinding: "Escape" }),
+      ]);
+      expect(bindingHolders("preview.close", "Escape")).toEqual([]);
+    });
+
+    it("does not list a command that names the asked command", () => {
+      registerPageCommands([
+        command("preview.close", { defaultBinding: "Escape", exclusiveWith: ["view.back"] }),
+        command("view.back", { defaultBinding: "Escape" }),
+      ]);
+      expect(bindingHolders("view.back", "Escape")).toEqual([]);
+    });
+
+    it("keeps listing other commands that share the key", () => {
+      registerPageCommands([
+        command("preview.close", { defaultBinding: "Escape", exclusiveWith: ["view.back"] }),
+        command("view.back", { defaultBinding: "Escape" }),
+        command("dialog.dismiss", { defaultBinding: "Escape" }),
+      ]);
+      expect(ids(bindingHolders("preview.close", "Escape"))).toEqual(["dialog.dismiss"]);
+    });
+
+    it("does not hide the pair when it names a third command", () => {
+      registerPageCommands([
+        command("preview.close", { defaultBinding: "Escape", exclusiveWith: ["dialog.dismiss"] }),
+        command("view.back", { defaultBinding: "Escape" }),
+        command("dialog.dismiss", { defaultBinding: "Mod+D" }),
+      ]);
+      expect(ids(bindingHolders("preview.close", "Escape"))).toEqual(["view.back"]);
+      expect(ids(bindingHolders("view.back", "Escape"))).toEqual(["preview.close"]);
+    });
+
+    it("applies to a key the other command has by default", () => {
+      registerPageCommands([
+        command("preview.close", { exclusiveWith: ["view.back"] }),
+        command("view.back", { defaultBinding: "Mod+J" }),
+      ]);
+      expect(bindingHolders("preview.close", "Mod+J")).toEqual([]);
+    });
+  });
 });

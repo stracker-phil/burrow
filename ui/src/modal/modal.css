@@ -1,22 +1,24 @@
 /* Sheets (Modal): a panel over a scrim. An app places its sheets with --sheet-place and --sheet-inset (below
    a toolbar, say) and sizes them with --sheet-width. */
-.overlay {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: var(--sheet-place); padding: var(--sheet-inset);
-  background: var(--scrim); animation: fade-in var(--motion-base) var(--ease-out);
+@layer burrow {
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: var(--sheet-place); padding: var(--sheet-inset);
+    background: var(--scrim); animation: fade-in var(--motion-base) var(--ease-out);
+  }
+  /* The strip where the title bar is still drags the window. */
+  .overlay__drag { position: absolute; inset: 0 0 auto; height: var(--sheet-drag-height); }
+  .sheet {
+    position: relative; display: flex; flex-direction: column; gap: var(--space-3); width: min(var(--sheet-width), 100%); max-height: 100%;
+    padding: 20px; border-radius: var(--radius-lg); outline: none; background: var(--panel-bg); box-shadow: var(--shadow-popover);
+    color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-slow) var(--ease-out);
+  }
+  .sheet--narrow { --sheet-width: 420px; }
+  /* A sheet scrolls rather than squeezes: its parts keep their height. */
+  .sheet > * { flex-shrink: 0; }
+  .sheet h2 { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--text-strong); }
+  .sheet p { margin: 0; line-height: 1.45; color: var(--text-secondary); }
+  /* A form in a sheet lays its parts out as the sheet does. */
+  .sheet__form { display: flex; flex-direction: column; gap: var(--space-3); }
+  .sheet__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+  .sheet__actions .btn { min-width: 76px; }
 }
-/* The strip where the title bar is still drags the window. */
-.overlay__drag { position: absolute; inset: 0 0 auto; height: var(--sheet-drag-height); }
-.sheet {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-3); width: min(var(--sheet-width), 100%); max-height: 100%;
-  padding: 20px; border-radius: var(--radius-lg); outline: none; background: var(--panel-bg); box-shadow: var(--shadow-popover);
-  color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-slow) var(--ease-out);
-}
-.sheet--narrow { --sheet-width: 420px; }
-/* A sheet scrolls rather than squeezes: its parts keep their height. */
-.sheet > * { flex-shrink: 0; }
-.sheet h2 { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--text-strong); }
-.sheet p { margin: 0; line-height: 1.45; color: var(--text-secondary); }
-/* A form in a sheet lays its parts out as the sheet does. */
-.sheet__form { display: flex; flex-direction: column; gap: var(--space-3); }
-.sheet__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
-.sheet__actions .btn { min-width: 76px; }

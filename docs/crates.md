@@ -12,6 +12,7 @@ app converts it once (`impl From<SaveError> for AppError`), in its own words and
 | Module | Items | Use |
 |---|---|---|
 | `lock` | `MutexExt::lock_unpoisoned`, `RwLockExt::{read_unpoisoned, write_unpoisoned}` | Lock access that survives a poisoned lock; for values updated in a single call |
+| `error` | `ErrorClass`, `Classified`, `from_burrow_errors!(AppError, map; SaveError, BusError, KeyError, …)` | Each Burrow error says its class (`Io`, `InvalidInput`, `NotFound`, `Unavailable`, `Internal`); the app writes one `fn(ErrorClass, String) -> AppError` and the macro writes a `From` impl per listed error (`AutostartError` and `LaunchError` too). A blanket impl would collide with the app's other `From` impls |
 | `fs` | `create_private_dir(dir)` | Creates a folder 0700 and tightens an existing one (config dir, log dir) |
 | | `write_atomic(path, bytes, mode)` | A new, randomly named temp file beside `path`, fsync, rename, then the folder is synced so the new name survives a power cut; never writes through a planted link |
 | | `write_atomic_keeping_mode(path, bytes, new_file_mode)` | The same for a file in a folder the owner picked: the new file keeps the permission bits of the one it replaces; a new file gets `new_file_mode`. A link at `path` is replaced, never followed |
@@ -102,7 +103,7 @@ instead of the empty list. Burrow checks itself the same way (`crates/burrow-cor
 | | `MenuBar::pause_keys(paused)`, `keys_paused()` | The switch behind the page's "recording a shortcut" call; `true` when it changed, and the app then plans with `keys_paused` and shows the plan |
 | | `accelerator(binding)`, `menu_accelerator(binding)`, `effective_binding(command, default, overrides)` | A stored binding as Tauri accelerator text; a menu item gets one only for ⌘ or ⌃ combinations and function keys |
 | `settings_window` | `SettingsWindow::new(label, title, path, open_event).sized(size, min)` | The Settings window: `open(app, page)` builds it on first use at `<path>?page=<id>` and on a later ask emits `open_event` with the page to the window that exists; `close_requested(app, label)` hides it instead of closing; `hide(app)`. Bringing it forward and the Dock icon stay the app's |
-| `autostart` | `plugin(args)`, `is_on(app)`, `set(app, on)`, `AutostartError` | Launch at login through a LaunchAgent, which is the truth the setting mirrors; `args` is what a login launch gets (`--hidden`). Release builds only: in a debug build the plugin does nothing and `set` fails with `DebugBuild` |
+| `autostart` | `plugin(args)`, `is_on(app)`, `set(app, on)`, `AutostartError` | Launch at login through a LaunchAgent, which is the truth the setting mirrors; `args` is what a login launch gets (`--hidden`). Release builds only: in a debug build the plugin does nothing and `set` fails with `DebugBuild`. `AutostartError` is `Classified` |
 | `dev` (debug builds) | `window_frame(prefix)`, `parse_frame(raw)`, `place(window, frame)`, `background(prefix)`, `flag(prefix, name)`, `eval(app, main_label, js)`, `eval_target(js, main_label)` | What the dev scripts drive: `<PREFIX>_WINDOW_FRAME=x,y,w,h` places the window, `<PREFIX>_BACKGROUND` launches without taking focus, `eval` runs JS in the main window or in the one named by a first line `@label` |
 
 ### Refreshing the menu bar

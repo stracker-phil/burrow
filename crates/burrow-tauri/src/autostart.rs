@@ -4,6 +4,8 @@
 
 use std::fmt;
 
+use burrow_core::error::{Classified, ErrorClass};
+
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Runtime};
 
@@ -26,6 +28,15 @@ impl fmt::Display for AutostartError {
 }
 
 impl std::error::Error for AutostartError {}
+
+impl Classified for AutostartError {
+    fn class(&self) -> ErrorClass {
+        match self {
+            Self::DebugBuild => ErrorClass::Unavailable,
+            Self::Failed(_) => ErrorClass::Io,
+        }
+    }
+}
 
 /// The plugin, registered in every build: `args` are what a login launch starts the app with, so it can
 /// tell that launch apart and stay hidden. In a debug build it does nothing.
@@ -97,5 +108,14 @@ mod tests {
 
         assert!(texts.iter().all(|text| !text.is_empty()));
         assert_ne!(texts[0], texts[1]);
+    }
+
+    #[test]
+    fn a_debug_build_is_unavailable_and_a_failed_switch_is_io() {
+        assert_eq!(AutostartError::DebugBuild.class(), ErrorClass::Unavailable);
+        assert_eq!(
+            AutostartError::Failed("disk full".into()).class(),
+            ErrorClass::Io
+        );
     }
 }

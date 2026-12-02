@@ -1,89 +1,91 @@
 /* Type, page background and focus; the look of every window. */
-:root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
-  font-family: var(--font-ui);
-  font-size: var(--ui-font-size);
-  line-height: 1.4;
-  color: var(--text);
-  background: var(--window-bg);
-  -webkit-font-smoothing: antialiased;
-  font-synthesis: none;
-}
+@layer burrow {
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    font-family: var(--font-ui);
+    font-size: var(--ui-font-size);
+    line-height: 1.4;
+    color: var(--text);
+    background: var(--window-bg);
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
 
-body {
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: default;
-}
+  body {
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
 
-input,
-textarea,
-[contenteditable="true"] {
-  user-select: text;
-  -webkit-user-select: text;
-}
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-button {
-  cursor: default;
-}
+  button {
+    cursor: default;
+  }
 
-/* Controls never wrap (ux.md → Text and controls never wrap); a long label truncates instead. */
-button,
-[role="tab"],
-[role="columnheader"],
-[role="gridcell"] {
-  white-space: nowrap;
-}
+  /* Controls never wrap (ux.md → Text and controls never wrap); a long label truncates instead. */
+  button,
+  [role="tab"],
+  [role="columnheader"],
+  [role="gridcell"] {
+    white-space: nowrap;
+  }
 
-code,
-kbd,
-.mono {
-  font-family: var(--font-mono);
-}
+  code,
+  kbd,
+  .mono {
+    font-family: var(--font-mono);
+  }
 
-/* The one definition of a scroll box (scrollRuleProblems checks an app's stylesheets against it). Overlay
-   scrollbars come from macOS; scrollers keep them above their own content. */
-.scroller {
-  overflow: auto;
-  isolation: isolate;
-}
-/* Sideways only: a wide table, a row of chips. */
-.scroller--x {
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-/* No bar at all: a tab strip, where the bar would cover the tabs. */
-.scroller--bare {
-  scrollbar-width: none;
-}
+  /* The one definition of a scroll box (scrollRuleProblems checks an app's stylesheets against it). Overlay
+     scrollbars come from macOS; scrollers keep them above their own content. */
+  .scroller {
+    overflow: auto;
+    isolation: isolate;
+  }
+  /* Sideways only: a wide table, a row of chips. */
+  .scroller--x {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  /* No bar at all: a tab strip, where the bar would cover the tabs. */
+  .scroller--bare {
+    scrollbar-width: none;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
-  outline-offset: 1px;
-}
+  :focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 1px;
+  }
 
-/* Read by VoiceOver, not drawn. */
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Read by VoiceOver, not drawn. */
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

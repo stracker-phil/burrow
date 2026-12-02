@@ -1,5 +1,6 @@
-/* Every shared stylesheet in cascade order. An app imports this after its palettes and before its own
-   files, or picks single files in the same order. */
+/* Every shared stylesheet in cascade order. Each file puts its rules in the `burrow` cascade layer, so an
+   app's own unlayered rules win whatever their specificity. An app imports this or picks single files in
+   the same order. */
 @import "./motion.css";
 @import "./metrics.css";
 @import "./base.css";

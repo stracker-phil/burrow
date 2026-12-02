@@ -120,13 +120,13 @@ useEffect(() => installPageKeys(), []);
 
 | Export | Does |
 |---|---|
-| `PageCommand` | `id`, `title` (the app's text, translated or not), `scope?`, `defaultBinding?`, `when?()`, `checked?()` (for the app's menu sync), `repeatable?`, `aboveOverlays?`, `skipInText?` (a ⌘ or ⌃ key that still leaves a focused text field alone, such as ⌘⌫), `fallbackFor?` (the id of another command: this one has that command's key and runs while that one cannot; it has no binding of its own and never counts as a holder), `run()` |
+| `PageCommand` | `id`, `title` (the app's text, translated or not), `scope?`, `defaultBinding?`, `when?()`, `checked?()` (for the app's menu sync), `repeatable?`, `aboveOverlays?`, `skipInText?` (a ⌘ or ⌃ key that still leaves a focused text field alone, such as ⌘⌫), `fallbackFor?` (the id of another command: this one has that command's key and runs while that one cannot; it has no binding of its own and never counts as a holder), `exclusiveWith?` (ids of commands that never apply at the same time, so they may share a key), `run()` |
 | `registerPageCommands(list)` | Adds commands and returns the function that removes them, so a component can offer commands while it is mounted. The same id replaces the earlier command; an unknown scope throws |
 | `listPageCommands()`, `getPageCommand(id)`, `usePageCommands()` | The commands in registration order, for a palette or a Shortcuts page; the hook renders again when commands or bindings change |
 | `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
 | `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
 | `bindingOf(id, custom?)`, `useBindingLabel(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
-| `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by" |
+| `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by"; commands declared `exclusiveWith` each other share a key without a clash |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
 | `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
 | `runPageCommand(id, { fromOverlay, fromMenuBar })`, `canRunPageCommand(id, …)` | Runs a command by id under the same rules as its key (scope, `when`, no open overlay unless `aboveOverlays`) and says whether it ran. A palette row passes `fromOverlay`; the app's `page_command` listener (a click in the native menu bar) and its notification handler pass `fromMenuBar`, as both are deliberate. Every run closes an open `@burrow/ui` menu first |
@@ -325,6 +325,20 @@ import "./shell.css"; // the app's own
 `@burrow/ui/styles.css` is `ui/src/styles/index.css`; single files are importable too
 (`@burrow/ui/styles/controls.css`, `@burrow/ui/menu/menu.css`, any `ui/src/<path>.css` as
 `@burrow/ui/<path>.css`) in the order `index.css` lists them.
+
+**Burrow's rules are in the `burrow` cascade layer.** Every shared stylesheet wraps its rules in
+`@layer burrow`, so any unlayered rule of the app wins over them, whatever its specificity: an override needs
+no `!important` and no longer selector, and an app imports `styles.css` whole even while its own `.sidebar`
+still exists (Burrow's properties still apply where the app's rule sets none). The flip side: an app's
+element rules (`button { … }`, `input { … }`) now beat Burrow's classes too. An app keeps such resets below
+Burrow by putting them in a layer declared first:
+
+```css
+@layer reset, burrow;
+@layer reset {
+  button { font: inherit; }
+}
+```
 
 **The palette is the app's.** Shared CSS never holds a color: it reads the tokens of `PALETTE_TOKENS`
 (`ui/src/styles/contract.ts`), which the app defines for both schemes. `tests/styles.test.ts` keeps the

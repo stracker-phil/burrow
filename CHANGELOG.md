@@ -1,14 +1,32 @@
 # Changelog
 
-One entry per release, newest first. Every change an app must make to upgrade is listed under
+One entry per release, newest first. What an app notices without changing code is listed under **Behavior
+changes**, a check each in the app's running build; every change an app must make to upgrade is listed under
 **Migration**, as steps an agent can follow ([docs/releasing.md](docs/releasing.md)). Work since the last
 release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: every shared stylesheet puts its rules in the `burrow` cascade layer, so the app's own rules
+  win without specificity fights and `styles.css` can be imported whole.
+- `@burrow/ui`: `PageCommand.exclusiveWith` names commands that never apply at once, so `bindingHolders`
+  lets them share a key (two Escapes in nested views).
+- `burrow-core`: new module `error`: every Burrow error is `Classified`, and `from_burrow_errors!` writes an
+  app's `From` impls through one mapping function.
+
+### Behavior changes
+
+- Any unlayered rule of the app now beats Burrow's rules, also a less specific one: an app's element rules
+  (`button`, `input`, `a`) restyle Burrow's controls, and an override that used to lose to a longer Burrow
+  selector now applies.
+
 ### Migration
 
-None yet.
+- Look for the app's element and global rules that target what Burrow styles (`button`, `input`, `select`,
+  `a`, `[role=…]`); move resets into a layer declared before Burrow's (`@layer reset, burrow;`, ui.md →
+  Styles) or scope them to the app's own classes. Check each screen in the debug app in both schemes.
+- An app that imported single stylesheets to dodge class collisions may import `@burrow/ui/styles.css`
+  whole; drop overrides that only existed to beat Burrow's specificity.
 
 ## 0.3.2 (2026-12-02)
 
@@ -26,6 +44,14 @@ None yet.
 - `burrow-tauri`: the log file is written through `RotatingLog`, so a file a rotation starts is 0600 too
   (rotated files are now `<name>.1.log` … instead of dated names).
 
+### Behavior changes
+
+- Any page command run closes an open `@burrow/ui` menu; a run passed `fromMenuBar` goes ahead under an open
+  sheet or popover.
+- Rotated log files are numbered (`<name>.1.log` … `<name>.3.log`); the dated ones from before stay in the log
+  folder.
+- `KeyEdit` keeps every override of a command `KeyDefaults` does not list, `null` included.
+
 ### Migration
 
 None yet.
@@ -37,6 +63,10 @@ None yet.
 - `@burrow/ui`: a press on the scrim cancels every sheet by default: `Modal`, `ConfirmSheet` and `confirm()`
   (answers `false`), `PromptSheet` and `prompt()` (answers `null`). `dismissOnScrim={false}`, or
   `dismissOnScrim: false` on the question, keeps a sheet until it is answered.
+
+### Behavior changes
+
+- A press on the scrim cancels every sheet, `confirm()` and `prompt()` included.
 
 ### Migration
 

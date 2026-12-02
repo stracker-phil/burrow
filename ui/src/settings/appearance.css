@@ -1,36 +1,38 @@
 /* The Appearance rows. A tile is a miniature window; the chosen one is ringed by an outline, so nothing
    moves. Each window carries data-scheme, which makes the app's palette apply inside it: its parts read the
    palette tokens directly, never a token derived on :root, which would keep the page's scheme. */
-.settings-tiles { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.settings-tile {
-  display: flex; flex: none; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0; border: none; background: none;
-  color: var(--text-secondary); font-size: var(--fs-caption); font-weight: 500;
-  transition: color var(--motion-fast) var(--ease-out);
-}
-.settings-tile[aria-checked="true"] { color: var(--text); }
-.settings-tile__frame {
-  position: relative; width: var(--settings-tile-width); height: var(--settings-tile-height); overflow: hidden; border-radius: var(--radius-sm);
-  outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 0.5px var(--field-line);
-  transition: outline-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-.settings-tile[aria-checked="true"] .settings-tile__frame { outline-color: var(--accent); }
-.settings-tile:focus-visible { outline: none; }
-.settings-tile:focus-visible .settings-tile__frame { box-shadow: 0 0 0 0.5px var(--field-line), 0 0 0 6px var(--focus-ring-color); }
-.settings-tile__window { position: absolute; inset: 0; display: flex; background: var(--window-bg); }
-/* The dark half of a choice that follows macOS, over the light window. */
-.settings-tile__window--half { clip-path: inset(0 0 0 50%); }
-.settings-tile__sidebar { width: 34%; padding: 12px 4px 0; }
-.settings-tile__entry { display: block; height: 6px; border-radius: 2px; background: var(--accent); }
-.settings-tile__content { flex: 1; margin-top: 8px; padding: 8px 8px 0; border-top-left-radius: 4px; background: var(--panel-bg); }
-.settings-tile__block { display: block; height: 16px; border-radius: 3px; background: var(--fill-hover); }
+@layer burrow {
+  .settings-tiles { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .settings-tile {
+    display: flex; flex: none; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0; border: none; background: none;
+    color: var(--text-secondary); font-size: var(--fs-caption); font-weight: 500;
+    transition: color var(--motion-fast) var(--ease-out);
+  }
+  .settings-tile[aria-checked="true"] { color: var(--text); }
+  .settings-tile__frame {
+    position: relative; width: var(--settings-tile-width); height: var(--settings-tile-height); overflow: hidden; border-radius: var(--radius-sm);
+    outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 0.5px var(--field-line);
+    transition: outline-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+  }
+  .settings-tile[aria-checked="true"] .settings-tile__frame { outline-color: var(--accent); }
+  .settings-tile:focus-visible { outline: none; }
+  .settings-tile:focus-visible .settings-tile__frame { box-shadow: 0 0 0 0.5px var(--field-line), 0 0 0 6px var(--focus-ring-color); }
+  .settings-tile__window { position: absolute; inset: 0; display: flex; background: var(--window-bg); }
+  /* The dark half of a choice that follows macOS, over the light window. */
+  .settings-tile__window--half { clip-path: inset(0 0 0 50%); }
+  .settings-tile__sidebar { width: 34%; padding: 12px 4px 0; }
+  .settings-tile__entry { display: block; height: 6px; border-radius: 2px; background: var(--accent); }
+  .settings-tile__content { flex: 1; margin-top: 8px; padding: 8px 8px 0; border-top-left-radius: 4px; background: var(--panel-bg); }
+  .settings-tile__block { display: block; height: 16px; border-radius: 3px; background: var(--fill-hover); }
 
-/* Accent swatches: dots of one size in the palette's hues (set inline from --accent-hue-<hue>); the chosen
-   one is ringed by an outline. */
-.settings-accent { display: flex; align-items: center; gap: var(--space-2); }
-.settings-accent__swatch {
-  flex: none; width: var(--settings-swatch-size); height: var(--settings-swatch-size); margin: 0; padding: 0; border: none; border-radius: 50%;
-  outline: 2px solid transparent; outline-offset: 2px; box-shadow: inset 0 0 0 0.5px var(--field-line);
-  transition: outline-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+  /* Accent swatches: dots of one size in the palette's hues (set inline from --accent-hue-<hue>); the chosen
+     one is ringed by an outline. */
+  .settings-accent { display: flex; align-items: center; gap: var(--space-2); }
+  .settings-accent__swatch {
+    flex: none; width: var(--settings-swatch-size); height: var(--settings-swatch-size); margin: 0; padding: 0; border: none; border-radius: 50%;
+    outline: 2px solid transparent; outline-offset: 2px; box-shadow: inset 0 0 0 0.5px var(--field-line);
+    transition: outline-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+  }
+  .settings-accent__swatch[aria-checked="true"] { outline-color: var(--text-secondary); }
+  .settings-accent__swatch:focus-visible { box-shadow: inset 0 0 0 0.5px var(--field-line), 0 0 0 6px var(--focus-ring-color); }
 }
-.settings-accent__swatch[aria-checked="true"] { outline-color: var(--text-secondary); }
-.settings-accent__swatch:focus-visible { box-shadow: inset 0 0 0 0.5px var(--field-line), 0 0 0 6px var(--focus-ring-color); }
