@@ -10,7 +10,7 @@ work; this page says how to reach it.
   nothing in this repository while setting up an app. Ask for the target folder first if the owner has not
   named one (usually `~/Coding/Personal/<app>`).
 - The app then follows its own process (its `CLAUDE.md`, rules and `ship-step`), as every app of the family
-  does. The first session lays the foundation and commits; code comes in later sessions, one step each.
+  does. The first session lays the foundation and commits; code comes in step by step.
 
 ## 1. Make the plugin available
 

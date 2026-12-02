@@ -11,8 +11,8 @@ only where its job differs; each deviation has an ADR.
 
 ## Rules
 
-- Every session or step ends in a commit, so it can be reverted. Commit each finished part of a step as soon as
-  it is green, not only at the end.
+- Every step ends in a commit, so it can be reverted. Commit each finished part of a step as soon as it is
+  green, not only at the end.
 - Never push. Only commit locally.
 - Write unit tests for every change and run them (through the `ci` agent) before every commit; tests and
   lint must be green.
@@ -25,8 +25,10 @@ only where its job differs; each deviation has an ADR.
   (`.claude/rules/demo-data.md`). The debug build runs on its own data folder with the demo seed.
 - UI changes follow `docs/ux.md` and `.claude/rules/stable-controls.md`.
 - New code follows `.claude/rules/robustness.md` (threads, files, outside content, the page).
-- The implementation plan lives in `docs/plan/` (gitignored). Work one step per session; set its status from
-  PENDING to DONE when it is committed.
+- The implementation plan lives in `docs/plan/` (gitignored). Each step stands on its own: it starts from the
+  last commit and leaves what the next step needs in the plan and the code, so any session can pick it up. A
+  session may work through several steps in a row; set a step's status from PENDING to DONE when it is
+  committed.
 - Changes to the family catalog go through the owner (`app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs

@@ -2,6 +2,9 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-02: templates (CLAUDE.md, rules/commits.md) and decisions.md → Plan: every step ends in a commit
+  and stands on its own so any session can pick it up; one session may do several steps in a row (it read as
+  one step per session). Approved by the owner.
 - 2026-12-02: ux.md, drift between the seven apps, decided under the standing instruction for Burrow's
   second round: every scroll box is `.scroller` or one of its two variants (raw `overflow` rules in six apps);
   a toast's time runs only while the window shows (Launcher, Claude Manager); the palette's check sits at the

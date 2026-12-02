@@ -21,9 +21,9 @@ docs/adopting.md, each naming the app files it deletes or reduces to a wrapper, 
 what to check in the running debug app. Show me the plan before changing code.
 
 Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
-never push). Replace the app's copy with Burrow's export; where the app needs its own texts, store, log or
-error type, keep one thin wrapper. Don't change Burrow from here: if a module doesn't fit, stop and say what
-Burrow would need.
+never push). Work through the steps in order, in this session or a later one. Replace the app's copy with
+Burrow's export; where the app needs its own texts, store, log or error type, keep one thin wrapper. Don't
+change Burrow from here: if a module doesn't fit, stop and say what Burrow would need.
 ```
 
 The steps follow the sections below: the plugin, the pins, the palette and class rename, the hosts, the

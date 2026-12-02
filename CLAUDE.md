@@ -33,8 +33,7 @@ The apps it serves (read them for reference code; never write to them from here)
 
 ## Rules
 
-- Every session or step ends in a commit, so it can be reverted. Commit each finished part as soon as it is
-  green.
+- Every step ends in a commit, so it can be reverted. Commit each finished part as soon as it is green.
 - Never push. Only commit locally.
 - Write unit tests for every change and run them (through the `ci` agent) before every commit; tests and
   lint must be green.
