@@ -17,7 +17,7 @@ pub fn tilde(path: &Path, home: Option<&Path>) -> String {
 mod tests {
     use super::*;
 
-    const HOME: &str = "/Users/demo";
+    const HOME: &str = "/home/demo";
 
     fn shown(path: &str) -> String {
         tilde(Path::new(path), Some(Path::new(HOME)))
@@ -25,15 +25,15 @@ mod tests {
 
     #[test]
     fn the_home_folder_itself_is_a_tilde() {
-        assert_eq!(shown("/Users/demo"), "~");
-        assert_eq!(shown("/Users/demo/"), "~");
+        assert_eq!(shown("/home/demo"), "~");
+        assert_eq!(shown("/home/demo/"), "~");
     }
 
     #[test]
     fn a_path_inside_home_starts_with_a_tilde() {
         for (path, expected) in [
-            ("/Users/demo/Library/Logs", "~/Library/Logs"),
-            ("/Users/demo/notes.txt", "~/notes.txt"),
+            ("/home/demo/Library/Logs", "~/Library/Logs"),
+            ("/home/demo/notes.txt", "~/notes.txt"),
         ] {
             assert_eq!(shown(path), expected, "{path}");
         }
@@ -42,9 +42,9 @@ mod tests {
     #[test]
     fn a_path_outside_home_is_unchanged() {
         for path in [
-            "/Users/demo-two/Library",
-            "/Users/demonstration",
-            "/Users",
+            "/home/demo-two/Library",
+            "/home/demonstration",
+            "/home",
             "/opt/demo",
             "relative/dir",
         ] {
@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn without_a_home_every_path_is_unchanged() {
-        for path in ["/Users/demo", "/Users/demo/Library", "/tmp"] {
+        for path in ["/home/demo", "/home/demo/Library", "/tmp"] {
             assert_eq!(tilde(Path::new(path), None), path, "{path}");
         }
     }
