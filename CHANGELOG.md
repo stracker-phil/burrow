@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.5.0 (2026-12-02)
+
 - `@burrow/ui`: `useAutoGrow` (a text area that fits its text, from Taskboard); `useListKeys` and the
   back/forward functions `visit`, `stepBack`, `stepForward` (from Claude Manager).
 - `@burrow/ui/testing`: a door for an app's tests with `mockApi` (the app's `api` as Vitest mocks) and
