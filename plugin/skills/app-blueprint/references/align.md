@@ -1,7 +1,7 @@
 # Mode: align an existing app
 
 Compares an app with the catalog and writes a modernization plan for a later session to carry out. This mode
-reads the app and the catalog and writes **only the plan file**: no code, ADR or process-file changes, and
+reads the app and the catalog and writes **only the plan** (`docs/plan/`): no code, ADR or process-file changes, and
 never the catalog.
 
 ## 1. Audit
@@ -43,6 +43,7 @@ For the target app (default: the current repository):
    paragraph in `CLAUDE.md` and `docs/README.md` leaves out the app's own entry). In prose with `__FILL: …__` markers compare only the rule and step lists.
    Report differences in substance, not wording. Where the template is ahead of the app it came from, that is
    a gap for that app too.
+   A template file the app lacks (a new rule, agent or skill) is a difference too.
    An app whose `CLAUDE.md` says ADRs are never edited takes the template's rule. Its supersede chains stay
    as they are until the decision next changes; that step folds the chain into one record: the newest number
    stays and keeps the current decision, each earlier choice moves to Rejected with a dated Status line, the
@@ -92,6 +93,12 @@ Read in <reference app>: <files>.
 
 A Core decision the app breaks without a record, where fixing it changes behavior the owner sees, gets its
 own phase with "stop and ask the owner first", placed before the process phase.
+
+The process phase lists every process file that differs from its template, each with one outcome:
+**upgrade** (take the template's version, keeping the app's names and its `__FILL: …__` text) or
+**confirm** (the owner keeps the app's version; an ADR names the file and the reason, so the next alignment
+leaves it alone). The plan recommends one for each file; a confirm is the owner's decision and goes into
+`docs/plan/review.md`.
 
 Order the phases by risk: real data in debug builds or in the repo, then hardening violations that can
 hang the app, lose data or run code without a click, then signing and webview security, then

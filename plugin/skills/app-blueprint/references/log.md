@@ -2,6 +2,9 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-02: align.md: a template file the app lacks counts as a difference; the process phase gives each
+  differing process file an outcome, upgrade or confirm (the owner keeps it, an ADR records why). Approved
+  by the owner.
 - 2026-12-02: align.md → Audit: an app whose ADRs are never edited takes the template's rule and folds each
   supersede chain into one record when its decision next changes. Approved by the owner.
 - 2026-12-02: the plan folder: new template rule `.claude/rules/plan.md` (README with steps PENDING →
