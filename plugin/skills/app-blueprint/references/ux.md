@@ -63,7 +63,9 @@ animates, rows fade, what's below glides.
 
 ## Scrollbars
 None are styled; every scroll box has `.scroller` (`isolation: isolate`) and starts below its title row;
-menus and modals portal to `<body>` (`overlay-scrollbars`).
+menus and modals portal to `<body>` (`overlay-scrollbars`). No other selector sets `overflow: auto` or
+`scroll`: a sideways strip adds `.scroller--x`, one that shows no bar (a tab bar) `.scroller--bare`. Burrow's
+`scrollRuleProblems` checks an app's stylesheets for it.
 
 ## Menus (`menus-in-the-page`)
 12px radius, `--border`, `--shadow-popover`, 6px padding; rows 30px, 7px radius, 13px text; optional 18px
@@ -81,7 +83,7 @@ within 600ms, on focus; below or above, ≤420px, line breaks kept; ends with th
 
 ## Overlays inside a window
 Toasts bottom right, self-dismissing (success 2.5s, info 4s, error 8s, with an action 10s), repeats count up
-(×3); errors read "Something went wrong" with Details. Sheets (`Modal`) over `--scrim` take Esc first,
+(×3), and the time runs only while the window shows; errors read "Something went wrong" with Details. Sheets (`Modal`) over `--scrim` take Esc first,
 trap Tab and return focus; a click beside a sheet closes it only where it holds no input worth keeping. Anything that loses the owner's setup asks first in a
 `ConfirmSheet` that names what goes and what stays; Cancel and Esc keep it. The content never blanks: it
 keeps the previous view until the next is loaded; a skeleton only at launch, after 250ms. Empty states say
@@ -91,7 +93,8 @@ why in few words and offer one button per narrowing to clear it. Reverting a rem
 ## Command palette (`palette-runs-the-menus`)
 ⌘K; panel 640px, 16px radius, `--shadow-palette`, 110px from the top, over `--scrim`; input row 56px with a
 17px field; prefixes shown as footer buttons; recent searches; rows show the current key and a check for
-checked options; ↑↓ wrap, ↩ runs, Esc closes.
+checked options, the check at the row's end beside its icon; ↑↓ wrap, ↩ runs, Esc closes. "No results"
+shows only for a typed query.
 
 ## Settings (`settings-window`)
 Own window in System Settings layout: 190px page list on `--settings-chrome` with drag strip and search;
@@ -102,8 +105,11 @@ in apps with an accent choice, else `--settings-fill-strong`. The search lists m
 hit as two lines (the page, then the row's title); a hit opens its page scrolled to the row and washes it in
 the accent once. Controls: TextField, NumberField, DraftField with Rust's field error in red below,
 Segmented, switches; destructive buttons ask in an alertdialog sheet. With another window in front,
-switches, primary buttons and the list turn gray (`window-blurred`). Generic pages: Appearance, Shortcuts
-(rows grouped by where the key works), Status (values only, an icon only for ok, warning and error; a click copies
+switches, primary buttons and the list turn gray (`window-blurred`). Generic pages: Appearance (Mode:
+Automatic, Light, Dark; accent swatches with System first; scheme tiles where an app has more schemes),
+Shortcuts (rows grouped by where the key works, a filter on top that never reorders, Reset and Remove in
+fixed slots; a key another command holds asks "Reassign?" naming who loses it, a key that cannot be used
+says why on the row; while a key is recorded the menu bar's keys rest), Status (values only, an icon only for ok, warning and error; a click copies
 a value with a toast, and a clipboard icon shows on hover where the tone icon was), About (version, Show Data
 Folder, Open Log Folder), Privacy & Data.
 
@@ -111,7 +117,8 @@ Folder, Open Log Folder), Privacy & Data.
 App actions are Rust commands; page keys live in the page registry, reached from menus as `page:<id>`. Menus
 in Mac order; View holds window appearance only; Help holds Open Log Folder and Show Data Folder. Bare keys
 never fire in text fields (only ⌘/⌃ combinations and Esc); plain letters stay off menu items; one binding per
-command. While a palette, sheet or menu is open the window's own keys rest; a held key never repeats an
+command. The owner's key for a command always wins: one a menu item cannot carry is not replaced by the
+default, the item shows it after its label (`Copy Value (Y)`). While a palette, sheet or menu is open the window's own keys rest; a held key never repeats an
 action that writes; Return that confirms composed text (IME) is not a command; Esc closes the topmost
 overlay only.
 
