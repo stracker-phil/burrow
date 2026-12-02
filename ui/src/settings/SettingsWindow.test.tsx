@@ -13,6 +13,7 @@ import {
   type SettingsPage,
   type SettingsReveal,
   type SettingsTexts,
+  useOpenSettings,
 } from "../index";
 
 const scrollIntoView = vi.fn();
@@ -83,6 +84,27 @@ const PAGES: SettingsPage[] = [
   },
 ];
 
+function AccountsPage() {
+  const open = useOpenSettings();
+  return (
+    <Group>
+      <button type="button" onClick={() => open("accounts/personal")}>
+        Open personal account
+      </button>
+    </Group>
+  );
+}
+
+const ACCOUNT_PAGES: SettingsPage[] = [
+  ...PAGES,
+  {
+    id: "accounts",
+    title: "Accounts",
+    component: AccountsPage,
+    detail: { title: (id) => `Account ${id}`, component: ({ id }: { id: string }) => <p>Details of {id}</p> },
+  },
+];
+
 function connectionPage(shownFromStart: boolean): ComponentType {
   return function ConnectionPage() {
     const [more, setMore] = useState(shownFromStart);
@@ -116,13 +138,24 @@ interface HarnessProps {
   initialPage?: string;
   initialReveal?: SettingsReveal;
   revealRow?: string;
+  clearRevealOnPageChange?: boolean;
   texts?: Partial<SettingsTexts>;
   navFooter?: ReactNode;
   onPageChange?: (page: string) => void;
   onEscape?: () => void;
 }
 
-function Harness({ pages = PAGES, initialPage = "general", initialReveal, revealRow = "language", texts, navFooter, onPageChange, onEscape }: HarnessProps) {
+function Harness({
+  pages = PAGES,
+  initialPage = "general",
+  initialReveal,
+  revealRow = "language",
+  clearRevealOnPageChange = false,
+  texts,
+  navFooter,
+  onPageChange,
+  onEscape,
+}: HarnessProps) {
   const [page, setPage] = useState(initialPage);
   const [reveal, setReveal] = useState(initialReveal);
   const [, setRenders] = useState(0);
@@ -159,6 +192,7 @@ function Harness({ pages = PAGES, initialPage = "general", initialReveal, reveal
         onPageChange={(next) => {
           onPageChange?.(next);
           setPage(next);
+          if (clearRevealOnPageChange) setReveal(undefined);
         }}
       />
     </div>
@@ -509,6 +543,70 @@ describe("SettingsWindow", () => {
 
       expect(anchored(container, "port")).toHaveAttribute("data-found");
       expect(anchored(container, "mode")).not.toHaveAttribute("data-found");
+    });
+  });
+
+  describe("a picked hit and the app's reveal", () => {
+    it("keeps the wash of a picked hit when the app clears its reveal on the page change", async () => {
+      const { container } = render(<Harness initialPage="appearance" initialReveal={{ row: "accent" }} clearRevealOnPageChange />);
+      await userEvent.type(field(), "lang");
+
+      await userEvent.click(within(nav()).getByRole("button", { name: "Language, General" }));
+      await settle();
+
+      const row = anchored(container, "language");
+      expect(screen.getByRole("heading", { level: 2, name: "General" })).toBeInTheDocument();
+      expect(row).toHaveAttribute("data-found");
+      expect(scrollIntoView.mock.contexts).toContain(row);
+    });
+
+    it("does not wash the picked row again when the window renders again after the reveal was cleared", async () => {
+      const { container } = render(<Harness initialPage="appearance" initialReveal={{ row: "accent" }} clearRevealOnPageChange />);
+      await userEvent.type(field(), "lang");
+      await userEvent.click(within(nav()).getByRole("button", { name: "Language, General" }));
+      anchored(container, "language")?.removeAttribute("data-found");
+
+      await userEvent.click(screen.getByRole("button", { name: "Render again" }));
+      await settle();
+
+      expect(anchored(container, "language")).not.toHaveAttribute("data-found");
+    });
+
+    it("washes the row of a new reveal instead of an earlier pick", async () => {
+      const { container } = render(<Harness initialPage="appearance" revealRow="login" />);
+      await userEvent.type(field(), "lang");
+      await userEvent.click(within(nav()).getByRole("button", { name: "Language, General" }));
+      anchored(container, "language")?.removeAttribute("data-found");
+
+      await userEvent.click(screen.getByRole("button", { name: "Ask for reveal" }));
+
+      expect(anchored(container, "login")).toHaveAttribute("data-found");
+      expect(anchored(container, "language")).not.toHaveAttribute("data-found");
+    });
+
+    it("washes the row of a new reveal after the app cleared the earlier one", async () => {
+      const { container } = render(<Harness initialPage="appearance" initialReveal={{ row: "accent" }} revealRow="login" clearRevealOnPageChange />);
+      await userEvent.type(field(), "lang");
+      await userEvent.click(within(nav()).getByRole("button", { name: "Language, General" }));
+      anchored(container, "language")?.removeAttribute("data-found");
+
+      await userEvent.click(screen.getByRole("button", { name: "Ask for reveal" }));
+
+      expect(anchored(container, "login")).toHaveAttribute("data-found");
+      expect(anchored(container, "language")).not.toHaveAttribute("data-found");
+    });
+  });
+
+  describe("useOpenSettings", () => {
+    it("hands the address a custom row asks for to onPageChange and shows that detail", async () => {
+      const onPageChange = vi.fn();
+      render(<Harness pages={ACCOUNT_PAGES} initialPage="accounts" onPageChange={onPageChange} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Open personal account" }));
+
+      expect(onPageChange).toHaveBeenCalledWith("accounts/personal");
+      expect(screen.getByRole("heading", { level: 2, name: "Account personal" })).toBeInTheDocument();
+      expect(screen.getByText("Details of personal")).toBeInTheDocument();
     });
   });
 

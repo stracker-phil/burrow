@@ -73,10 +73,22 @@ impl<H, T> Info<H, T> {
     }
 }
 
-/// A command before it gets its work: `Command::new` starts one, `run` or `family` ends it.
+/// A command before it gets its work: `Spec::new` (or `Command::new`) starts one, `run` or `family`
+/// ends it.
 pub struct Spec<H, T> {
     id: &'static str,
     info: Info<H, T>,
+}
+
+impl<H, T> Spec<H, T> {
+    /// Starts a command. Unlike `Command::new` it names no error type, which the bus the command is
+    /// added to settles, so an app needs no `Command<AppHandle, AppError>` alias.
+    pub fn new(id: &'static str, title: T) -> Self {
+        Self {
+            id,
+            info: Info::new(title),
+        }
+    }
 }
 
 impl<H: Clone + Send + Sync + 'static, T> Spec<H, T> {
@@ -167,13 +179,11 @@ pub struct Command<H, E, T = &'static str> {
 }
 
 impl<H, E, T> Command<H, E, T> {
-    /// Starts a command; `run` or `run_now` on the returned spec adds its work.
+    /// Starts a command; `run` or `run_now` on the returned spec adds its work. `E` must be named
+    /// here (an alias does it); [`Spec::new`] leaves it to the bus.
     #[allow(clippy::new_ret_no_self)]
     pub fn new(id: &'static str, title: T) -> Spec<H, T> {
-        Spec {
-            id,
-            info: Info::new(title),
-        }
+        Spec::new(id, title)
     }
 }
 

@@ -39,7 +39,7 @@ export interface SettingsWindowProps {
 interface Pick {
   request: object;
   row: string;
-  /** The app's `reveal` when the hit was picked; a newer one goes before the pick. */
+  /** The app's `reveal` when the hit was picked; a newer one goes before the pick, a cleared one does not. */
   over: SettingsReveal | undefined;
 }
 
@@ -54,7 +54,7 @@ export function SettingsWindow({ pages, page, onPageChange, reveal, navFooter, t
   const { page: current, detail } = opened;
   const sub = detail !== undefined && current.detail ? { id: detail, title: current.detail.title(detail), Component: current.detail.component } : undefined;
 
-  const asked = picked && picked.over === reveal ? picked : reveal && { request: reveal, row: reveal.row };
+  const asked = picked && (reveal === undefined || picked.over === reveal) ? picked : reveal && { request: reveal, row: reveal.row };
   const target: RevealTarget | undefined = asked && { request: asked.request, id: asked.row, under: current.rows?.find((row) => row.id === asked.row)?.under };
 
   const pick = ({ page: hit, row }: SettingsMatch) => {

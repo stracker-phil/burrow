@@ -35,6 +35,11 @@ export interface PaletteProps {
   /** The app's own keys (⌘↩, ⌘C on the highlighted row), asked before the palette's; `preventDefault`
    *  keeps the key from the palette. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>, active: PaletteRow | null) => void;
+  /** A short line at the end of the field's row (what the rows hold, "12 issues · 3 lists"); as a function it
+   *  gets the highlighted row. */
+  aside?: ReactNode | ((active: PaletteRow | null) => ReactNode);
+  /** The highlighted row, each time it changes (null for none), for rows or texts of the app that follow it. */
+  onHighlight?: (row: PaletteRow | null) => void;
   /** Buttons and hints below the rows; as a function it gets the highlighted row, for hints that follow it. */
   footer?: ReactNode | ((active: PaletteRow | null) => ReactNode);
   /** `sheet` (the default) lies over the window on a scrim. `panel` is a palette that is its own window: it
@@ -57,6 +62,8 @@ export function Palette({
   onRun,
   onClose,
   onKeyDown,
+  aside,
+  onHighlight,
   footer,
   variant = "sheet",
   emptyOnBlank = false,
@@ -72,8 +79,17 @@ export function Palette({
   const { active, highlight, handleKeyDown } = usePaletteKeys({ rows, query, loading, onRun, onKeyDown });
 
   const onCloseRef = useRef(onClose);
+  const onHighlightRef = useRef(onHighlight);
   useEffect(() => {
     onCloseRef.current = onClose;
+    onHighlightRef.current = onHighlight;
+  });
+  const reported = useRef<{ id: string | undefined } | null>(null);
+  // No dependencies: it compares the highlight of each render with the one reported last.
+  useEffect(() => {
+    if (reported.current && reported.current.id === active?.id) return;
+    reported.current = { id: active?.id };
+    onHighlightRef.current?.(active);
   });
   // Read during the first render: the field takes the focus before any effect runs.
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
@@ -138,6 +154,7 @@ export function Palette({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
+        {aside !== undefined && <span className="palette__aside">{typeof aside === "function" ? aside(active) : aside}</span>}
       </label>
       <PaletteList
         id={listId}

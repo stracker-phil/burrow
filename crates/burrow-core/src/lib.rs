@@ -12,6 +12,7 @@ pub mod launch;
 pub mod lenient;
 pub mod lock;
 pub mod log_dir;
+pub mod log_file;
 pub mod log_text;
 pub mod no_network;
 pub mod paths;

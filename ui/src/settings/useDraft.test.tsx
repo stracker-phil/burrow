@@ -1,0 +1,224 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { useDraft, type DraftOptions } from "../index";
+
+interface HarnessProps extends Partial<Pick<DraftOptions, "check" | "required">> {
+  initial?: string;
+  refuse?: string;
+  onCommit?: (draft: string) => void;
+}
+
+/** A date field of an app's own: it saves what the hook commits, unless the app refuses it. */
+function DateField({ initial = "2026-01-15", refuse, onCommit, ...options }: HarnessProps) {
+  const [saved, setSaved] = useState(initial);
+  const draft = useDraft({
+    ...options,
+    value: saved,
+    onCommit: (next) => {
+      onCommit?.(next);
+      if (refuse) return refuse;
+      setSaved(next);
+    },
+  });
+  return (
+    <>
+      <input type="date" aria-label="Due" value={draft.text} onChange={draft.onChange} onBlur={draft.onBlur} onKeyDown={draft.onKeyDown} />
+      {draft.error && <p role="alert">{draft.error}</p>}
+      <p>Saved: {saved}</p>
+      <button type="button">Elsewhere</button>
+    </>
+  );
+}
+
+const due = () => screen.getByLabelText("Due");
+
+async function edit(value: string) {
+  await userEvent.click(due());
+  fireEvent.change(due(), { target: { value } });
+}
+
+describe("useDraft", () => {
+  it("shows the saved value", () => {
+    render(<DateField />);
+
+    expect(due()).toHaveValue("2026-01-15");
+  });
+
+  it("shows an edit before it is saved and does not save it yet", async () => {
+    render(<DateField />);
+
+    await edit("2026-03-05");
+
+    expect(due()).toHaveValue("2026-03-05");
+    expect(screen.getByText("Saved: 2026-01-15")).toBeInTheDocument();
+  });
+
+  it("hands the draft to onCommit when the field loses the focus", async () => {
+    const onCommit = vi.fn();
+    render(<DateField onCommit={onCommit} />);
+    await edit("2026-03-05");
+
+    await userEvent.tab();
+
+    expect(onCommit).toHaveBeenCalledWith("2026-03-05");
+    expect(screen.getByText("Saved: 2026-03-05")).toBeInTheDocument();
+  });
+
+  it("hands the draft to onCommit on Return", async () => {
+    const onCommit = vi.fn();
+    render(<DateField onCommit={onCommit} />);
+    await edit("2026-03-05");
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(onCommit).toHaveBeenCalledWith("2026-03-05");
+    expect(screen.getByText("Saved: 2026-03-05")).toBeInTheDocument();
+  });
+
+  it("does not hand over a draft equal to the saved value", async () => {
+    const onCommit = vi.fn();
+    render(<DateField onCommit={onCommit} />);
+    await edit("2026-03-05");
+    fireEvent.change(due(), { target: { value: "2026-01-15" } });
+
+    await userEvent.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(due()).toHaveValue("2026-01-15");
+  });
+
+  describe("when the app refuses the draft", () => {
+    it("shows the message and keeps the draft", async () => {
+      render(<DateField refuse="That day is taken" />);
+      await edit("2026-03-05");
+
+      await userEvent.keyboard("{Enter}");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("That day is taken");
+      expect(due()).toHaveValue("2026-03-05");
+      expect(screen.getByText("Saved: 2026-01-15")).toBeInTheDocument();
+    });
+
+    it("keeps the message after the field loses the focus", async () => {
+      render(<DateField refuse="That day is taken" />);
+      await edit("2026-03-05");
+
+      await userEvent.tab();
+
+      expect(screen.getByRole("alert")).toHaveTextContent("That day is taken");
+      expect(due()).toHaveValue("2026-03-05");
+    });
+
+  });
+
+  describe("Escape", () => {
+    it("brings the saved value back", async () => {
+      render(<DateField />);
+      await edit("2026-03-05");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(due()).toHaveValue("2026-01-15");
+    });
+
+    it("brings the saved value back and clears a refusal", async () => {
+      render(<DateField refuse="That day is taken" />);
+      await edit("2026-03-05");
+      await userEvent.keyboard("{Enter}");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(due()).toHaveValue("2026-01-15");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("does not hand the discarded draft over when the field loses the focus afterwards", async () => {
+      const onCommit = vi.fn();
+      render(<DateField onCommit={onCommit} />);
+      await edit("2026-03-05");
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("is left to the window while nothing was edited", async () => {
+      const onWindowKey = vi.fn();
+      render(
+        <div onKeyDown={(event) => event.key === "Escape" && onWindowKey()}>
+          <DateField />
+        </div>,
+      );
+      await userEvent.click(due());
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onWindowKey).toHaveBeenCalled();
+    });
+
+    it("is kept from the window while a draft is restored", async () => {
+      const onWindowKey = vi.fn();
+      render(
+        <div onKeyDown={(event) => event.key === "Escape" && onWindowKey()}>
+          <DateField />
+        </div>,
+      );
+      await edit("2026-03-05");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onWindowKey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("check", () => {
+    const notInThePast = (draft: string) => (draft < "2026-01-01" ? "Pick a day this year" : null);
+
+    it("shows its message without asking the app", async () => {
+      const onCommit = vi.fn();
+      render(<DateField check={notInThePast} onCommit={onCommit} />);
+      await edit("2025-12-31");
+
+      await userEvent.tab();
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Pick a day this year");
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("lets a draft it accepts through", async () => {
+      render(<DateField check={notInThePast} />);
+      await edit("2026-02-01");
+
+      await userEvent.tab();
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByText("Saved: 2026-02-01")).toBeInTheDocument();
+    });
+  });
+
+  describe("required", () => {
+    it("brings the saved value back for an empty draft", async () => {
+      const onCommit = vi.fn();
+      render(<DateField required onCommit={onCommit} />);
+      await edit("");
+
+      await userEvent.tab();
+
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(due()).toHaveValue("2026-01-15");
+    });
+
+    it("hands an empty draft over without it", async () => {
+      const onCommit = vi.fn();
+      render(<DateField onCommit={onCommit} />);
+      await edit("");
+
+      await userEvent.tab();
+
+      expect(onCommit).toHaveBeenCalledWith("");
+    });
+  });
+});

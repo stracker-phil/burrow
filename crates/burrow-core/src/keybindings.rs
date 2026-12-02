@@ -108,7 +108,8 @@ impl KeyEdit {
         }
     }
 
-    /// Gives `command` this binding; one equal to its default removes the override instead.
+    /// Gives `command` this binding; one equal to its default (for a command the table knows) removes the
+    /// override instead.
     pub fn set(command: impl Into<String>, binding: impl Into<String>) -> Self {
         Self::new(Action::Set {
             command: command.into(),
@@ -136,8 +137,8 @@ impl KeyEdit {
         Self::new(Action::ResetAll)
     }
 
-    /// Replaces all overrides with a set the page computed; unreadable entries and ones equal to their
-    /// default are left out.
+    /// Replaces all overrides with a set the page computed; unreadable entries and ones equal to the
+    /// default of a command the table knows are left out.
     pub fn replace(overrides: KeyOverrides) -> Self {
         Self::new(Action::Replace(overrides))
     }
@@ -184,7 +185,7 @@ impl KeyEdit {
             Action::ResetAll => next.clear(),
             Action::Replace(overrides) => {
                 next = repaired(overrides.clone(), &[]);
-                next.retain(|command, binding| binding.as_deref() != defaults.of(command));
+                next.retain(|command, binding| !is_default(defaults, command, binding.as_deref()));
             }
         }
         Ok(next)
@@ -218,6 +219,12 @@ fn stored(binding: &str) -> Result<String, KeyError> {
     normalize(binding).ok_or_else(|| KeyError::InvalidBinding(binding.to_string()))
 }
 
+/// Only a command the table knows has a default to compare with: an override of any other command is
+/// kept as it is, `null` included, so an app that keeps its defaults elsewhere loses no cleared key.
+fn is_default(defaults: &KeyDefaults, command: &str, binding: Option<&str>) -> bool {
+    defaults.knows(command) && binding == defaults.of(command)
+}
+
 /// An override is kept only while it differs from the default.
 fn assign(
     overrides: &mut KeyOverrides,
@@ -225,7 +232,7 @@ fn assign(
     command: &str,
     binding: Option<String>,
 ) {
-    if binding.as_deref() == defaults.of(command) {
+    if is_default(defaults, command, binding.as_deref()) {
         overrides.remove(command);
     } else {
         overrides.insert(command.to_string(), binding);

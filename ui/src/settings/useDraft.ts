@@ -6,7 +6,7 @@ export type FieldVerdict = string | null | void;
 /** Saves a field's value, now or once the app's save answered. A promise that rejects is the app's to report. */
 export type FieldCommit<T> = (value: T) => FieldVerdict | Promise<FieldVerdict>;
 
-interface Options {
+export interface DraftOptions {
   /** The saved value. */
   value: string;
   onCommit: FieldCommit<string>;
@@ -26,10 +26,11 @@ interface Refusal {
 /** A pause after the last spinner step, so holding the arrow saves once. */
 const STEP_PAUSE_MS = 300;
 
-/** The draft of a field that commits on blur or Return. A refused draft stays with its message, Escape brings
+/** The draft of a field that commits on blur or Return, for an app's own field beside `DraftField` (a date): spread
+ *  `onChange`, `onBlur` and `onKeyDown` on the input, show `text` and `error`. A refused draft stays with its message, Escape brings
  *  the saved value back, and a saved value that changes elsewhere replaces what is shown unless a draft is
  *  being typed or stands refused. */
-export function useDraft({ value, onCommit, check, required = false, commitSteps = false }: Options) {
+export function useDraft({ value, onCommit, check, required = false, commitSteps = false }: DraftOptions) {
   const [text, setText] = useState(value);
   const [dirty, setDirty] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);

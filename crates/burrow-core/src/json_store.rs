@@ -130,6 +130,17 @@ where
         self.inner.try_update(f)
     }
 
+    /// Writes the value as it is now, also when an update would see no change: for a file whose stored form
+    /// differs from what the value writes (a legacy field that is read once and skipped on save). A
+    /// read-only store refuses; an in-memory one has nothing to write.
+    pub fn save(&self) -> Result<(), SaveError> {
+        let _gate = self.inner.gate.lock_unpoisoned();
+        match &self.inner.file {
+            Some(file) => file.save(&*self.inner.value.read_unpoisoned()),
+            None => Ok(()),
+        }
+    }
+
     /// [`update`](Self::update) on tokio's blocking pool, so an async command never waits on the
     /// disk. A panic in `f` comes back as [`SaveError::Io`].
     pub async fn update_async<R: Send + 'static>(
@@ -806,5 +817,97 @@ mod tests {
 
         assert_eq!(current(&store), Doc::default());
         assert!(folder_listing(dir.path()).is_empty());
+    }
+
+    #[derive(Serialize, Deserialize, Clone, Default, PartialEq, Debug)]
+    struct Migrated {
+        count: u32,
+        #[serde(default, skip_serializing)]
+        legacy: Option<String>,
+    }
+
+    fn file_json(path: &Path) -> serde_json::Value {
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn save_drops_a_legacy_field_that_an_unchanged_update_leaves_in_the_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("migrated.json");
+        fs::write(&path, r#"{"count":2,"legacy":"old"}"#).unwrap();
+        let store = JsonStore::<Migrated>::open(&path);
+
+        store.update(|_| ()).unwrap();
+
+        assert_eq!(
+            file_json(&path),
+            serde_json::json!({"count": 2, "legacy": "old"})
+        );
+
+        store.save().unwrap();
+
+        assert_eq!(file_json(&path), serde_json::json!({"count": 2}));
+        assert_eq!(
+            store.read(|m| m.clone()),
+            Migrated {
+                count: 2,
+                legacy: Some("old".into())
+            }
+        );
+    }
+
+    #[test]
+    fn save_writes_the_current_value_privately_and_leaves_no_temp_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        write_doc(&path, &["a"]);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let store = JsonStore::<Doc>::open(&path);
+        store.update(push("b")).unwrap();
+        fs::remove_file(&path).unwrap();
+
+        store.save().unwrap();
+
+        assert_eq!(
+            serde_json::from_slice::<Doc>(&fs::read(&path).unwrap()).unwrap(),
+            doc(&["a", "b"])
+        );
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn save_on_a_read_only_store_is_refused_and_leaves_the_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let raw = write_doc(&path, &["a"]);
+        let store = JsonStore::<Doc>::open_read_only(&path, |d| d);
+
+        let result = store.save();
+
+        assert!(matches!(result, Err(SaveError::ReadOnly(ref p)) if *p == path));
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    }
+
+    #[test]
+    fn save_on_an_in_memory_store_succeeds() {
+        let store = JsonStore::in_memory(doc(&["a"]));
+
+        assert!(store.save().is_ok());
+        assert_eq!(current(&store), doc(&["a"]));
+    }
+
+    #[test]
+    fn save_with_a_blocked_file_is_an_io_error() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        write_doc(&path, &["a"]);
+        let store = JsonStore::<Doc>::open(&path);
+        block_saving(&path);
+
+        assert!(matches!(store.save(), Err(SaveError::Io(_))));
     }
 }

@@ -21,6 +21,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `pending`, `launch` | `PendingReplies` (requests awaiting a reply by id) and `LaunchQueue` (launch messages held until the page listens) |
 | `paths` | `tilde`: a path under the home folder as `~/…` |
 | `log_dir` | `prepare`: a private log folder with private log files |
+| `log_file` | `RotatingLog`: a log file that stays 0600 through its rotations |
 | `log_text` | `sanitize_log_text`: bounds outside text and escapes line breaks before it is logged |
 | `no_network` | `declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`: the check behind an app's network decision |
 | `test_util` | `temp_config_dir()` for tests; in an app behind the `test-util` feature |

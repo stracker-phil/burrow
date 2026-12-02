@@ -84,6 +84,21 @@ fn failing(id: &'static str) -> Command<Host, AppError> {
 }
 
 #[tokio::test]
+async fn a_command_built_without_naming_an_error_type_runs_on_a_bus_with_the_apps_error() {
+    let (mut bus, _) = bus();
+    bus.add(Spec::new("x", "X").run_now(|_| ()));
+    bus.add(Spec::new("y", "Y").run_now(|host: &Host| host.note("y")));
+    let host = Host::new();
+
+    let first = bus.run_or_err(host.clone(), "x").await;
+    let second = bus.run_or_err(host.clone(), "y").await;
+
+    assert_eq!(first, Ok(()));
+    assert_eq!(second, Ok(()));
+    assert_eq!(host.ran(), vec!["y"]);
+}
+
+#[tokio::test]
 async fn an_unregistered_id_is_refused_as_unknown_and_nothing_runs() {
     let (mut bus, _) = bus();
     bus.add(noting("app:ping", "Ping"));
