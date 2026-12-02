@@ -43,6 +43,10 @@ For the target app (default: the current repository):
    paragraph in `CLAUDE.md` and `docs/README.md` leaves out the app's own entry). In prose with `__FILL: …__` markers compare only the rule and step lists.
    Report differences in substance, not wording. Where the template is ahead of the app it came from, that is
    a gap for that app too.
+   An app whose `CLAUDE.md` says ADRs are never edited takes the template's rule. Its supersede chains stay
+   as they are until the decision next changes; that step folds the chain into one record: the newest number
+   stays and keeps the current decision, each earlier choice moves to Rejected with a dated Status line, the
+   older records are deleted, and references to their numbers in code and docs point to the kept one.
 5. Compare the app's `docs/ux.md` with `references/ux.md` by section: Stable controls, Motion, Scrollbars,
    Menus, Tooltips, Overlays, Settings, Keys, Palette checks (an app's "Scheme audit" is its Palette checks).
    A missing or contradicting rule is a gap; different wording or an app-specific addition is not. A Settings
