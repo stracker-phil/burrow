@@ -16,9 +16,11 @@ Adopt Burrow <tag> in this app. Burrow is the family's shared library at ../burr
 Read first, in ../burrow: docs/adopting.md, docs/roadmap.md (the sections "What each app does when it
 adopts" and "Done"), docs/ui.md, docs/crates.md, and the Migration notes in CHANGELOG.md.
 
-Then write a step plan to docs/plan/adopt-burrow.md: one step per Burrow module, in the order of
-docs/adopting.md, each naming the app files it deletes or reduces to a wrapper, the tests that change, and
-what to check in the running debug app. Show me the plan before changing code.
+Then copy ../burrow/plugin/skills/app-blueprint/templates/.claude/rules/plan.md into this app's
+.claude/rules/ (if it has none) and write the step plan into docs/plan/ as that rule lays it out: one step
+per Burrow module, in the order of docs/adopting.md, each naming the app files it deletes or reduces to a
+wrapper, the tests that change, and what to check in the running debug app. Show me the plan before
+changing code.
 
 Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
 never push). Work through the steps in order, in this session or a later one. Replace the app's copy with

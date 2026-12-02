@@ -29,7 +29,8 @@ description: Finish a development step in __App__ - clean up and review the code
    goes into the repository map and `CLAUDE.md`; a new timer into the timer list); add an ADR for a new
    decision, or update the ADR of one that changed. Check that no real data slipped into code, docs or screenshots (`.claude/rules/demo-data.md`).
 6. Stage the step's files by path (check `git status` for stray files), then commit following
-   `.claude/rules/commits.md`. Never push.
+   `.claude/rules/commits.md`. Never push. Then update `docs/plan/` (`.claude/rules/plan.md`): set the
+   step to DONE, delete its file, and add what the owner should see to `review.md`.
 7. Choose the bump from `git log v<last>..HEAD` (`git describe --tags --abbrev=0` names the last; with no
    tag yet, from the commit "Set the version to 1.0.0") per {{adr:release-versions}}: minor for new features,
    visible behavior and changes that break existing use, patch otherwise. Major only with the owner's
@@ -44,5 +45,5 @@ description: Finish a development step in __App__ - clean up and review the code
    for the family catalog (the `burrow` plugin's `app-blueprint` skill, mode `record`). Only ask: never edit the
    catalog yourself, and drop it when the owner says no.
 9. Report to the user: what changed, the `ci` summary, what was checked in the running app and what by
-   tests only, any step that was skipped and why, open review questions, and that the release app was
+   tests only, any step that was skipped and why, the open items of `docs/plan/review.md`, and that the release app was
    installed with its new version.

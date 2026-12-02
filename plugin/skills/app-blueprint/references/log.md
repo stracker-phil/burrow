@@ -2,6 +2,11 @@
 
 Every approved change, newest first: date, what changed, the app it came from, the owner's approval.
 
+- 2026-12-02: the plan folder: new template rule `.claude/rules/plan.md` (README with steps PENDING →
+  WORKING → DONE, one file per open step deleted when DONE, `review.md` for the owner, `input/` for specs
+  and mockups, emptied when the plan ends); templates CLAUDE.md and ship-step, decisions.md → Plan,
+  new-app.md and align.md write the plan that way instead of `steps.md` and dated reports. Approved by the
+  owner.
 - 2026-12-02: ux.md → Overlays: a press on the scrim cancels every sheet; a sheet that must stay until it is
   answered opts out (before: only sheets without input worth keeping closed). The owner's decision, from the
   Taskboard adoption. Approved by the owner.
