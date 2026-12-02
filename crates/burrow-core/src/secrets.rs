@@ -1,0 +1,420 @@
+//! Secrets in the login Keychain: generic passwords under a service name the app picks (one per build, so
+//! the debug build keeps its own). A `Secret` never shows in `Debug` output and is wiped when dropped; keep
+//! it out of files, logs and the page.
+
+use std::collections::HashMap;
+use std::fmt;
+use std::sync::{Arc, Mutex};
+
+use zeroize::Zeroizing;
+
+use crate::lock::MutexExt;
+
+/// A secret value; `Debug` prints `Secret(…)` and the memory is wiped when dropped.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(Zeroizing<String>);
+
+impl Secret {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(Zeroizing::new(value.into()))
+    }
+
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Secret(…)")
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SecretError {
+    /// The stored value is not UTF-8 text.
+    NotText,
+    /// The Keychain refused: locked, denied, or another failure, with its message.
+    Keychain(String),
+}
+
+impl fmt::Display for SecretError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotText => f.write_str("The stored secret is not text"),
+            Self::Keychain(message) => write!(f, "The Keychain refused: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for SecretError {}
+
+/// Where secrets are kept, by account name.
+pub trait SecretStore: Send + Sync {
+    fn get(&self, account: &str) -> Result<Option<Secret>, SecretError>;
+    fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError>;
+    /// Removing what isn't there succeeds.
+    fn remove(&self, account: &str) -> Result<(), SecretError>;
+}
+
+const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
+
+/// Generic passwords in the login Keychain under one service name.
+#[derive(Debug, Clone)]
+pub struct Keychain {
+    service: String,
+}
+
+impl Keychain {
+    pub fn new(service: impl Into<String>) -> Self {
+        Self {
+            service: service.into(),
+        }
+    }
+}
+
+fn refused(e: security_framework::base::Error) -> SecretError {
+    SecretError::Keychain(e.to_string())
+}
+
+impl SecretStore for Keychain {
+    fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+        match security_framework::passwords::get_generic_password(&self.service, account) {
+            Ok(bytes) => String::from_utf8(bytes)
+                .map(|text| Some(Secret::new(text)))
+                .map_err(|_| SecretError::NotText),
+            Err(e) if e.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
+            Err(e) => Err(refused(e)),
+        }
+    }
+
+    fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+        security_framework::passwords::set_generic_password(
+            &self.service,
+            account,
+            secret.expose().as_bytes(),
+        )
+        .map_err(refused)
+    }
+
+    fn remove(&self, account: &str) -> Result<(), SecretError> {
+        match security_framework::passwords::delete_generic_password(&self.service, account) {
+            Err(e) if e.code() != ERR_SEC_ITEM_NOT_FOUND => Err(refused(e)),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Keeps what `inner` answered in memory, so a request doesn't ask the Keychain again. Writes go through
+/// and update it; `forget` drops it, so the next read asks `inner`. A failed read is not kept.
+pub struct Remembered {
+    inner: Arc<dyn SecretStore>,
+    known: Mutex<HashMap<String, Option<Secret>>>,
+}
+
+impl Remembered {
+    pub fn new(inner: Arc<dyn SecretStore>) -> Self {
+        Self {
+            inner,
+            known: Mutex::default(),
+        }
+    }
+
+    pub fn forget(&self) {
+        self.known.lock_unpoisoned().clear();
+    }
+}
+
+impl SecretStore for Remembered {
+    fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+        if let Some(known) = self.known.lock_unpoisoned().get(account) {
+            return Ok(known.clone());
+        }
+        let secret = self.inner.get(account)?;
+        self.known
+            .lock_unpoisoned()
+            .insert(account.into(), secret.clone());
+        Ok(secret)
+    }
+
+    fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+        self.known.lock_unpoisoned().remove(account);
+        self.inner.set(account, secret)?;
+        self.known
+            .lock_unpoisoned()
+            .insert(account.into(), Some(secret.clone()));
+        Ok(())
+    }
+
+    fn remove(&self, account: &str) -> Result<(), SecretError> {
+        self.known.lock_unpoisoned().remove(account);
+        self.inner.remove(account)?;
+        self.known.lock_unpoisoned().insert(account.into(), None);
+        Ok(())
+    }
+}
+
+/// Secrets in memory only: the store for an app's tests and previews.
+#[derive(Default)]
+pub struct MemorySecrets {
+    values: Mutex<HashMap<String, Secret>>,
+}
+
+impl MemorySecrets {
+    /// A store holding one secret.
+    pub fn with(account: &str, value: &str) -> Self {
+        let store = Self::default();
+        store
+            .values
+            .lock_unpoisoned()
+            .insert(account.into(), Secret::new(value));
+        store
+    }
+}
+
+impl SecretStore for MemorySecrets {
+    fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+        Ok(self.values.lock_unpoisoned().get(account).cloned())
+    }
+
+    fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+        self.values
+            .lock_unpoisoned()
+            .insert(account.into(), secret.clone());
+        Ok(())
+    }
+
+    fn remove(&self, account: &str) -> Result<(), SecretError> {
+        self.values.lock_unpoisoned().remove(account);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ACCOUNT: &str = "alex.morgan@example.com";
+
+    fn secret(value: &str) -> Secret {
+        Secret::new(value)
+    }
+
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    struct Credentials {
+        account: String,
+        token: Secret,
+    }
+
+    fn credentials() -> Credentials {
+        Credentials {
+            account: ACCOUNT.into(),
+            token: secret("token-1"),
+        }
+    }
+
+    /// Fails the first read with a locked Keychain, then answers from memory.
+    struct LockedOnce {
+        inner: MemorySecrets,
+        failed: Mutex<bool>,
+    }
+
+    impl LockedOnce {
+        fn new(account: &str, value: &str) -> Self {
+            Self {
+                inner: MemorySecrets::with(account, value),
+                failed: Mutex::new(false),
+            }
+        }
+    }
+
+    impl SecretStore for LockedOnce {
+        fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+            let mut failed = self.failed.lock().unwrap();
+            if !*failed {
+                *failed = true;
+                return Err(SecretError::Keychain("The Keychain is locked".into()));
+            }
+            self.inner.get(account)
+        }
+
+        fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+            self.inner.set(account, secret)
+        }
+
+        fn remove(&self, account: &str) -> Result<(), SecretError> {
+            self.inner.remove(account)
+        }
+    }
+
+    #[test]
+    fn a_secret_never_shows_its_value_in_debug_output() {
+        assert_eq!(format!("{:?}", secret("token-1")), "Secret(…)");
+    }
+
+    #[test]
+    fn a_secret_inside_a_derived_debug_struct_stays_hidden() {
+        assert_eq!(
+            format!("{:?}", credentials()),
+            "Credentials { account: \"alex.morgan@example.com\", token: Secret(…) }"
+        );
+        assert_eq!(
+            format!("{:#?}", credentials()),
+            "Credentials {\n    account: \"alex.morgan@example.com\",\n    token: Secret(…),\n}"
+        );
+    }
+
+    #[test]
+    fn expose_returns_the_value() {
+        assert_eq!(secret("token-1").expose(), "token-1");
+    }
+
+    #[test]
+    fn secrets_are_equal_when_their_values_are() {
+        assert_eq!(secret("token-1"), secret("token-1"));
+        assert_ne!(secret("token-1"), secret("token-2"));
+    }
+
+    #[test]
+    fn secret_errors_say_what_went_wrong() {
+        assert_eq!(
+            SecretError::NotText.to_string(),
+            "The stored secret is not text"
+        );
+        assert_eq!(
+            SecretError::Keychain("The Keychain is locked".into()).to_string(),
+            "The Keychain refused: The Keychain is locked"
+        );
+    }
+
+    #[test]
+    fn memory_secrets_start_empty() {
+        assert_eq!(MemorySecrets::default().get(ACCOUNT), Ok(None));
+    }
+
+    #[test]
+    fn memory_secrets_return_what_was_set_and_replace_it_on_a_second_set() {
+        let store = MemorySecrets::default();
+
+        store.set(ACCOUNT, &secret("token-1")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+
+        store.set(ACCOUNT, &secret("token-2")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-2"))));
+    }
+
+    #[test]
+    fn memory_secrets_with_holds_one_secret() {
+        let store = MemorySecrets::with(ACCOUNT, "token-1");
+
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn memory_secrets_remove_deletes_and_a_missing_account_succeeds() {
+        let store = MemorySecrets::with(ACCOUNT, "token-1");
+
+        assert_eq!(store.remove(ACCOUNT), Ok(()));
+        assert_eq!(store.get(ACCOUNT), Ok(None));
+        assert_eq!(store.remove(ACCOUNT), Ok(()));
+    }
+
+    #[test]
+    fn memory_secrets_keep_accounts_apart() {
+        let store = MemorySecrets::with(ACCOUNT, "token-1");
+        store
+            .set("sam.lee@example.com", &secret("token-2"))
+            .unwrap();
+        store.remove("sam.lee@example.com").unwrap();
+
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_reads_from_the_inner_store() {
+        let inner = Arc::new(MemorySecrets::with(ACCOUNT, "token-1"));
+        let store = Remembered::new(inner);
+
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_does_not_see_inner_changes_until_forget() {
+        let inner = Arc::new(MemorySecrets::with(ACCOUNT, "token-1"));
+        let store = Remembered::new(inner.clone());
+        store.get(ACCOUNT).unwrap();
+
+        inner.set(ACCOUNT, &secret("token-2")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+
+        store.forget();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-2"))));
+    }
+
+    #[test]
+    fn remembered_keeps_a_missing_secret_as_missing() {
+        let inner = Arc::new(MemorySecrets::default());
+        let store = Remembered::new(inner.clone());
+        assert_eq!(store.get(ACCOUNT), Ok(None));
+
+        inner.set(ACCOUNT, &secret("token-1")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(None));
+
+        store.forget();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_set_goes_through_and_is_remembered() {
+        let inner = Arc::new(MemorySecrets::default());
+        let store = Remembered::new(inner.clone());
+
+        store.set(ACCOUNT, &secret("token-1")).unwrap();
+        assert_eq!(inner.get(ACCOUNT), Ok(Some(secret("token-1"))));
+
+        inner.set(ACCOUNT, &secret("token-2")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_remove_goes_through_and_is_remembered_as_missing() {
+        let inner = Arc::new(MemorySecrets::with(ACCOUNT, "token-1"));
+        let store = Remembered::new(inner.clone());
+        store.get(ACCOUNT).unwrap();
+
+        store.remove(ACCOUNT).unwrap();
+        assert_eq!(inner.get(ACCOUNT), Ok(None));
+
+        inner.set(ACCOUNT, &secret("token-2")).unwrap();
+        assert_eq!(store.get(ACCOUNT), Ok(None));
+    }
+
+    #[test]
+    fn remembered_keeps_accounts_apart() {
+        let inner = Arc::new(MemorySecrets::with(ACCOUNT, "token-1"));
+        let store = Remembered::new(inner.clone());
+        store.get(ACCOUNT).unwrap();
+
+        inner
+            .set("sam.lee@example.com", &secret("token-2"))
+            .unwrap();
+
+        assert_eq!(
+            store.get("sam.lee@example.com"),
+            Ok(Some(secret("token-2")))
+        );
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_does_not_keep_a_failed_read() {
+        let store = Remembered::new(Arc::new(LockedOnce::new(ACCOUNT, "token-1")));
+
+        assert_eq!(
+            store.get(ACCOUNT),
+            Err(SecretError::Keychain("The Keychain is locked".into()))
+        );
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+}
