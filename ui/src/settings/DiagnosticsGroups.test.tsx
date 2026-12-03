@@ -58,6 +58,22 @@ describe("DiagnosticsGroups", () => {
     expect(storage).toHaveAttribute("data-list");
   });
 
+  it("carries a row's anchor as data-anchor on that row", () => {
+    const groups: DiagnosticGroup[] = [
+      {
+        title: "Storage",
+        rows: [
+          { label: "Index", value: "3 workspaces", anchor: "status-index" },
+          { label: "Cache", value: "120 files" },
+        ],
+      },
+    ];
+    render(<DiagnosticsGroups groups={groups} />);
+
+    expect(screen.getByText("Index").closest("[data-anchor]")).toHaveAttribute("data-anchor", "status-index");
+    expect(screen.getByText("Cache").closest("[data-anchor]")).toBeNull();
+  });
+
   it("shows nothing for no groups", () => {
     const { container } = render(<DiagnosticsGroups groups={[]} />);
 

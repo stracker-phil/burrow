@@ -9,6 +9,7 @@ export {
   listPageCommands,
   registerPageCommands,
   setBindingOverrides,
+  setMenuKeys,
   type BindingOverrides,
   type PageCommand,
 } from "./commands/registry";
@@ -38,7 +39,7 @@ export { useDebounced } from "./hooks/useDebounced";
 export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
 export { useListKeys, type ListKeysOptions } from "./list/useListKeys";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";
-export { useLaunchEvents, type LaunchEventsOptions } from "./launch/useLaunchEvents";
+export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";
 export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
 export { shortWhen, timeAgo, type RelativeTimeOptions, type RelativeTimeTexts } from "./time/relative";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
@@ -140,6 +141,7 @@ export {
   type ShortcutsPageProps,
   type ShortcutsPageTexts,
 } from "./settings/ShortcutsPage";
+export { menuShortcutGroups, type MenuShortcut } from "./settings/menuShortcuts";
 export {
   AppearanceRow,
   SchemePicker,

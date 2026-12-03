@@ -7,13 +7,33 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: `SegmentedControl` `disabledOptions`; `PopUpOption.disabled`, `PopUpButton` `icon` and
+  `caption`; `SwitchInput` `readOnly`; `DiagnosticRow.anchor`; `NumberField` without `min`/`max`;
+  `setMenuKeys` for keys of native-menu commands in `withKey`, `useBindingLabel` and `data-command`
+  tooltips; `menuShortcutGroups` and the `MenuShortcut` type; `onError`'s `stage` in `useLaunchEvents`;
+  `succeeded` in `createRequestHelpers`.
+- `burrow-core`: `NETWORK_CRATES` adds the server crates `tiny_http`, `axum`, `actix-web`, `warp`;
+  `declared_network_dependencies_with`, `resolved_network_crates_with`, `dependency_names`;
+  `ipc::is_unusable_reply`; `Run::env_remove`, `Run::env_clear`, `Run::args` takes any `OsStr`;
+  `KeyDefaults::with`, `KeybindingsStore::in_memory`; `SaveError::kind`.
+- `burrow-tauri`: `MenuShortcut` serializes (camelCase); `dev::var` is public.
+
 ### Behavior changes
 
-None yet.
+- Burrow's log lines name a file by its name, never its folder, and an io or JSON error by its kind and
+  position: check that a moved-aside or repaired file still logs a warning.
+- `CliLink::of` reads a relative link target from the link's folder: a link installed with a relative
+  target now shows as installed.
+- A palette section keeps its rows when a section arrives above it: no row under the pointer is replaced
+  while data loads.
+- The no-network check fails on a server crate (`tiny_http`, `axum`, `actix-web`, `warp`) it passed before.
 
 ### Migration
 
-None yet.
+- `NETWORK_CRATES` is now `[&str; 15]`: code that names the array's type changes the length or uses a slice.
+- `FieldTexts` has a new `whole` message: an app that builds a complete `FieldTexts` object (not a
+  `Partial`) adds it.
+- `LaunchEventsOptions.onError` receives a second argument; a handler typed with one parameter still fits.
 
 ## 0.5.0 (2026-12-02)
 

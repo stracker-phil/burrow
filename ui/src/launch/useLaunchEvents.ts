@@ -7,9 +7,11 @@ export interface LaunchEventsOptions<E> {
   ready: () => Promise<unknown>;
   /** Acts on one event; the next waits until it has finished. */
   handle: (event: E) => void | Promise<void>;
-  /** A failed `listen`, `ready` or `handle`. */
-  onError: (error: unknown) => void;
+  /** A failed `listen`, `ready` or `handle`, named by `stage`. */
+  onError: (error: unknown, stage: LaunchStage) => void;
 }
+
+export type LaunchStage = "listen" | "ready" | "handle";
 
 /** Receives what a launch, a second launch or a deep link asks of the page, in order and none twice: it listens
  *  first and only then asks Rust for the held events, so nothing sent in between is lost. A mount that is
@@ -24,13 +26,13 @@ export function useLaunchEvents<E>(options: LaunchEventsOptions<E>) {
   useEffect(() => {
     let mounted = true;
     let handled = Promise.resolve();
-    const onError = (error: unknown) => latest.current.onError(error);
+    const failed = (stage: LaunchStage) => (error: unknown) => latest.current.onError(error, stage);
     const onEvent = (event: E) => {
       if (!mounted) return;
-      handled = handled.then(() => latest.current.handle(event)).catch(onError);
+      handled = handled.then(() => latest.current.handle(event)).catch(failed("handle"));
     };
     const listening = latest.current.listen(onEvent);
-    listening.then(() => (mounted ? latest.current.ready() : undefined)).catch(onError);
+    listening.then(() => (mounted ? latest.current.ready().catch(failed("ready")) : undefined), failed("listen"));
     return () => {
       mounted = false;
       void listening.then((stop) => stop()).catch(() => undefined);

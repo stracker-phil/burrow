@@ -62,4 +62,6 @@
   .popup-button__value > [data-placeholder] { color: var(--text-muted); }
   .popup-button--mono { font-family: var(--font-mono); }
   .popup-button__chevron { flex: none; color: var(--text-secondary); }
+  .popup-button__icon { display: inline-flex; flex: none; color: var(--text-secondary); }
+  .popup-button__caption { flex: none; color: var(--text-muted); }
 }

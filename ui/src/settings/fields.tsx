@@ -6,9 +6,11 @@ import { useDraft, type FieldCommit } from "./useDraft";
 export interface FieldTexts {
   /** The message for a number that is not whole or outside its range. */
   range: (min: number, max: number) => string;
+  /** The message for a number that is not whole, in a field without both ends (the app checks the rest). */
+  whole: string;
 }
 
-const TEXTS: FieldTexts = { range: (min, max) => `Enter a whole number from ${min} to ${max}.` };
+const TEXTS: FieldTexts = { range: (min, max) => `Enter a whole number from ${min} to ${max}.`, whole: "Enter a whole number." };
 
 export interface DraftFieldProps {
   /** The saved value. */
@@ -33,12 +35,12 @@ export interface DraftFieldProps {
 }
 
 interface NumberRange {
-  min: number;
-  max: number;
+  min?: number;
+  max?: number;
   message: string;
 }
 
-const inRange = (draft: string, { min, max }: NumberRange) => {
+const inRange = (draft: string, { min = -Infinity, max = Infinity }: NumberRange) => {
   const number = Number(draft);
   return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
 };
@@ -153,8 +155,9 @@ export function DateField({ label, description, anchor, stacked, nested, ...fiel
 export interface NumberFieldProps extends FieldRowProps {
   value: number;
   onCommit: FieldCommit<number>;
-  min: number;
-  max: number;
+  /** Without both ends the field checks only for a whole number; the app's save refuses the rest. */
+  min?: number;
+  max?: number;
   suffix?: string;
   disabled?: boolean;
   texts?: Partial<FieldTexts>;
@@ -164,14 +167,15 @@ export interface NumberFieldProps extends FieldRowProps {
  *  below it and never reaches the app. Arrow-key steps commit after a pause. */
 export function NumberField({ label, description, anchor, stacked, nested, value, onCommit, min, max, suffix, disabled, texts }: NumberFieldProps) {
   const id = useId();
-  const { range } = textsOf(TEXTS, texts);
+  const text = textsOf(TEXTS, texts);
+  const message = min !== undefined && max !== undefined ? text.range(min, max) : text.whole;
   return (
     <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={disabled}>
       <Field
         id={id}
         value={String(value)}
         onCommit={(text) => onCommit(Number(text))}
-        range={{ min, max, message: range(min, max) }}
+        range={{ min, max, message }}
         suffix={suffix}
         disabled={disabled}
       />

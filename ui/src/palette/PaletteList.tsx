@@ -49,7 +49,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
         const captionId = `${id}-caption-${at}`;
         return (
           <div
-            key={`${at}:${section.caption ?? ""}`}
+            key={section.caption ?? `#${at}`}
             className="palette__section"
             role={section.caption === undefined ? "presentation" : "group"}
             aria-labelledby={section.caption === undefined ? undefined : captionId}

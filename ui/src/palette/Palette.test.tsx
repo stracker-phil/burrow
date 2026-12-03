@@ -91,6 +91,24 @@ const field = () => screen.getByRole("combobox");
 const selected = () => screen.getByRole("option", { selected: true });
 
 describe("Palette", () => {
+  describe("sections keyed by caption", () => {
+    it("keeps the rows of an existing section when a captioned section arrives above it", async () => {
+      const { update } = await openPalette({ sections: [{ caption: "Projects", rows: [openProject, renameProject] }] });
+      const before = [screen.getByRole("option", { name: "Open project" }), screen.getByRole("option", { name: "Rename project" })];
+
+      update({
+        sections: [
+          { caption: "Recent", rows: [exportReport] },
+          { caption: "Projects", rows: [openProject, renameProject] },
+        ],
+      });
+
+      expect(screen.getByRole("group", { name: "Recent" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Open project" })).toBe(before[0]);
+      expect(screen.getByRole("option", { name: "Rename project" })).toBe(before[1]);
+    });
+  });
+
   describe("rendering", () => {
     it("renders the sections with their captions", async () => {
       await openPalette({

@@ -62,7 +62,19 @@ describe("useLaunchEvents", () => {
     bus.emit("broken");
     bus.emit("later");
     await waitFor(() => expect(handled).toEqual(["later"]));
-    expect(onError).toHaveBeenCalledWith(new Error("bad link"));
+    expect(onError).toHaveBeenCalledWith(new Error("bad link"), "handle");
+  });
+
+  it("reports a handler that throws as a handle failure", async () => {
+    const bus = fakeBus();
+    const onError = vi.fn();
+    const handle = () => {
+      throw new Error("bad scheme");
+    };
+    render(<Harness listen={bus.listen} ready={() => Promise.resolve()} handle={handle} onError={onError} />);
+    await waitFor(() => expect(bus.listen).toHaveBeenCalled());
+    bus.emit("broken");
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error("bad scheme"), "handle"));
   });
 
   it("stops listening on unmount and ignores events after it", async () => {
@@ -99,7 +111,7 @@ describe("useLaunchEvents", () => {
     const onError = vi.fn();
     const ready = vi.fn(() => Promise.resolve());
     render(<Harness listen={() => Promise.reject(new Error("no channel"))} ready={ready} handle={() => {}} onError={onError} />);
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error("no channel")));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error("no channel"), "listen"));
     expect(ready).not.toHaveBeenCalled();
   });
 
@@ -107,7 +119,7 @@ describe("useLaunchEvents", () => {
     const bus = fakeBus();
     const onError = vi.fn();
     render(<Harness listen={bus.listen} ready={() => Promise.reject(new Error("queue gone"))} handle={() => {}} onError={onError} />);
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error("queue gone")));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(new Error("queue gone"), "ready"));
   });
 
   it("uses the latest handle after a re-render", async () => {

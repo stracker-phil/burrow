@@ -19,7 +19,7 @@ const OPTIONS = [
 
 type Choice = (typeof OPTIONS)[number]["value"];
 
-type Extra = Partial<Omit<PopUpButtonProps<Choice>, "value" | "options" | "onChange">>;
+type Extra = Partial<Omit<PopUpButtonProps<Choice>, "value" | "onChange">>;
 
 function renderButton(value: Choice = "open", extra: Extra = {}) {
   const onChange = vi.fn();
@@ -226,6 +226,78 @@ describe("PopUpButton", () => {
       await userEvent.click(screen.getByRole("menuitemradio", { name: "Twenty-five" }));
 
       expect(onChange).toHaveBeenCalledWith(25);
+    });
+  });
+
+  describe("disabled options", () => {
+    const WITH_LOCKED = [
+      { value: "open", label: "Open" },
+      { value: "done", label: "Done", disabled: true },
+      { value: "later", label: "Later" },
+    ] as const;
+
+    it("greys a disabled option in the menu and leaves the others", async () => {
+      renderButton("open", { options: WITH_LOCKED });
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menuitemradio", { name: "Done" })).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("menuitemradio", { name: "Later" })).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("hands nothing to the app when a disabled option is clicked", async () => {
+      const onChange = renderButton("open", { options: WITH_LOCKED });
+      await userEvent.click(button());
+
+      await userEvent.click(screen.getByRole("menuitemradio", { name: "Done" }));
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("still hands over an enabled option", async () => {
+      const onChange = renderButton("open", { options: WITH_LOCKED });
+      await userEvent.click(button());
+
+      await userEvent.click(screen.getByRole("menuitemradio", { name: "Later" }));
+
+      expect(onChange).toHaveBeenCalledWith("later");
+    });
+  });
+
+  describe("icon and caption", () => {
+    it("renders the icon before the value", () => {
+      renderButton("open", { icon: <svg data-testid="profile-icon" /> });
+
+      const icon = screen.getByTestId("profile-icon");
+      const value = within(button()).getAllByText("Open")[0];
+      expect(icon.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("hides the icon from assistive tech", () => {
+      renderButton("open", { icon: <svg data-testid="profile-icon" /> });
+
+      expect(screen.getByTestId("profile-icon").closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("renders the caption in the button before the value", () => {
+      renderButton("open", { caption: "Profile" });
+
+      const caption = within(button()).getByText("Profile");
+      const value = within(button()).getAllByText("Open")[0];
+      expect(caption.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(caption).toHaveClass("popup-button__caption");
+    });
+
+    it("renders neither without them", () => {
+      renderButton();
+
+      expect(button().querySelector(".popup-button__caption")).toBeNull();
+      expect(button().querySelector(".popup-button__icon")).toBeNull();
+    });
+
+    it("is still named by its aria-label when it has a caption and an icon", () => {
+      renderButton("open", { "aria-label": "Task status", caption: "Profile", icon: <svg /> });
+
+      expect(button("Task status")).toBeInTheDocument();
     });
   });
 

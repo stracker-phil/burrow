@@ -78,6 +78,14 @@ describe("SegmentedControl", () => {
       expect(screen.getByRole("button", { name: "B" })).toBeDisabled();
     });
 
+    it("disables only the buttons of the disabled options", () => {
+      render(<SegmentedControl label="Mode" options={["a", "b", "c"] as const} value="a" disabledOptions={["b"]} onChange={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "A" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "B" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "C" })).toBeEnabled();
+    });
+
     it("leaves the buttons enabled by default", () => {
       render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" onChange={() => {}} />);
 
@@ -112,6 +120,25 @@ describe("SegmentedControl", () => {
 
       expect(screen.getByText("Asked for: scoped")).toBeInTheDocument();
       expect(pressed()).toEqual(["true", "false"]);
+    });
+
+    it("hands nothing over for a disabled option and still hands over the others", async () => {
+      function Partly() {
+        const [asked, setAsked] = useState("nothing");
+        return (
+          <>
+            <SegmentedControl label="Mode" options={["a", "b", "c"] as const} value="a" disabledOptions={["b"]} onChange={setAsked} />
+            <p>Asked for: {asked}</p>
+          </>
+        );
+      }
+      render(<Partly />);
+
+      await userEvent.click(screen.getByRole("button", { name: "B" }));
+      expect(screen.getByText("Asked for: nothing")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "C" }));
+      expect(screen.getByText("Asked for: c")).toBeInTheDocument();
     });
 
     it("hands nothing over while disabled", async () => {

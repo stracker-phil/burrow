@@ -10,6 +10,8 @@ export interface DiagnosticRow {
   copyText?: string;
   /** A control after the value: the button that fixes what the row reports. */
   action?: ReactNode;
+  /** Its id in the page's `rows`, so the Settings search reveals this row itself. */
+  anchor?: string;
 }
 
 export interface DiagnosticGroup {
@@ -30,7 +32,7 @@ export function DiagnosticsGroups({ groups, texts }: DiagnosticsGroupsProps) {
   return groups.map((group, at) => (
     <Group key={`${at}:${group.title}`} title={group.title} anchor={group.anchor} list>
       {group.rows.map((row, index) => (
-        <Row key={`${index}:${row.label}`} label={row.label}>
+        <Row key={`${index}:${row.label}`} label={row.label} anchor={row.anchor}>
           <StatusValue label={row.label} value={row.value} tone={row.tone} copyText={row.copyText} texts={texts} />
           {row.action}
         </Row>

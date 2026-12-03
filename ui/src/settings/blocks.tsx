@@ -82,13 +82,26 @@ export interface SwitchInputProps {
   id?: string;
   "aria-label"?: string;
   disabled?: boolean;
+  /** A value shown as a switch: it can't be changed, yet stays at full strength, unlike `disabled`. */
+  readOnly?: boolean;
   checked: boolean;
   onChange: (on: boolean) => void;
 }
 
 /** A bare switch for a place that brings its own label (a table cell, a row with two controls). */
-export function SwitchInput({ checked, onChange, ...input }: SwitchInputProps) {
-  return <input {...input} className="switch" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />;
+export function SwitchInput({ checked, onChange, readOnly, disabled, ...input }: SwitchInputProps) {
+  return (
+    <input
+      {...input}
+      className="switch"
+      type="checkbox"
+      role="switch"
+      checked={checked}
+      disabled={disabled || readOnly}
+      aria-readonly={readOnly || undefined}
+      onChange={(e) => onChange(e.target.checked)}
+    />
+  );
 }
 
 export interface SwitchProps {

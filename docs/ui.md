@@ -56,7 +56,7 @@ A field that records a key combination marks itself `data-recording`; `Modal` an
 | `openContextMenu(event, entries, label?)` | A right-click's menu at the mouse | |
 | `closeMenu()`, `isMenuOpen()`, `useMenuOpenOn(element)` | The menu state; `useMenuOpenOn` is a button's `aria-expanded` | |
 | `MenuHost` | Draws the open menu and its submenus | `texts: { menu, noMatch(query) }`; `keyboardOpened()` when the app tracks input modality |
-| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`. An entry of `options` may be a group `{ caption, options }` |
+| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`, `icon` and `caption` (before the value, as on a toolbar). An entry of `options` may be a group `{ caption, options }`; an option with `disabled` is listed greyed and can't be chosen |
 | `place(placement, size, view)` | Where a floating panel goes: at its place, flipped when it does not fit, then inside the window | |
 
 `MenuItem`: `text`, `run` or `items` (a submenu), and optionally `detail`, `title`, `enabled`, `checked`
@@ -67,7 +67,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 
 | Piece | Use |
 |---|---|
-| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels`, `titles`, `disabled`, `className` |
+| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels`, `titles`, `disabled`, `disabledOptions` (single options greyed out, keeping their slot), `className` |
 | `.btn`, `.btn--primary`, `.btn--danger`, `.btn--quiet` | Push buttons; one filled default button per surface |
 | `.icon-btn`, `.icon-btn--tiny` | Icon buttons (give them an `aria-label` or `title`) |
 | `.link-btn` | An inline text button in the accent |
@@ -126,6 +126,7 @@ useEffect(() => installPageKeys(), []);
 | `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
 | `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
 | `bindingOf(id, custom?)`, `useBindingLabel(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
+| `setMenuKeys(keys)` | The keys of commands that live in the native menu, by command id (accelerators in any spelling), replacing the earlier set: `useBindingLabel`, `withKey` and `data-command` tooltips show them for an id that is no page command |
 | `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by"; commands declared `exclusiveWith` each other share a key without a clash |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
 | `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
@@ -155,18 +156,19 @@ const pages: SettingsPage[] = [
 | `SettingsRow` | One index entry: `id` (the row's `anchor`), `title` (its label), `keywords?`, `under?` (the row to reveal while this one is not on the page) |
 | `searchSettings(pages, query)`, `resolveSettingsTarget(pages, id)` | The ranked page and row hits for a query; the page and row an id from outside (`app:settings:<id>`) stands for |
 | `settingsIndexProblems(rendered, rows)` | For an app's test: what differs between a rendered page and its index (an anchor without an entry, an entry without its row, a title that is not the label). Empty when they agree |
-| `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading (`list` for rows that come from data and have no index entries); a row with label and description left and its control right (`anchor` for the search, `icon`, `nested` to indent it under the switch above); a switch row (`<input type="checkbox" role="switch">`); a row that opens a detail page |
+| `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading (`list` for rows that come from data and have no index entries); a row with label and description left and its control right (`anchor` for the search, `icon`, `nested` to indent it under the switch above); a switch row (`<input type="checkbox" role="switch">`; `SwitchInput`'s `readOnly` shows a value that can't change at full strength, unlike `disabled`); a row that opens a detail page |
 | `SettingsFilter` | A filter field for the top of a long page: `value`, `onChange`, `label`; Escape clears it first |
-| `TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere |
+| `TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere. `NumberField` without both `min` and `max` checks only for a whole number and leaves the limits to the app's save |
 | `useDraft({ value, onCommit, check?, required?, commitSteps? })` | The same behavior for an app's own input: spread `onChange`, `onBlur` and `onKeyDown` on it, show `text`, and `error` below it |
 | `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
 | | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
 | `FixedShortcutRow`, `KeyCaps` | A key that cannot be changed, as a row of key caps without controls; the caps alone, from a binding |
 | `ShortcutsPage` | The whole Settings → Shortcuts page, see below |
+| `menuShortcutGroups(shortcuts)`, `MenuShortcut` | The page's groups for the menu's keys: one per menu, rows keyed by command, from `Plan::shortcuts()` as it crosses IPC |
 | `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow` | The rows of an Appearance page, see below |
 | `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description) |
 | `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
-| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, value, tone?, copyText?, action? }` drawn with `StatusValue` |
+| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
@@ -312,9 +314,9 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
 | `useDebounced(value, ms)` | The value once it has stopped changing for `ms` |
 | `useAutoGrow(ref, value)` | Fits a text area's height to its text whenever `value` changes; its CSS `min-height` and `max-height` still bound it, so a long text scrolls past the max |
-| `useLaunchEvents({ listen, ready, handle, onError })` | What a launch, a second launch or a deep link asks of the page, one event after the other: it listens first, then calls `ready` (the app's command behind `LaunchQueue::listen`) so Rust hands over what it held; StrictMode's discarded mount neither handles nor asks. The Rust half is in [crates.md](crates.md) → `launch` |
+| `useLaunchEvents({ listen, ready, handle, onError })` | What a launch, a second launch or a deep link asks of the page, one event after the other: it listens first, then calls `ready` (the app's command behind `LaunchQueue::listen`) so Rust hands over what it held; StrictMode's discarded mount neither handles nor asks. `onError(error, stage)` names the step that failed (`LaunchStage`: `listen`, `ready` or `handle`). The Rust half is in [crates.md](crates.md) → `launch` |
 | `timeAgo(when, options?)`, `shortWhen(when, options?)` | "just now", "5 min ago", "3 h ago", then the short date; and for a status line "at 14:02", "yesterday at 09:12", "on 3 Nov at 09:12". `options`: `now`, `timeZone` (whose calendar days count, e.g. the owner's from Rust), `locale`, `texts` |
-| `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
+| `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null), `succeeded(call, failure)` (the same for a call without a value: true or false) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
 | `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
 | `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
