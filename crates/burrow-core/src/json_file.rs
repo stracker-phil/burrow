@@ -35,6 +35,17 @@ impl std::fmt::Display for SaveError {
     }
 }
 
+impl SaveError {
+    /// The variant's name, with the io error's kind: the form a log line takes.
+    pub fn kind(&self) -> String {
+        match self {
+            Self::Unreadable(_) => "unreadable".into(),
+            Self::ReadOnly(_) => "read-only".into(),
+            Self::Io(e) => format!("{:?}", e.kind()),
+        }
+    }
+}
+
 impl std::error::Error for SaveError {}
 
 impl From<std::io::Error> for SaveError {
@@ -89,13 +100,18 @@ impl JsonFile {
         let reason = match fs::read(&self.path) {
             Ok(raw) => match serde_json::from_slice(&raw) {
                 Ok(value) => return Some(value),
-                Err(e) => format!("invalid JSON ({e})"),
+                Err(e) => format!(
+                    "invalid JSON ({:?} at line {}, column {})",
+                    e.classify(),
+                    e.line(),
+                    e.column()
+                ),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
-            Err(e) => format!("unreadable ({e})"),
+            Err(e) => format!("unreadable ({:?})", e.kind()),
         };
         if self.read_only {
-            log::warn!("{} is {reason}; left as it is", self.path.display());
+            log::warn!("{} is {reason}; left as it is", self.name());
         } else {
             self.quarantine(&reason);
         }
@@ -114,15 +130,16 @@ impl JsonFile {
             Ok(backup) => {
                 log::warn!(
                     "{} lost entries to its repair; the original is kept as {}",
-                    self.path.display(),
-                    backup.display()
+                    self.name(),
+                    file_name(&backup)
                 );
                 true
             }
             Err(e) => {
                 log::error!(
-                    "{} lost entries to its repair and cannot be copied aside ({e}); it will not be saved over",
-                    self.path.display()
+                    "{} lost entries to its repair and cannot be copied aside ({:?}); it will not be saved over",
+                    self.name(),
+                    e.kind()
                 );
                 self.poisoned.store(true, Ordering::Relaxed);
                 false
@@ -162,13 +179,14 @@ impl JsonFile {
         match fs::rename(&self.path, &backup) {
             Ok(()) => log::warn!(
                 "{} is {reason}; moved to {}",
-                self.path.display(),
-                backup.display()
+                self.name(),
+                file_name(&backup)
             ),
             Err(e) => {
                 log::error!(
-                    "{} is {reason} and cannot be moved aside ({e}); it will not be saved over",
-                    self.path.display()
+                    "{} is {reason} and cannot be moved aside ({:?}); it will not be saved over",
+                    self.name(),
+                    e.kind()
                 );
                 self.poisoned.store(true, Ordering::Relaxed);
             }
@@ -186,6 +204,11 @@ impl JsonFile {
             n += 1;
         }
         backup
+    }
+
+    /// The file's name for a log line, which never carries the folder.
+    fn name(&self) -> String {
+        file_name(&self.path)
     }
 
     fn sibling(&self, suffix: &str) -> PathBuf {
@@ -211,6 +234,13 @@ impl JsonFile {
         write_atomic(&self.path, &json, 0o600)?;
         Ok(())
     }
+}
+
+pub(crate) fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
 }
 
 #[cfg(test)]
@@ -464,6 +494,31 @@ mod tests {
         );
         let io = SaveError::from(std::io::Error::other("disk full"));
         assert_eq!(io.to_string(), "disk full");
+    }
+
+    #[test]
+    fn save_error_kinds_name_the_variant_or_the_io_kind() {
+        let permission_denied =
+            SaveError::Io(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        for (error, expected) in [
+            (
+                SaveError::Unreadable(PathBuf::from("doc.json")),
+                "unreadable",
+            ),
+            (SaveError::ReadOnly(PathBuf::from("doc.json")), "read-only"),
+            (permission_denied, "PermissionDenied"),
+        ] {
+            assert_eq!(error.kind(), expected, "{error}");
+        }
+    }
+
+    #[test]
+    fn saving_a_read_only_file_fails_with_the_read_only_kind() {
+        let dir = temp_config_dir();
+
+        let saved = JsonFile::read_only(dir.path().join("doc.json")).save(&doc("a"));
+
+        assert_eq!(saved.unwrap_err().kind(), "read-only");
     }
 
     #[test]

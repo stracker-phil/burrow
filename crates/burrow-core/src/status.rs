@@ -94,7 +94,12 @@ pub enum CliLink {
 impl CliLink {
     /// Looks at `link` (`~/.local/bin/<tool>`) and compares where it leads with `binary`.
     pub fn of(link: &Path, binary: &Path) -> Self {
-        match std::fs::read_link(link) {
+        // A relative target is relative to the link's folder, not to the current one.
+        let target = std::fs::read_link(link).map(|target| match link.parent() {
+            Some(folder) => folder.join(target),
+            None => target,
+        });
+        match target {
             Ok(target) if same_file(&target, binary) => Self::Installed,
             Ok(target) => Self::Elsewhere(target.display().to_string()),
             Err(_) if link.exists() => Self::Elsewhere(link.display().to_string()),
@@ -293,6 +298,34 @@ mod tests {
         let alias = s.dir.join("alias");
         symlink(&s.binary, &alias).unwrap();
         assert_eq!(CliLink::of(&link, &alias), CliLink::Installed);
+    }
+
+    #[test]
+    fn a_relative_link_target_is_read_from_the_links_folder() {
+        let s = setup();
+        std::fs::create_dir_all(s.dir.join("bin")).unwrap();
+        std::fs::create_dir_all(s.dir.join("app")).unwrap();
+        let binary = s.dir.join("app/binary");
+        std::fs::write(&binary, "binary").unwrap();
+        let link = s.dir.join("bin/tool");
+        symlink("../app/binary", &link).unwrap();
+
+        assert_eq!(CliLink::of(&link, &binary), CliLink::Installed);
+    }
+
+    #[test]
+    fn a_relative_link_target_to_another_file_is_elsewhere_under_the_links_folder() {
+        let s = setup();
+        std::fs::create_dir_all(s.dir.join("bin")).unwrap();
+        std::fs::create_dir_all(s.dir.join("app")).unwrap();
+        std::fs::write(s.dir.join("app/older"), "old").unwrap();
+        let link = s.dir.join("bin/tool");
+        symlink("../app/older", &link).unwrap();
+
+        assert_eq!(
+            CliLink::of(&link, &s.binary),
+            CliLink::Elsewhere(s.dir.join("bin/../app/older").display().to_string())
+        );
     }
 
     #[test]

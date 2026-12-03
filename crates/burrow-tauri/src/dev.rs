@@ -34,8 +34,8 @@ pub fn parse_frame(raw: &str) -> Option<Frame> {
     }
 }
 
-/// The variable `<PREFIX>_<NAME>`.
-fn var(prefix: &str, name: &str) -> Option<String> {
+/// The variable `<PREFIX>_<NAME>`, for an app's own debug settings beside these.
+pub fn var(prefix: &str, name: &str) -> Option<String> {
     std::env::var(format!("{prefix}_{name}")).ok()
 }
 

@@ -892,6 +892,34 @@ fn pausing_the_keys_rebuilds_when_an_item_has_a_key_or_a_menu_has_a_native_entry
 }
 
 #[test]
+fn a_menu_shortcut_serializes_in_camel_case_and_round_trips() {
+    let shortcut = MenuShortcut {
+        menu: "File".into(),
+        label: "New".into(),
+        command: "app:new".into(),
+        default_key: Some("Mod+N".into()),
+        key: None,
+    };
+
+    let json = serde_json::to_value(&shortcut).unwrap();
+
+    assert_eq!(
+        json,
+        serde_json::json!({
+            "menu": "File",
+            "label": "New",
+            "command": "app:new",
+            "defaultKey": "Mod+N",
+            "key": null,
+        })
+    );
+    assert_eq!(
+        serde_json::from_value::<MenuShortcut>(json).unwrap(),
+        shortcut
+    );
+}
+
+#[test]
 fn shortcuts_list_the_items_that_take_a_key_in_menu_order() {
     let status =
         Fake::knowing(&["app:a", "app:b", "app:c", "app:d", "app:e", "app:q"]).disabling("app:b");

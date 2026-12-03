@@ -517,6 +517,45 @@ mod known_commands {
     }
 
     #[test]
+    fn with_adds_commands_and_a_repeated_command_takes_the_new_default() {
+        let extended = defaults().with([("a", Some("Mod+L")), ("page", Some("Mod+P"))]);
+
+        assert!(extended.knows("page"));
+        assert_eq!(extended.of("page"), Some("Mod+P"));
+        assert_eq!(extended.of("a"), Some("Mod+L"));
+        assert_eq!(extended.of("b"), Some("Mod+J"));
+        assert!(!defaults().knows("page"));
+    }
+
+    #[test]
+    fn setting_the_default_of_an_added_command_drops_its_override() {
+        let extended = defaults().with([("page", Some("Mod+P"))]);
+        let mut overrides = ov(&[("page", Some("Mod+Q"))]);
+
+        KeyEdit::set("page", "Mod+P")
+            .apply_to(&mut overrides, &extended)
+            .unwrap();
+
+        assert_eq!(overrides, KeyOverrides::new());
+    }
+
+    #[test]
+    fn an_in_memory_store_starts_at_its_overrides_and_applies_edits_without_a_file() {
+        let store = KeybindingsStore::in_memory(ov(&[("a", Some("Mod+Q"))]));
+        assert_eq!(store.overrides(), ov(&[("a", Some("Mod+Q"))]));
+
+        let changed = store
+            .apply(&KeyEdit::set("b", "Mod+Z"), &defaults())
+            .unwrap();
+
+        assert!(changed);
+        assert_eq!(
+            store.overrides(),
+            ov(&[("a", Some("Mod+Q")), ("b", Some("Mod+Z"))])
+        );
+    }
+
+    #[test]
     fn retain_known_keeps_exactly_the_accepted_entries_none_bindings_included() {
         let overrides = ov(&[
             ("a", Some("Mod+Q")),
