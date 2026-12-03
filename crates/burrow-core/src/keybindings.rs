@@ -40,6 +40,18 @@ impl KeyDefaults {
         Self { bindings }
     }
 
+    /// Adds more `(command id, default binding)` pairs, such as the defaults of page commands the UI
+    /// defines; a command listed again takes the new default.
+    pub fn with<I, C, B>(mut self, table: I) -> Self
+    where
+        I: IntoIterator<Item = (C, Option<B>)>,
+        C: Into<String>,
+        B: AsRef<str>,
+    {
+        self.bindings.extend(Self::new(table).bindings);
+        self
+    }
+
     /// Whether the table lists `command`, with or without a default binding.
     pub fn knows(&self, command: &str) -> bool {
         self.bindings.contains_key(command)
@@ -354,6 +366,13 @@ impl KeybindingsStore {
             Stored(retain_known(repaired(stored.0, renamed), knows))
         });
         Self { store }
+    }
+
+    /// A store that never touches the disk, starting at `overrides`: for an app's own tests.
+    pub fn in_memory(overrides: KeyOverrides) -> Self {
+        Self {
+            store: JsonStore::in_memory(Stored(overrides)),
+        }
     }
 
     /// The overrides as they are now, the map `burrow_tauri::menu::plan` takes.

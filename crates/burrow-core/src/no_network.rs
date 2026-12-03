@@ -5,9 +5,9 @@
 use std::path::Path;
 use std::process::Command;
 
-/// Crates that make network requests. A declared dependency whose name contains one of these counts too
-/// (`tauri-plugin-http-foo`, `reqwest-middleware`).
-pub const NETWORK_CRATES: [&str; 11] = [
+/// Crates that make or serve network connections. A declared dependency whose name contains one of these
+/// counts too (`tauri-plugin-http-foo`, `reqwest-middleware`).
+pub const NETWORK_CRATES: [&str; 15] = [
     "reqwest",
     "hyper",
     "ureq",
@@ -19,17 +19,31 @@ pub const NETWORK_CRATES: [&str; 11] = [
     "tauri-plugin-http",
     "tauri-plugin-websocket",
     "tungstenite",
+    "tiny_http",
+    "axum",
+    "actix-web",
+    "warp",
 ];
 
 /// The network dependencies a `Cargo.toml` text declares, in any `*dependencies` section.
 pub fn declared_network_dependencies(manifest: &str) -> Vec<String> {
+    declared_network_dependencies_with(manifest, &[])
+}
+
+/// [`declared_network_dependencies`] that also counts the app's own `extra` crate names.
+pub fn declared_network_dependencies_with(manifest: &str, extra: &[&str]) -> Vec<String> {
     dependency_names(manifest)
         .into_iter()
-        .filter(|name| NETWORK_CRATES.iter().any(|banned| name.contains(banned)))
+        .filter(|name| banned(extra).any(|banned| name.contains(banned)))
         .collect()
 }
 
-fn dependency_names(manifest: &str) -> Vec<String> {
+fn banned<'a>(extra: &'a [&'a str]) -> impl Iterator<Item = &'a str> {
+    NETWORK_CRATES.iter().chain(extra).copied()
+}
+
+/// Every dependency name a `Cargo.toml` text declares, in any `*dependencies` section.
+pub fn dependency_names(manifest: &str) -> Vec<String> {
     let mut in_dependencies = false;
     let mut names = Vec::new();
     for line in manifest.lines().map(str::trim) {
@@ -55,6 +69,14 @@ fn dependency_names(manifest: &str) -> Vec<String> {
 /// `cargo tree --offline`. `Err` when cargo fails or prints an empty tree, so a broken call never passes
 /// as "no network".
 pub fn resolved_network_crates(manifest_path: &Path) -> Result<Vec<String>, String> {
+    resolved_network_crates_with(manifest_path, &[])
+}
+
+/// [`resolved_network_crates`] that also looks for the app's own `extra` crate names.
+pub fn resolved_network_crates_with(
+    manifest_path: &Path,
+    extra: &[&str],
+) -> Result<Vec<String>, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let output = Command::new(cargo)
         .args(["tree", "--prefix", "none", "-e", "normal", "--offline"])
@@ -73,8 +95,7 @@ pub fn resolved_network_crates(manifest_path: &Path) -> Result<Vec<String>, Stri
     if crates.is_empty() {
         return Err("cargo tree printed no crate".into());
     }
-    Ok(NETWORK_CRATES
-        .iter()
+    Ok(banned(extra)
         .filter(|banned| crates.contains(banned))
         .map(|banned| banned.to_string())
         .collect())
@@ -153,6 +174,61 @@ log = "0.4"
     fn a_commented_out_line_is_ignored() {
         let manifest = "[dependencies]\n# reqwest = \"0.13\"\n    # hyper = \"1\"\nserde = \"1\"\n";
         assert_eq!(declared(manifest), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_server_crates_are_found() {
+        for name in ["tiny_http", "axum", "actix-web", "warp"] {
+            let manifest = format!("[dependencies]\n{name} = \"0.7\"\n");
+            assert_eq!(declared(&manifest), [name], "{name}");
+        }
+    }
+
+    #[test]
+    fn dependency_names_lists_every_declared_name_in_manifest_order() {
+        let manifest = r#"
+[package]
+name = "demo"
+
+[dependencies]
+serde = "1"
+# commented = "1"
+"quoted" = "2"
+
+[dependencies.log]
+version = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+extra = []
+"#;
+        assert_eq!(
+            dependency_names(manifest),
+            ["serde", "quoted", "log", "tempfile"]
+        );
+    }
+
+    #[test]
+    fn extra_names_count_like_the_built_in_ones_by_substring() {
+        let manifest =
+            "[dependencies]\nserde = \"1\"\nmy-sync-client = \"1\"\nreqwest = \"0.13\"\n";
+
+        assert_eq!(
+            declared_network_dependencies_with(manifest, &["sync-client"]),
+            ["my-sync-client", "reqwest"]
+        );
+    }
+
+    #[test]
+    fn declared_network_dependencies_equals_the_result_without_extras() {
+        let manifest = "[dependencies]\nhyper = \"1\"\nserde = \"1\"\n";
+
+        assert_eq!(
+            declared_network_dependencies(manifest),
+            declared_network_dependencies_with(manifest, &[])
+        );
     }
 
     #[test]

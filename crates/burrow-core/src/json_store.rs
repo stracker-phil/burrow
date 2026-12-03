@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::json_file::{JsonFile, SaveError};
+use crate::json_file::{JsonFile, SaveError, file_name};
 use crate::lock::{MutexExt, RwLockExt};
 
 /// A [`JsonFile`] with its value in memory. A change is saved before it is committed to memory, so
@@ -85,7 +85,11 @@ where
             && file.keep_copy()
             && let Err(e) = file.save(&value)
         {
-            log::warn!("Couldn't save the repaired {}: {e}", file.path().display());
+            log::warn!(
+                "Couldn't save the repaired {}: {}",
+                file_name(file.path()),
+                e.kind()
+            );
         }
         Self::new(Some(file), value)
     }
@@ -183,7 +187,7 @@ impl<T: Serialize + Clone> Inner<T> {
     fn name(&self) -> String {
         self.file.as_ref().map_or_else(
             || "an in-memory store".into(),
-            |file| file.path().display().to_string(),
+            |file| file_name(file.path()),
         )
     }
 }

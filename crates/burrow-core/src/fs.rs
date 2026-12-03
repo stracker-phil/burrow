@@ -82,7 +82,7 @@ fn sync_folder(path: &Path) {
         .filter(|folder| !folder.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     if let Err(e) = fs::File::open(folder).and_then(|folder| folder.sync_all()) {
-        log::warn!("Couldn't sync {} after a write: {e}", folder.display());
+        log::warn!("Couldn't sync a folder after a write: {:?}", e.kind());
     }
 }
 

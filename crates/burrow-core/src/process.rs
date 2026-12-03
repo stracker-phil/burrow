@@ -2,7 +2,8 @@
 //! gets its own process group, so a timeout stops what the program started too: `SIGTERM`, then `SIGKILL`
 //! after a grace.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -65,9 +66,11 @@ impl std::error::Error for RunError {}
 #[derive(Debug, Clone)]
 pub struct Run {
     program: PathBuf,
-    args: Vec<String>,
+    args: Vec<OsString>,
     cwd: Option<PathBuf>,
     env: BTreeMap<String, String>,
+    env_removed: BTreeSet<String>,
+    env_cleared: bool,
     timeout: Duration,
     max_output: usize,
 }
@@ -80,6 +83,8 @@ impl Run {
             args: Vec::new(),
             cwd: None,
             env: BTreeMap::new(),
+            env_removed: BTreeSet::new(),
+            env_cleared: false,
             timeout: Duration::from_secs(10),
             max_output: DEFAULT_MAX_OUTPUT,
         }
@@ -93,9 +98,10 @@ impl Run {
     pub fn args<I, S>(mut self, args: I) -> Self
     where
         I: IntoIterator<Item = S>,
-        S: Into<String>,
+        S: AsRef<OsStr>,
     {
-        self.args.extend(args.into_iter().map(Into::into));
+        self.args
+            .extend(args.into_iter().map(|arg| arg.as_ref().to_os_string()));
         self
     }
 
@@ -105,7 +111,24 @@ impl Run {
     }
 
     pub fn env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        self.env.insert(key.into(), value.into());
+        let key = key.into();
+        self.env_removed.remove(&key);
+        self.env.insert(key, value.into());
+        self
+    }
+
+    /// Leaves `key` out of the environment the program inherits, and drops an earlier `.env` of it.
+    pub fn env_remove(mut self, key: impl Into<String>) -> Self {
+        let key = key.into();
+        self.env.remove(&key);
+        self.env_removed.insert(key);
+        self
+    }
+
+    /// Starts the program without the inherited environment: it sees only the `PATH` with the tool
+    /// folders and what `.env` sets.
+    pub fn env_clear(mut self) -> Self {
+        self.env_cleared = true;
         self
     }
 
@@ -157,10 +180,15 @@ impl Run {
     fn spawn(&self) -> io::Result<Child> {
         use std::os::unix::process::CommandExt;
         let mut command = Command::new(&self.program);
+        if self.env_cleared {
+            command.env_clear();
+        }
+        command.env("PATH", path_with_tools()).envs(&self.env);
+        for key in &self.env_removed {
+            command.env_remove(key);
+        }
         command
             .args(&self.args)
-            .env("PATH", path_with_tools())
-            .envs(&self.env)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -434,6 +462,70 @@ mod tests {
             .unwrap();
 
         assert_eq!(output.stdout, "token-1\n");
+    }
+
+    fn env_lines(run: Run) -> Vec<String> {
+        run.run()
+            .unwrap()
+            .stdout
+            .lines()
+            .map(String::from)
+            .collect()
+    }
+
+    #[test]
+    fn env_remove_hides_a_variable_set_before_it() {
+        let lines = env_lines(
+            Run::program("/usr/bin/env")
+                .env("BURROW_DEMO_KEY", "token-1")
+                .env_remove("BURROW_DEMO_KEY"),
+        );
+
+        assert!(
+            !lines.iter().any(|l| l.starts_with("BURROW_DEMO_KEY=")),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn env_set_after_env_remove_comes_back() {
+        let lines = env_lines(
+            Run::program("/usr/bin/env")
+                .env_remove("BURROW_DEMO_KEY")
+                .env("BURROW_DEMO_KEY", "token-2"),
+        );
+
+        assert!(
+            lines.contains(&"BURROW_DEMO_KEY=token-2".to_string()),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn env_clear_leaves_only_path_and_the_variables_set_with_env() {
+        let lines = env_lines(
+            Run::program("/usr/bin/env")
+                .env_clear()
+                .env("BURROW_DEMO_KEY", "token-3"),
+        );
+
+        let mut keys: Vec<&str> = lines
+            .iter()
+            .filter_map(|l| l.split_once('=').map(|(key, _)| key))
+            .collect();
+        keys.sort();
+        assert_eq!(keys, ["BURROW_DEMO_KEY", "PATH"], "{lines:?}");
+    }
+
+    #[test]
+    fn args_accept_os_strings_and_paths() {
+        let output = Run::program("/bin/echo")
+            .args([OsString::from("hi")])
+            .args([PathBuf::from("there")])
+            .run()
+            .unwrap();
+
+        assert_eq!(output.stdout, "hi there\n");
     }
 
     #[test]

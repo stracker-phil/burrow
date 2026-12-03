@@ -770,6 +770,40 @@ mod instance_launch {
     }
 }
 
+mod unusable_reply {
+    use super::*;
+
+    #[test]
+    fn a_reply_to_another_request_is_an_unusable_reply() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("app.sock");
+        let fake = fake_listener(&socket, |_| {
+            Some(r#"{"id":"other","ok":true,"result":null}"#.into())
+        });
+
+        let error = ipc::request::<Msg, Value, String>(&socket, &Msg::Fail, LONG).unwrap_err();
+
+        assert!(ipc::is_unusable_reply(&error), "{error:?}");
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            error.to_string(),
+            "the running instance did not answer the request; it may be older than this command"
+        );
+        fake.join().unwrap();
+    }
+
+    #[test]
+    fn a_plain_io_error_is_not_an_unusable_reply() {
+        for error in [
+            io::Error::other("x"),
+            io::Error::from(io::ErrorKind::TimedOut),
+            io::Error::new(io::ErrorKind::InvalidData, "bad"),
+        ] {
+            assert!(!ipc::is_unusable_reply(&error), "{error:?}");
+        }
+    }
+}
+
 mod keep_open {
     use super::*;
 

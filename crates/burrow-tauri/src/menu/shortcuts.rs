@@ -5,12 +5,15 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use burrow_core::keys::normalize;
+use serde::{Deserialize, Serialize};
 
 use super::keys::menu_accelerator;
 use super::plan::Plan;
 
-/// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`). Crosses IPC in
+/// camelCase, the shape of `@burrow/ui`'s `MenuShortcut`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct MenuShortcut {
     /// The title of the bar's menu that holds the item, also for an item of a submenu.
     pub menu: String,

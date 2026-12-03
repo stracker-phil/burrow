@@ -43,11 +43,30 @@ fn no_listener(e: &io::Error) -> bool {
     )
 }
 
+/// The answer was no reply to the request, likely from an older instance; told apart by
+/// [`is_unusable_reply`] so the app can say it in its own words.
+#[derive(Debug)]
+struct UnusableReply;
+
+impl std::fmt::Display for UnusableReply {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the running instance did not answer the request; it may be older than this command"
+        )
+    }
+}
+
+impl std::error::Error for UnusableReply {}
+
 fn unusable_reply() -> io::Error {
-    io::Error::new(
-        io::ErrorKind::InvalidData,
-        "the running instance did not answer the request; it may be older than this command",
-    )
+    io::Error::new(io::ErrorKind::InvalidData, UnusableReply)
+}
+
+/// Whether a `request` error means the instance answered with something that is no reply to it
+/// (an older version), as opposed to a socket error.
+pub fn is_unusable_reply(e: &io::Error) -> bool {
+    e.get_ref().is_some_and(|inner| inner.is::<UnusableReply>())
 }
 
 /// Sends `value` as one line and reads the answer line, keeping the connection for any lines after it;

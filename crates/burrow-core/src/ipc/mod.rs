@@ -8,7 +8,7 @@
 mod client;
 mod server;
 
-pub use client::{Forward, OpenReply, open_request, request, try_forward};
+pub use client::{Forward, OpenReply, is_unusable_reply, open_request, request, try_forward};
 pub use server::{Handler, KeepOpen, MAX_CONNECTIONS, bind, serve};
 
 /// The longest request line the server reads, its line break included; a longer one gets no answer.

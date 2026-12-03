@@ -237,6 +237,8 @@ version = "0.5.0"
 dependencies = [
  "burrow-core",
  "log",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-plugin-autostart",
  "tauri-plugin-log",
