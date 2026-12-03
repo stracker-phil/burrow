@@ -13,7 +13,8 @@ For developers and coding agents working on Burrow or adopting it in an app. Wha
 | [extracting.md](extracting.md) | Moving a component or module from an app into Burrow, step by step |
 | [releasing.md](releasing.md) | Versions, tags, the changelog and migration notes |
 | [testing.md](testing.md) | The suites, the agents, the repository checks, the playground |
-| [roadmap.md](roadmap.md) | The one progress page: decisions, what moves in next, what each app does to adopt, what is done |
+| [adoption-notes.md](adoption-notes.md) | For an app's first adoption: the decisions the shared code rests on, what each app and each module changes |
+| [roadmap.md](roadmap.md) | What is still to do: next steps, candidates to move in, the plugin's open items |
 | [adr/](adr/README.md) | Decisions about Burrow itself |
 
 The family's decisions about the apps (architecture, UX, security, release, process) are not here: they are
@@ -22,7 +23,7 @@ the catalog in [`plugin/skills/app-blueprint/references/`](../plugin/skills/app-
 Reading order by task:
 
 - **Changing Burrow:** architecture, extracting, the roadmap row you work on, testing.
-- **Using Burrow in an app:** adopting, then ui or crates for the piece you need.
+- **Using Burrow in an app:** adopting and adoption-notes, then ui or crates for the piece you need.
 - **Setting up a new app:** new-app.
 - **Cutting a release:** releasing.
 

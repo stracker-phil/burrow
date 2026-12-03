@@ -27,6 +27,9 @@ None yet.
   `ipc::is_unusable_reply`; `Run::env_remove`, `Run::env_clear`, `Run::args` takes any `OsStr`;
   `KeyDefaults::with`, `KeybindingsStore::in_memory`; `SaveError::kind`.
 - `burrow-tauri`: `MenuShortcut` serializes (camelCase); `dev::var` is public.
+- Claude Manager can drop its own segmented control, `TokensField`, `withKey`, `EXTRA_NETWORK_CRATES`, its
+  `MenuShortcut` mirror and its `.switch:disabled` override, and move its pop-up fields and toolbar buttons
+  to `PopUpButton`.
 
 ### Behavior changes
 
@@ -243,5 +246,5 @@ None yet.
 ### Migration
 
 No app uses Burrow's code yet. The first adoption of an app follows `docs/adopting.md` and
-`docs/roadmap.md` → What each app does when it adopts: rename the palette to the token contract, rename the
+`docs/adoption-notes.md`: rename the palette to the token contract, rename the
 generic classes to BEM, mount the hosts, replace the app's copies with wrappers.

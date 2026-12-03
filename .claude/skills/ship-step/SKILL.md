@@ -19,7 +19,7 @@ description: Finish a step in Burrow - clean up and review the code, check the p
    and what only tests cover.
 6. Update the affected `docs/` page: a new or changed export gets its row in `docs/ui.md` or
    `docs/crates.md`; a new module goes into `docs/architecture.md` → Repository map and the crate or package
-   README, and its roadmap row moves to Done. Add an ADR for a new decision about Burrow itself (and its
+   README; its roadmap row goes and what an app checks on adoption goes into `docs/adoption-notes.md`. Add an ADR for a new decision about Burrow itself (and its
    line in `docs/adr/README.md`). Check that no real data
    slipped in (`.claude/rules/demo-data.md`).
 7. A change under `plugin/skills/app-blueprint/` happens only with the owner's yes to the exact text

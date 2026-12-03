@@ -8,13 +8,13 @@ app pins; the newest is `git -C ~/Coding/Personal/burrow describe --tags --abbre
 One session per app, started in the app's folder, after Burrow has a pushed release tag. Order: Taskboard
 (most modules were based on its copies), TimeTracker, then Hamster (translated texts in every wrapper, its
 command catalog moves onto the shared bus), then Launcher, Claude Manager, Daybook and DataBee
-([roadmap.md](roadmap.md) → The four apps of the second round). The session starts from this prompt:
+([adoption-notes.md](adoption-notes.md) → Per app). The session starts from this prompt:
 
 ```text
 Adopt Burrow <tag> in this app. Burrow is the family's shared library at ../burrow (read-only from here).
 
-Read first, in ../burrow: docs/adopting.md, docs/roadmap.md (the sections "What each app does when it
-adopts" and "Done"), docs/ui.md, docs/crates.md, and the Behavior changes and Migration notes in
+Read first, in ../burrow: docs/adopting.md, docs/adoption-notes.md (this app's column and the per-module
+checks), docs/ui.md, docs/crates.md, and the Behavior changes and Migration notes in
 CHANGELOG.md.
 
 Then copy ../burrow/plugin/skills/app-blueprint/templates/.claude/rules/plan.md into this app's
