@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openOverlays, registerPageCommands, resetOverlays, resetPageCommands, setBindingOverrides, TooltipHost, type PageCommand } from "../index";
+import { openOverlays, registerPageCommands, resetOverlays, resetPageCommands, setBindingOverrides, setMenuKeys, TooltipHost, type PageCommand } from "../index";
 
 function renderHost() {
   render(
@@ -383,6 +383,16 @@ describe("TooltipHost", () => {
       await wait(450);
 
       expect(screen.getByRole("tooltip")).toHaveTextContent("Toggle sidebar (⇧⌘B)");
+    });
+
+    it("ends the tooltip with the menu key of a command that is no page command", async () => {
+      setMenuKeys({ "sidebar.toggle": "CmdOrCtrl+Alt+S" });
+      const button = renderCommandButton();
+
+      fireEvent.pointerOver(button);
+      await wait(450);
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Toggle sidebar (⌥⌘S)");
     });
 
     it("shows the plain text when the command has no key", async () => {

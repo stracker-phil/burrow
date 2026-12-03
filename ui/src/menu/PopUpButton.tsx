@@ -1,10 +1,12 @@
 import { ChevronsUpDown } from "lucide-react";
-import { useCallback, useState, type Ref } from "react";
+import { useCallback, useState, type ReactNode, type Ref } from "react";
 import { openMenu, useMenuOpenOn, type MenuEntry } from "./menuState";
 
 export interface PopUpOption<T extends string | number> {
   value: T;
   label: string;
+  /** Greyed out in the menu: listed, never chosen. */
+  disabled?: boolean;
 }
 
 /** Choices under a caption, e.g. the light and the dark schemes. */
@@ -32,6 +34,10 @@ export interface PopUpButtonProps<T extends string | number> {
   placeholder?: string;
   /** The button and its menu in the monospace font, for code-like names (tables, columns). */
   mono?: boolean;
+  /** Before the value: a line icon, as on a toolbar's pop-up. */
+  icon?: ReactNode;
+  /** Before the value, muted: what the choice is ("Profile"). */
+  caption?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -50,6 +56,8 @@ export function PopUpButton<T extends string | number>({
   search,
   placeholder,
   mono,
+  icon,
+  caption,
   ref,
 }: PopUpButtonProps<T>) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
@@ -70,6 +78,7 @@ export function PopUpButton<T extends string | number>({
     const row = (o: PopUpOption<T>): MenuEntry => ({
       text: o.label,
       checked: o.value === value,
+      enabled: !o.disabled,
       run: () => {
         if (o.value !== value) onChange(o.value);
       },
@@ -101,6 +110,12 @@ export function PopUpButton<T extends string | number>({
         if (!open) show();
       }}
     >
+      {icon && (
+        <span className="popup-button__icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      {caption && <span className="popup-button__caption">{caption}</span>}
       <span className="popup-button__value">
         {current ? <span>{current.label}</span> : <span data-placeholder="">{placeholder ?? ""}</span>}
         {choices.map((o) => (

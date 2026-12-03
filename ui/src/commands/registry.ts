@@ -37,6 +37,7 @@ export type BindingOverrides = Readonly<Record<string, string | null>>;
 
 const commands = new Map<string, PageCommand>();
 let overrides: BindingOverrides = {};
+let menuKeys: BindingOverrides = {};
 let listed: readonly PageCommand[] = [];
 const listeners = new Set<() => void>();
 
@@ -99,6 +100,16 @@ export function bindingOf(id: string, custom: BindingOverrides = overrides): str
   return stored(Object.hasOwn(custom, owner) ? custom[owner] : commands.get(owner)?.defaultBinding);
 }
 
+/** Takes the keys of commands that live in the native menu (their accelerators, in any spelling), so a
+ *  tooltip or key cap can show them like a page command's; replaces the earlier ones. */
+export function setMenuKeys(next: BindingOverrides) {
+  menuKeys = { ...next };
+  changed();
+}
+
+/** The key a control shows for `id`: a registered page command's, else the native menu's. */
+export const shownBindingOf = (id: string): string | null => (commands.has(keyOwner(id)) ? bindingOf(id) : stored(menuKeys[id]));
+
 const exclusive = (a: PageCommand, b: PageCommand) => !!a.exclusiveWith?.includes(b.id) || !!b.exclusiveWith?.includes(a.id);
 
 /** The other commands that have `binding` where the command `id` applies too, so a Shortcuts page can say
@@ -116,6 +127,7 @@ export function bindingHolders(id: string, binding: string, custom: BindingOverr
 export function clearRegistry() {
   commands.clear();
   overrides = {};
+  menuKeys = {};
   clearScopes();
   changed();
 }

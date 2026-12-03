@@ -652,6 +652,65 @@ describe("NumberField", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Too many for this machine.");
   });
 
+  describe("without both ends", () => {
+    async function typeAndLeave(user: ReturnType<typeof userEvent.setup>, typed: string) {
+      await user.clear(numberField());
+      await user.type(numberField(), typed);
+      await user.tab();
+    }
+
+    it.each([
+      ["a small number", "7", 7],
+      ["a huge number", "1234567890", 1234567890],
+      ["a negative number", "-15", -15],
+      ["zero", "0", 0],
+    ])("commits %s", async (_name, typed, expected) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<NumberField label="Parallel jobs" value={8} onCommit={onCommit} />);
+
+      await typeAndLeave(user, typed);
+
+      expect(onCommit).toHaveBeenCalledWith(expected);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["a fraction", "1.5"],
+      ["an exponent that is a fraction", "1e-1"],
+    ])("asks for a whole number and makes no call for %s", async (_name, typed) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<NumberField label="Parallel jobs" value={8} onCommit={onCommit} />);
+
+      await typeAndLeave(user, typed);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number.");
+      expect(numberField()).toHaveAttribute("aria-invalid", "true");
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("asks for a whole number with only one end set", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<NumberField label="Parallel jobs" value={8} onCommit={onCommit} min={1} />);
+
+      await typeAndLeave(user, "2.5");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number.");
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("shows the app's own text for it", async () => {
+      const user = userEvent.setup();
+      render(<NumberField label="Parallel jobs" value={8} onCommit={() => undefined} texts={{ whole: "Bitte eine ganze Zahl." }} />);
+
+      await typeAndLeave(user, "1.5");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Bitte eine ganze Zahl.");
+    });
+  });
+
   describe("steps", () => {
     it("commits a stepped value after 300 ms", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

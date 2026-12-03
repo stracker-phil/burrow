@@ -14,6 +14,8 @@ export interface RequestHelpers {
   fail: (error: unknown, failure: string) => void;
   /** Awaits a call; a rejection shows as `failure: <reason>` and resolves to null. */
   attempt: <T>(call: Promise<T>, failure: string) => Promise<T | null>;
+  /** Like `attempt` for a call without a value: true when it went through. */
+  succeeded: (call: Promise<unknown>, failure: string) => Promise<boolean>;
   /** A commit field's answer to a rejected save (`FieldCommit`): the field's own message, which stays under the
    *  field, or for any other rejection `failure`, shown with its reason as well. */
   refusalOf: (error: unknown, failure: string) => string;
@@ -29,6 +31,14 @@ export function createRequestHelpers({ messageOf, fieldMessageOf, report = (text
         fail(error, failure);
         return null;
       }),
+    succeeded: (call, failure) =>
+      call.then(
+        () => true,
+        (error: unknown) => {
+          fail(error, failure);
+          return false;
+        },
+      ),
     refusalOf: (error, failure) => {
       const own = fieldMessageOf?.(error);
       if (own) return own;

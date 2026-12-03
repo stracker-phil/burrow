@@ -9,13 +9,15 @@ export interface SegmentedControlProps<T extends string> {
   /** A button's tooltip. */
   titles?: Partial<Record<T, string>>;
   disabled?: boolean;
+  /** Options greyed out on their own (an app that is not installed); they keep their slot. */
+  disabledOptions?: readonly T[];
   className?: string;
 }
 
 const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
 /** A row of mutually exclusive buttons; the pressed one is raised. */
-export function SegmentedControl<T extends string>({ label, options, value, onChange, labels, titles, disabled, className }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, labels, titles, disabled, disabledOptions, className }: SegmentedControlProps<T>) {
   return (
     <div className={className ? `segmented ${className}` : "segmented"} role="group" aria-label={label}>
       {options.map((option) => (
@@ -25,7 +27,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
           className="segmented__btn"
           aria-pressed={value === option}
           title={titles?.[option]}
-          disabled={disabled}
+          disabled={disabled || disabledOptions?.includes(option)}
           onClick={() => onChange(option)}
         >
           {labels?.[option] ?? capitalize(option)}

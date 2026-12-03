@@ -26,6 +26,20 @@ describe("attempt", () => {
   });
 });
 
+describe("succeeded", () => {
+  it("resolves true for a call that goes through, without a report", async () => {
+    const { helpers, report } = setup();
+    await expect(helpers.succeeded(Promise.resolve("saved"), "Could not save")).resolves.toBe(true);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("resolves false and reports the failure with its reason when the call rejects", async () => {
+    const { helpers, report } = setup();
+    await expect(helpers.succeeded(Promise.reject(new Error("disk is full")), "Could not save")).resolves.toBe(false);
+    expect(report).toHaveBeenCalledWith("Could not save: disk is full");
+  });
+});
+
 describe("fail", () => {
   it("reports the failure with the reason of the error", () => {
     const { helpers, report } = setup();

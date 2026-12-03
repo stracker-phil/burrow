@@ -5,6 +5,7 @@ import {
   registerPageCommands,
   resetPageCommands,
   setBindingOverrides,
+  setMenuKeys,
   useBindingLabel,
   usePageCommands,
   withKey,
@@ -87,6 +88,43 @@ describe("withKey", () => {
     expect(withKey("Toggle sidebar", "sidebar.toggle")).toBe("Toggle sidebar");
     expect(withKey("Toggle sidebar", "missing")).toBe("Toggle sidebar");
   });
+
+  describe("with the native menu's keys", () => {
+    it("shows the menu key for a command that is no page command", () => {
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      expect(withKey("Find", "app.find")).toBe("Find (⌘F)");
+    });
+
+    it("gives the text alone for a menu command without a key", () => {
+      setMenuKeys({ "app.find": null });
+      expect(withKey("Find", "app.find")).toBe("Find");
+    });
+
+    it("keeps a page command's own key over a menu key of the same id", () => {
+      registerPageCommands([command("app.find", { defaultBinding: "Mod+Shift+F" })]);
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      expect(withKey("Find", "app.find")).toBe("Find (⇧⌘F)");
+    });
+
+    it("keeps a page command without a key keyless over a menu key of the same id", () => {
+      registerPageCommands([command("app.find")]);
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      expect(withKey("Find", "app.find")).toBe("Find");
+    });
+
+    it("replaces the earlier menu keys", () => {
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      setMenuKeys({ "app.print": "CmdOrCtrl+P" });
+      expect(withKey("Find", "app.find")).toBe("Find");
+      expect(withKey("Print", "app.print")).toBe("Print (⌘P)");
+    });
+
+    it("forgets the menu keys when the commands are reset", () => {
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      resetPageCommands();
+      expect(withKey("Find", "app.find")).toBe("Find");
+    });
+  });
 });
 
 describe("useBindingLabel", () => {
@@ -110,6 +148,20 @@ describe("useBindingLabel", () => {
   it("is empty for a command without a key", () => {
     registerPageCommands([command("garden.water")]);
     render(<KeyCap id="garden.water" />);
+    expect(screen.getByRole("status", { name: "Key" })).toBeEmptyDOMElement();
+  });
+
+  it("shows a menu key and updates when the menu keys change", () => {
+    render(<KeyCap id="app.find" />);
+    expect(screen.getByRole("status", { name: "Key" })).toBeEmptyDOMElement();
+
+    act(() => setMenuKeys({ "app.find": "CmdOrCtrl+F" }));
+    expect(screen.getByRole("status", { name: "Key" })).toHaveTextContent("⌘F");
+
+    act(() => setMenuKeys({ "app.find": "CmdOrCtrl+Shift+F" }));
+    expect(screen.getByRole("status", { name: "Key" })).toHaveTextContent("⇧⌘F");
+
+    act(() => setMenuKeys({}));
     expect(screen.getByRole("status", { name: "Key" })).toBeEmptyDOMElement();
   });
 

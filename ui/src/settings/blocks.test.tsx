@@ -110,6 +110,34 @@ describe("SwitchInput", () => {
     expect(screen.getByRole("switch", { name: "Show tray icon" })).toBeDisabled();
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  describe("readOnly", () => {
+    it("is disabled and marked read-only", () => {
+      render(<SwitchInput aria-label="Show tray icon" checked readOnly onChange={() => undefined} />);
+
+      const control = screen.getByRole("switch", { name: "Show tray icon" });
+      expect(control).toBeDisabled();
+      expect(control).toHaveAttribute("aria-readonly", "true");
+      expect(control).toBeChecked();
+    });
+
+    it("does not toggle when clicked", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<SwitchInput aria-label="Show tray icon" checked={false} readOnly onChange={onChange} />);
+
+      await user.click(screen.getByRole("switch", { name: "Show tray icon" }));
+
+      expect(screen.getByRole("switch", { name: "Show tray icon" })).not.toBeChecked();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("is not marked read-only without it", () => {
+      render(<SwitchInput aria-label="Show tray icon" checked onChange={() => undefined} />);
+
+      expect(screen.getByRole("switch", { name: "Show tray icon" })).not.toHaveAttribute("aria-readonly");
+    });
+  });
 });
 
 describe("Row", () => {
@@ -286,5 +314,12 @@ describe("SegmentedRow", () => {
     render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" disabled onChange={() => undefined} />);
 
     expect(screen.getByRole("button", { name: "Compact" })).toBeDisabled();
+  });
+
+  it("disables only the options it is told to", () => {
+    render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" disabledOptions={["compact"]} onChange={() => undefined} />);
+
+    expect(screen.getByRole("button", { name: "Compact" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Roomy" })).toBeEnabled();
   });
 });
