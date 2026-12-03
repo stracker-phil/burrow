@@ -1,6 +1,6 @@
 {
   "name": "burrow",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "The family blueprint: decision catalog, design language, hardening rules and templates for setting up, aligning and reviewing the apps",
   "author": {
     "name": "Philipp Stracker"
