@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.6.0 (2026-12-03)
+
 - `@burrow/ui`: `SegmentedControl` `disabledOptions`; `PopUpOption.disabled`, `PopUpButton` `icon` and
   `caption`; `SwitchInput` `readOnly`; `DiagnosticRow.anchor`; `NumberField` without `min`/`max`;
   `setMenuKeys` for keys of native-menu commands in `withKey`, `useBindingLabel` and `data-command`
