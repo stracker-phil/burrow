@@ -358,6 +358,16 @@ Burrow by putting them in a layer declared first:
 (`ui/src/styles/contract.ts`), which the app defines for both schemes. `tests/styles.test.ts` keeps the
 package to that; an app's palette test checks that every contract token is defined.
 
+| Group | Tokens |
+|---|---|
+| Text | `--text`, `--text-strong`, `--text-secondary`, `--text-muted`, `--text-on-accent`, `--danger-text`, `--positive-text`, `--warning-text` |
+| Surfaces | `--window-bg`, `--panel-bg`, `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
+| Controls | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob` |
+| Lines | `--border`, `--hairline` |
+| Accent | `--accent`, `--accent-text`, `--focus-ring-color` (a color; `--focus-ring` was a color in one lineage and a whole shadow in the other) |
+| Shadows | `--shadow-popover`, `--shadow-raised` |
+| Type | `--font-ui`, `--font-mono` |
+
 **Metrics are Burrow's defaults.** `ui/src/styles/metrics.css` sets sizes as tokens an app may override on
 `:root` after the import:
 

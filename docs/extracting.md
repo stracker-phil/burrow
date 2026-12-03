@@ -6,7 +6,7 @@ skipped and the module is proven by its tests and the playground only (ADR 0011)
 
 ## 1. Pick the reference
 
-The [roadmap](roadmap.md) row names the copies in the apps and how far they differ. Take the most complete
+The [roadmap](roadmap.md) candidate row names the copies in the apps and what holds them back. Take the most complete
 copy as the base and list what the others do better (Hamster's checked-row start in menus, Launcher's paused
 toast timer). For a module whose copies disagree on behavior, the open decision goes to the owner first and
 is recorded in the catalog before any code moves (`record` mode).
@@ -51,7 +51,8 @@ stay green. Only then is the module done.
 
 - `CHANGELOG.md` → Unreleased: the new export.
 - [ui.md](ui.md) or [crates.md](crates.md): what the export does and what an app passes.
-- [roadmap.md](roadmap.md): the row moves to Done with the release it ships in.
+- [roadmap.md](roadmap.md): the row goes; what an app checks when it adopts the module goes into
+  [adoption-notes.md](adoption-notes.md) → Per module.
 - [architecture.md](architecture.md) → Repository map, and the crate or package README.
 - Propose to the owner pointing the catalog entry's **Reference** at the Burrow module
   ([`catalog.md`](../.claude/rules/catalog.md)).

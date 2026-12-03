@@ -15,7 +15,7 @@ styled component without first renaming its palette. The owner chose (2026-12-01
 - Until the first release tag, modules move in with their tests and a playground section, and no app
   changes. Each module is still taken from the most complete app copy and merged with what the others do
   better, as ADR 0008 says.
-- What a module leaves unproven without an app is written in [roadmap.md](../roadmap.md) → Done.
+- What a module leaves unproven without an app is written in [adoption-notes.md](../adoption-notes.md) → Per module.
 - After the first tag, the three surveyed apps adopt in their own sessions, and ADR 0008 holds again:
   a later module moves in together with its adoption in one app.
 
