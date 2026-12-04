@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.7.0 (2026-12-04)
+
 - `@burrow/ui`: every size in the shared stylesheets is a multiple of the `--px` token, so an app whose chrome
   scales with its text size sets `--px` once; `--palette-highlight-text` and `--palette-highlight-muted`;
   `InlineAlert`; `menuCanCarry`; `setTimeLocale`; `InlineText`'s `onSave` may refuse; `confirm()` and
