@@ -9,5 +9,5 @@
   .shortcuts__rows { margin: 0; }
   .shortcuts__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-1) 0; }
   .shortcuts__row dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .shortcuts__row dd { display: inline-flex; flex: none; gap: 2px; margin: 0; }
+  .shortcuts__row dd { display: inline-flex; flex: none; gap: calc(2 * var(--px)); margin: 0; }
 }

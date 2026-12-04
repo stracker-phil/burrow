@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmHost, ConfirmSheet, confirm, resetConfirm, resetOverlays, type Question } from "../index";
@@ -78,6 +78,48 @@ describe("ConfirmSheet", () => {
 
     expect(onCancel).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("labels the cancel button with the cancel prop instead of Cancel", () => {
+    render(<ConfirmSheet {...question} cancel="Keep Editing" onCancel={() => {}} onConfirm={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Keep Editing" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("puts the focus on Cancel by default, so Return cancels", async () => {
+    const { onCancel, onConfirm } = renderSheet();
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(onCancel).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("puts the focus on the action button with defaultButton action, so Return confirms", async () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    render(<ConfirmSheet {...question} defaultButton="action" onCancel={onCancel} onConfirm={onConfirm} />);
+
+    expect(screen.getByRole("button", { name: "Delete Note" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(onConfirm).toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("lists the items under the text", () => {
+    render(<ConfirmSheet {...question} items={["Ideas", "Plans", "Travel"]} onCancel={() => {}} onConfirm={() => {}} />);
+
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Ideas", "Plans", "Travel"]);
+  });
+
+  it("shows no list without items", () => {
+    render(<ConfirmSheet {...question} items={[]} onCancel={() => {}} onConfirm={() => {}} />);
+
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("renames Cancel with the app's texts", () => {
@@ -203,6 +245,35 @@ describe("ConfirmHost", () => {
 
     expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("uses the question's own cancel label instead of Cancel and the app's texts", () => {
+    render(<ConfirmHost texts={{ cancel: "Abbrechen" }} />);
+
+    void ask({ ...question, cancel: "Keep Editing" });
+
+    expect(screen.getByRole("button", { name: "Keep Editing" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Abbrechen" })).not.toBeInTheDocument();
+  });
+
+  it("resolves true on Return when the question's default button is the action", async () => {
+    render(<ConfirmHost />);
+    const answer = ask({ ...question, defaultButton: "action" });
+
+    expect(screen.getByRole("button", { name: "Delete Note" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    await expect(answer).resolves.toBe(true);
+  });
+
+  it("lists the question's items", () => {
+    render(<ConfirmHost />);
+
+    void ask({ ...question, items: ["Ideas", "Plans"] });
+
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Ideas", "Plans"]);
   });
 
   it("answers an open question false and closes the sheet on resetConfirm", async () => {

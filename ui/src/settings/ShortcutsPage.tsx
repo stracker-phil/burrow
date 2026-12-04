@@ -59,9 +59,9 @@ export interface ShortcutsPageProps {
   /** The other commands that hold `binding` where `item` would use it; the page asks before it takes the key
    *  from them. */
   holders: (item: ShortcutItem, binding: string) => readonly ShortcutHolder[];
-  /** Why `item` cannot have `binding` (a menu key without ⌘, a key the system keeps); the reason shows on the
-   *  row until its next change. */
-  refuse?: (item: ShortcutItem, binding: string) => string | undefined;
+  /** Why `item` cannot have `binding` (a menu key without ⌘, a key the system keeps), also through a promise
+   *  (asked of Rust); the reason shows on the row until its next change. */
+  refuse?: (item: ShortcutItem, binding: string) => string | undefined | Promise<string | undefined>;
   /** Saves a recorded key, the default on Reset or null on Remove, in one step with `takenFrom`: the ids of
    *  the commands that lose the key, which the owner agreed to. */
   onChange: (item: ShortcutItem, binding: string | null, takenFrom: string[]) => void;
@@ -80,7 +80,7 @@ export function ShortcutsPage({ groups, holders, refuse, onChange, onRecordingCh
   const [refusals, setRefusals] = useState<Record<string, string>>({});
 
   const change = async (item: ShortcutItem, binding: string | null) => {
-    const reason = binding === null ? undefined : refuse?.(item, binding);
+    const reason = binding === null ? undefined : await refuse?.(item, binding);
     setRefusals((before) => {
       const next = { ...before };
       delete next[item.id];

@@ -1,7 +1,7 @@
 /* Text edited in place (InlineText): a button that looks like text, a field of the same size while editing. */
 @layer burrow {
   .inline-text {
-    max-width: 100%; margin: 0 calc(-1 * var(--space-1)); padding: 2px var(--space-1); border: 1px solid transparent;
+    max-width: 100%; margin: 0 calc(-1 * var(--space-1)); padding: calc(2 * var(--px)) var(--space-1); border: 1px solid transparent;
     border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left;
     transition: background-color var(--motion-fast) var(--ease-out);
   }
@@ -11,5 +11,11 @@
   .inline-text--editing {
     border-color: var(--field-line); outline: none; background: var(--field); resize: none;
     box-shadow: 0 0 0 3px var(--focus-ring-color);
+  }
+  .inline-text--editing[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 3px var(--focus-ring-color); }
+  /* The reason a text was refused, under the field. */
+  .inline-text__error {
+    display: block; margin-top: var(--space-1); font-size: var(--fs-caption); line-height: 1.35; color: var(--danger-text);
+    user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out);
   }
 }

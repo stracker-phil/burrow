@@ -1,6 +1,6 @@
 import { QueryObserver, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { catchUpOnShow, createQueryClient, invalidate, invalidateEvent } from "./index";
+import { catchUpOnShow, createQueryClient, invalidate, invalidateEvent, refreshed } from "./index";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -299,6 +299,62 @@ describe("invalidation", () => {
 
       expect(read.runs).toHaveLength(1);
       expect(stateOf(["projects"])?.isInvalidated).toBe(false);
+    });
+
+    it("refetches the keys an entry returns for the payload", async () => {
+      const dayTable = { "day-changed": (day: string) => [["entries", day]] };
+      const changed = await mountLoaded(["entries", "2026-03-02"]);
+      const other = await mountLoaded(["entries", "2026-03-03"]);
+
+      invalidateEvent<"day-changed", string>(client, dayTable, "day-changed", "2026-03-02");
+
+      await vi.waitFor(() => expect(changed.read.runs).toHaveLength(2));
+      await settle();
+      expect(other.read.runs).toHaveLength(1);
+    });
+  });
+
+  describe("refreshed", () => {
+    it("resolves after the shown query has read again, with its data updated", async () => {
+      const { read, observer } = await mountLoaded(["projects"]);
+      let done = false;
+
+      const refreshing = refreshed(client, [["projects"]]).then(() => {
+        done = true;
+      });
+      await vi.waitFor(() => expect(read.runs).toHaveLength(2));
+      await settle();
+      expect(done).toBe(false);
+      read.runs[1].resolve("second");
+      await refreshing;
+
+      expect(done).toBe(true);
+      expect(observer.getCurrentResult().data).toBe("second");
+    });
+
+    it("waits for the rerun of a read that was already running", async () => {
+      const { read, observer } = await mountRunning(["projects"]);
+      let done = false;
+
+      const refreshing = refreshed(client, [["projects"]]).then(() => {
+        done = true;
+      });
+      read.runs[0].resolve("first");
+      await vi.waitFor(() => expect(read.runs).toHaveLength(2));
+      await settle();
+      expect(done).toBe(false);
+      read.runs[1].resolve("second");
+      await refreshing;
+
+      expect(observer.getCurrentResult().data).toBe("second");
+    });
+
+    it("resolves at once for no keys, without reading", async () => {
+      const { read } = await mountLoaded(["projects"]);
+
+      await expect(refreshed(client, [])).resolves.toBeUndefined();
+
+      expect(read.runs).toHaveLength(1);
     });
   });
 

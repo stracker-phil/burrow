@@ -13,6 +13,12 @@ export interface ConfirmSheetProps {
   title: string;
   text: string;
   action: string;
+  /** The cancel button's label; `texts.cancel` without it. */
+  cancel?: string;
+  /** The button focus starts on. Default "cancel". */
+  defaultButton?: "cancel" | "action";
+  /** A list under the text. */
+  items?: readonly string[];
   safe?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -21,20 +27,27 @@ export interface ConfirmSheetProps {
   texts?: Partial<ConfirmTexts>;
 }
 
-/** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts) and the red action
- *  button, or a primary one when nothing is lost. */
-export function ConfirmSheet({ title, text, action, safe = false, onCancel, onConfirm, dismissOnScrim, texts }: ConfirmSheetProps) {
+/** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts
+ *  unless `defaultButton` is "action") and the red action button, or a primary one when nothing is lost. */
+export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, texts }: ConfirmSheetProps) {
   const id = useId();
-  const { cancel } = textsOf(TEXTS, texts);
+  const cancelLabel = cancel ?? textsOf(TEXTS, texts).cancel;
   return (
     <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
+      {items && items.length > 0 && (
+        <ul className="sheet__list scroller">
+          {items.map((item, at) => (
+            <li key={at}>{item}</li>
+          ))}
+        </ul>
+      )}
       <div className="sheet__actions">
-        <button type="button" className="btn" onClick={onCancel}>
-          {cancel}
+        <button type="button" className="btn" autoFocus={defaultButton === "cancel"} onClick={onCancel}>
+          {cancelLabel}
         </button>
-        <button type="button" className={safe ? "btn btn--primary" : "btn btn--danger"} onClick={onConfirm}>
+        <button type="button" className={safe ? "btn btn--primary" : "btn btn--danger"} autoFocus={defaultButton === "action"} onClick={onConfirm}>
           {action}
         </button>
       </div>
@@ -51,6 +64,9 @@ export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
       title={confirmation.title}
       text={confirmation.text}
       action={confirmation.action}
+      cancel={confirmation.cancel}
+      defaultButton={confirmation.defaultButton}
+      items={confirmation.items}
       safe={confirmation.safe}
       dismissOnScrim={confirmation.dismissOnScrim}
       onCancel={() => confirmation.answer(false)}

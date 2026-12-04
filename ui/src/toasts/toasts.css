@@ -3,7 +3,7 @@
 @layer burrow {
   .toasts { position: fixed; right: var(--toasts-inset); bottom: var(--toasts-inset); z-index: 70; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--space-2); }
   .toast {
-    display: flex; flex-direction: column; max-width: 460px; padding: 10px 12px 10px 14px; border-radius: var(--radius);
+    display: flex; flex-direction: column; max-width: calc(460 * var(--px)); padding: calc(10 * var(--px)) calc(12 * var(--px)) calc(10 * var(--px)) calc(14 * var(--px)); border-radius: var(--radius);
     background: var(--panel-bg); box-shadow: var(--shadow-popover); color: var(--text); font-size: var(--fs-body);
     animation: toast-in var(--motion-slow) var(--ease-out);
   }
@@ -15,9 +15,9 @@
   .toast--info .toast__line > svg:first-child { color: var(--accent-text); }
   .toast__text { flex: 1; line-height: 1.35; user-select: text; -webkit-user-select: text; }
   .toast__count { color: var(--text-muted); }
-  .toast__title { display: block; margin-bottom: 2px; }
+  .toast__title { display: block; margin-bottom: calc(2 * var(--px)); }
   /* Never wider than the line below it, so opening it leaves the line where it was. */
-  .toast__details { width: 0; min-width: 100%; margin: 0 0 var(--space-2); max-height: 130px; font-family: var(--font-mono); font-size: var(--fs-meta); white-space: pre-wrap; word-break: break-word; color: var(--text-muted); animation: fade-in var(--motion-base) var(--ease-out); }
+  .toast__details { width: 0; min-width: 100%; margin: 0 0 var(--space-2); max-height: calc(130 * var(--px)); font-family: var(--font-mono); font-size: var(--fs-meta); white-space: pre-wrap; word-break: break-word; color: var(--text-muted); animation: fade-in var(--motion-base) var(--ease-out); }
   .toast__toggle { display: inline-grid; justify-items: start; }
   .toast__toggle > * { grid-area: 1 / 1; }
   .toast__toggle-off { visibility: hidden; }

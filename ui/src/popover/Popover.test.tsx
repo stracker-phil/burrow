@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openOverlays, Popover, resetOverlays, useOverlay } from "../index";
 
 /** Another popover-kind overlay an app might draw: a context menu, a date picker. */
@@ -214,6 +214,100 @@ describe("Popover", () => {
 
       expect(onClose).toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("Popover without an anchor", () => {
+  function PointHarness({ onClose, at }: { onClose: () => void; at?: { left: number; top: number } }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Day 14
+        </button>
+        <button type="button">Elsewhere</button>
+        {open && (
+          <Popover
+            label="Events on day 14"
+            at={at}
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
+          >
+            <button type="button">Add event</button>
+          </Popover>
+        )}
+      </>
+    );
+  }
+
+  async function openAt(at?: { left: number; top: number }) {
+    const onClose = vi.fn();
+    render(<PointHarness onClose={onClose} at={at} />);
+    await userEvent.click(screen.getByRole("button", { name: "Day 14" }));
+    return onClose;
+  }
+
+  it("returns the focus to what had it before it opened when it closes", async () => {
+    await openAt();
+    expect(screen.getByRole("button", { name: "Add event" })).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Day 14" })).toHaveFocus();
+  });
+
+  it("closes on a press outside", async () => {
+    const onClose = await openAt();
+
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Elsewhere" }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  describe("opened at a point", () => {
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(200);
+    });
+
+    it("is marked as placed at a point", async () => {
+      await openAt({ left: 100, top: 120 });
+
+      expect(screen.getByRole("dialog", { name: "Events on day 14" })).toHaveClass("popover--at");
+    });
+
+    it("is not marked as placed at a point without one", async () => {
+      await openAt();
+
+      expect(screen.getByRole("dialog", { name: "Events on day 14" })).not.toHaveClass("popover--at");
+    });
+
+    it("opens at the point when it fits in the window", async () => {
+      await openAt({ left: 100, top: 120 });
+
+      const panel = screen.getByRole("dialog");
+      expect(panel.style.left).toBe("100px");
+      expect(panel.style.top).toBe("120px");
+    });
+
+    it("keeps 8px from the left and top edges", async () => {
+      await openAt({ left: 2, top: -30 });
+
+      const panel = screen.getByRole("dialog");
+      expect(panel.style.left).toBe("8px");
+      expect(panel.style.top).toBe("8px");
+    });
+
+    it("keeps 8px from the right and bottom edges", async () => {
+      await openAt({ left: window.innerWidth + 500, top: window.innerHeight + 500 });
+
+      const panel = screen.getByRole("dialog");
+      expect(panel.style.left).toBe(`${window.innerWidth - 300 - 8}px`);
+      expect(panel.style.top).toBe(`${window.innerHeight - 200 - 8}px`);
     });
   });
 });

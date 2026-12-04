@@ -31,6 +31,9 @@ export interface PaletteProps {
   /** Return or a click on a row, with the event that did it (its ⌘ or ⌥). The palette stays open until the
    *  app closes it. */
   onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
+  /** Return with ⌘, ⌥, ⇧ or ⌃ runs the highlighted row through `onRun` too, kept while the rows load as plain
+   *  Return is; without it such a Return is left to the app (`onKeyDown`). */
+  runsModifiedReturn?: boolean;
   onClose: () => void;
   /** The app's own keys (⌘↩, ⌘C on the highlighted row), asked before the palette's; `preventDefault`
    *  keeps the key from the palette. */
@@ -60,6 +63,7 @@ export function Palette({
   loading = false,
   onQueryChange,
   onRun,
+  runsModifiedReturn = false,
   onClose,
   onKeyDown,
   aside,
@@ -76,7 +80,7 @@ export function Palette({
   const listId = useId();
   const { label, placeholder, empty } = textsOf(TEXTS, texts);
   const rows = sections.flatMap((section) => section.rows);
-  const { active, highlight, handleKeyDown } = usePaletteKeys({ rows, query, loading, onRun, onKeyDown });
+  const { active, highlight, handleKeyDown } = usePaletteKeys({ rows, query, loading, onRun, runsModifiedReturn, onKeyDown });
 
   const onCloseRef = useRef(onClose);
   const onHighlightRef = useRef(onHighlight);
