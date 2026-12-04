@@ -4,11 +4,17 @@ Everything that is specific to the name, to macOS or to the owner's setup, for r
 `CLAUDE.md` points to `.claude/rules/`; the `ship-step` skill runs after every step; `.claude/agents/` hold
 the subagents for tests, suites and reviews. Every new name-, path- or platform-specific place gets a row here.
 
+## Family catalog
+
+Last aligned with the catalog: __FILL: the date of the last `burrow:app-blueprint align` audit, YYYY-MM-DD__.
+The next adoption or upgrade checks each entry of the catalog's `references/log.md` after this date and
+moves the date forward when its plan is done.
+
 ## Identity
 
 | What | Release | Debug | Where |
 |---|---|---|---|
-| Product name | `__App__` | `__App__ (Debug)` | `tauri.conf.json` `productName` and window title, `tauri.debug.conf.json`, `lib.rs` `APP_NAME` (also the Keychain service), `index.html` |
+| Product name | `__App__` | `__App__ (Debug)` | `tauri.conf.json` `productName` and window title, `tauri.debug.conf.json`, `lib.rs` `APP_NAME` (also the Keychain service; an app without secrets drops this note), `index.html` |
 | Bundle identifier | `__BUNDLE_PREFIX__.__app__` | `__BUNDLE_PREFIX__.__app__.debug` | both configs and `lib.rs` `IDENTIFIER` (tested); names the config dir and logs |
 | Binary and CLI | `__app__` | the same, called by path | Cargo package name (also the self dev-dependency), `cli/` |
 | Installed links | `~/Applications/__App__.app`, `~/.local/bin/__app__` | never installed | `scripts/install.sh` |

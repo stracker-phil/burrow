@@ -2,8 +2,8 @@
 
 What an app changes when it first adopts Burrow, for the apps that have not yet: the family decisions the
 shared code rests on, what each app replaces, what to check per module, and what stays in the apps. The
-procedure is [adopting.md](adopting.md); moving to a newer tag follows the Migration notes in
-`CHANGELOG.md`. Paths are relative to each app's folder.
+procedure is [adopting.md](adopting.md); moving to a newer tag is the plugin's `upgrade` mode (adopting.md →
+Upgrading), which reads the Migration notes in `CHANGELOG.md`. Paths are relative to each app's folder.
 
 ## Decisions the shared code rests on
 
@@ -72,7 +72,7 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`⇧�
 | Settings default pages: `ShortcutsPage`, `menuShortcutGroups`, the Appearance rows, `AboutPage`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `navFooter` | every app's Shortcuts page becomes a list of groups plus `holders`, `refuse` and `onChange`; palettes gain `--accent-hue-<hue>` and scheme rules that match any element; Hamster's profile row moves to `navFooter`; the two reassign wordings become one; a Status page built in Rust uses `status::StatusRow` |
 | `burrow-core`: `json_store` | a copied store becomes a re-export (an unchanged update does not write the file); Hamster's two-file `SettingsStore` keeps its shape on `JsonFile`; a CLI or MCP path opens with `open_read_only` |
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | the app's no-network test calls the helpers, its own extra crate names through the `_with` forms |
-| Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `@layer burrow`, `PALETTE_TOKENS` | every app's palette rename; its element and global rules checked against Burrow's controls (they win); the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides) |
+| Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `@layer burrow`, `PALETTE_TOKENS` | every app's palette rename; its element and global rules checked against Burrow's controls (they win); the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); an app whose chrome scales with its text size sets `--px` once (`calc(1rem / 14)`) instead of restating metrics in rem |
 | Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; a scrim press cancels every sheet unless it passes `dismissOnScrim={false}` |
 | Menus: state, `MenuHost`, `PopUpButton`; `SegmentedControl` | a button's menu starts on its checked row; Hamster's `Segmented` call sites |
 | Scroll boxes: `.scroller--x`, `.scroller--bare`, `scrollRuleProblems` | every selector with its own `overflow: auto` moves to the class in markup; Launcher drops `scrollbar-gutter`; tab bars use the bare variant |

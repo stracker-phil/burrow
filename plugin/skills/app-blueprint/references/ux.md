@@ -22,8 +22,10 @@ window layout. The full, current versions with every token and CSS rule are in T
   or the pointer leaves.
 - Controls keep their size: state shows by color and outline, never an added icon or text; buttons that
   only sometimes apply keep their slot, invisible.
+- Hovering never moves anything: hover changes color only, never layout, scroll position or order.
 - Nothing jumps, things move: fade in, glide (`useGlide`, `useListGlide`), animate height
-  (`useHeightGlide`). A window resize may move things at once.
+  (`useHeightGlide`). `useListGlide` measures rows relative to the list's scroll position, so scrolling or a
+  re-render of a scrolled list glides no row. A window resize may move things at once.
 - Folding into "…" follows the window width only.
 - Stable in time too: a view of one entity is keyed by it, so a draft, a scroll position or an open editor
   never shows under another entity; results of the previous search stay while the next load, and Return or
@@ -42,7 +44,9 @@ Only descriptions, bodies and empty-state text wrap.
 - System font (SF Pro), SF Mono only for machine text, no bundled fonts, tabular figures for numbers.
 - Baseline scale 13 (controls, body) / 11 (meta) / 15 (section) / 17+ (titles); an app with a mockup may
   use a 14px body. Text size Small/Medium/Large with ⌘= / ⌘- / ⌘0 where reading matters.
-- 8px grid, 20px margins. Radii: 6 (chips, row hover), 7 (pills, small buttons, menu rows), 8 (sidebar rows,
+- Every size in Burrow's shared stylesheets is a multiple of `--px` (`1px` by default; hairlines and focus
+  rings stay px), so an app whose chrome scales with its text size sets `--px` once (`calc(1rem / 14)`).
+- 8px grid, 20px margins. Radii: 6 (chips, row hover, menu rows), 7 (pills, small buttons), 8 (sidebar rows,
   toolbar buttons), 10–12 (groups, panels, popovers), 16 (palette), 50% (dots, avatars).
 - Unified toolbar ~50–52px with 22–30px controls; traffic lights native inside the sidebar's top strip
   (`trafficLightPosition`); every empty strip drags the window.
@@ -58,8 +62,9 @@ and opacity levels (`--o2` 68%, `--o3` 52%; see Daybook `docs/ux.md` → Surface
 `--motion-fast` 120ms (hover, press), `--motion-base` 150ms (fades, chevrons, toggles, popover exit),
 `--motion-slow` 200ms (expand/collapse, popover entry), `--ease-out`, `--ease-in-out`; no literal durations
 elsewhere; `prefers-reduced-motion` makes movement instant and fades short. Popovers rise in and fade out
-(`usePresence`, inert while leaving). A view switch is instant. Expand/collapse via `Disclosure`: height
-animates, rows fade, what's below glides.
+(`usePresence`, inert while leaving). A view switch is instant. Expand/collapse: height animates
+(`useHeightGlide`), rows fade, what's below glides; rows that depend on a switch dim instead of
+disappearing, so nothing jumps.
 
 ## Scrollbars
 None are styled; every scroll box has `.scroller` (`isolation: isolate`) and starts below its title row;
@@ -68,9 +73,9 @@ menus and modals portal to `<body>` (`overlay-scrollbars`). No other selector se
 `scrollRuleProblems` checks an app's stylesheets for it.
 
 ## Menus (`menus-in-the-page`)
-12px radius, `--border`, `--shadow-popover`, 6px padding; rows 30px, 7px radius, 13px text; optional 18px
-icon, hint or key (muted), check or ›; the highlighted row filled with the accent, as in a macOS menu; disabled `--text-faint`, destructive
-`--danger-text`; caps caption; hairline between groups. Opens at the mouse or under its button, flips, then
+`--radius-lg`, `--border`, `--shadow-popover`, 6px padding; rows `--menu-row-h`, `--radius-sm`, `--fs-body`
+text; optional 18px icon, hint or key (`--text-muted`), check or ›; the highlighted row filled with
+`--menu-highlight` (the accent), as in a macOS menu; disabled `--text-muted`, destructive `--danger-text`; caps caption; hairline between groups. Opens at the mouse or under its button, flips, then
 shifts inside the window. Closes on Esc, outside press, scroll, blur, resize or a choice; focus returns; a
 second press on the button closes. Keys: ↑↓ wrapping, Home/End, ↩/Space, letters jump, →/← submenus;
 command keys are off while a menu has focus. Long lists get a search field. ARIA `menu`/`menuitem`/
@@ -97,11 +102,13 @@ checked options, the check at the row's end beside its icon; ↑↓ wrap, ↩ ru
 shows only for a typed query.
 
 ## Settings (`settings-window`)
-Own window in System Settings layout: 190px page list on `--settings-chrome` with drag strip and search;
-page title in the strip, an optional one-line intro below it; groups (13px semibold heading 16px in, inset
-`--settings-fill-quiet`, 12px radius, 16px side padding, 24px apart) of rows (label and description left,
-control right, hairlines). No headline repeats the one above it. The current page is filled with the accent
-in apps with an accent choice, else `--settings-fill-strong`. The search lists matching pages and rows, a row
+Own window in System Settings layout: page list (`--settings-nav-width`) on `--settings-nav-bg` with drag
+strip and search, pages on `--settings-bg`; page title in the strip, an optional one-line intro below it;
+groups (13px semibold heading 16px in, inset `--settings-group-fill`, `--settings-group-radius`, 16px side
+padding, `--settings-group-gap` apart) of rows (label and description left, control right, hairlines). No
+headline repeats the one above it. The current page is filled with `--settings-current` and
+`--settings-current-text` (the accent by default; an app without an accent choice sets its own fill). The
+search lists matching pages and rows, a row
 hit as two lines (the page, then the row's title); a hit opens its page scrolled to the row and washes it in
 the accent once. Controls: TextField, NumberField, DraftField with Rust's field error in red below,
 Segmented, switches; destructive buttons ask in an alertdialog sheet. With another window in front,

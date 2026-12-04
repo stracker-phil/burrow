@@ -9,7 +9,7 @@ stay out of the main context ([`.claude/rules/testing.md`](../.claude/rules/test
 | Command | Runs |
 |---|---|
 | `bun run test` | Vitest UI tests (`test:ui`), then the Rust tests (`test:rust`) |
-| `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored` | the slow `#[ignore]` tests on temp folders or a temp database; the `ci` agent's integration suite |
+| `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored` | the slow `#[ignore]` tests on temp folders (the app's store in a temp folder); the `ci` agent's integration suite |
 | `bun run lint` | regenerates the IPC types and fails when `src/api/types.gen.ts` changed, then `tsc --noEmit`, `eslint .` and `cargo clippy --lib --bins -- -D warnings` (production code only) |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml` | Rust formatting (run before lint) |
 
@@ -65,6 +65,7 @@ The dev scripts work without stealing focus. They are macOS-only (zsh, Swift, `s
 | `scripts/dev/js.sh '<js>'` | runs JavaScript in the debug app over its socket (`@<label>` on the first line targets another window) |
 | `scripts/dev/screenshot.sh <png> [--overlay]` | captures the debug window, also on another Space; never the release app |
 | `scripts/dev/e2e.sh` | clicks controls twice and fails when the panel, toolbar, first row or the control moved |
+| `scripts/stop-app.sh <path to the CLI>` | quits the release or debug app the path names and waits until it is gone; whoever launched the debug app for a check runs it when done |
 
 ## Signing
 

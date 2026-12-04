@@ -99,7 +99,7 @@ steps, then the app's features from the spec:
    it: the atomic writer, `sanitize_log_text`, the `Finally` guard, the socket's caps and timeouts; commands
    are `async` from the first one that does I/O.
 2. **Look and shell**: palettes and token tests, `theme.ts` for the chosen appearance, `base.css` with
-   `.scroller`, `motion.css` + `lib/motion.ts`, `TooltipHost`, `Toasts`, `Modal`/`ConfirmSheet`, the main
+   `.scroller`, `@burrow/ui`'s `motion.css` and motion hooks, `TooltipHost`, `Toasts`, `Modal`/`ConfirmSheet`, the main
    window layout, `scripts/dev/e2e.sh`.
 3. **Commands**: the Rust bus, the menu bar from `MENUS`, the page key registry, the palette, the Settings
    window with search and the generic pages (Appearance, Shortcuts, Status, About). The page key handler

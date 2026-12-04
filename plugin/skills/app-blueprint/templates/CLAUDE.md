@@ -48,8 +48,8 @@ Document by file and symbol, never by line number.
   `invoke`/`listen` ({{adr:ipc-in-api-files}}).
 - Errors cross the boundary as `{ kind, message }` ({{adr:errors-as-kinds}}). IPC types are generated with
   ts-rs ({{adr:generated-ipc-types}}).
-- Commands live in a Rust bus; menus, shortcuts, palette, CLI and links run them by id
-  ({{adr:commands-in-rust}}).
+- Commands live in a Rust bus; menus, shortcuts, palette and CLI run them by id, links only the ones that
+  navigate ({{adr:commands-in-rust}}, {{adr:links-navigate-and-prefill}}).
 - The CLI is the same binary and asks the running app over a Unix socket ({{adr:cli-asks-the-running-app}}).
 - No color literal outside `src/styles/palettes/` ({{adr:color-palettes}}); the look is native
   ({{adr:native-look}}, `docs/ux.md`).

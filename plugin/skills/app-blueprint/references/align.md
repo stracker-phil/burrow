@@ -2,7 +2,8 @@
 
 Compares an app with the catalog and writes a modernization plan for a later session to carry out. This mode
 reads the app and the catalog and writes **only the plan** (`docs/plan/`): no code, ADR or process-file changes, and
-never the catalog.
+never the catalog. Its audit is also step 1 of every Burrow adoption and upgrade (`upgrade.md`, Burrow
+`docs/adopting.md`); there its gaps become steps of that plan.
 
 ## 1. Audit
 
@@ -22,6 +23,9 @@ For the target app (default: the current repository):
    - **n/a**: the decision doesn't apply (no secrets, no menus yet).
    A Choice without a record is an owner decision for the plan's last phase, even when the code already
    follows one option.
+   **Catalog changes since the last alignment:** each `log.md` entry after the date in the app's
+   `docs/adapting.md` → Family catalog (every entry when it has none) is one check: does the app do what
+   the entry changed? A gap becomes a plan item even when the entry's slug already reads as adopted.
    Check code, not only ADRs: a CSP string, a `::-webkit-scrollbar` rule, a literal duration, a sign script
    without `--options runtime`, files over ~400 lines of production code, real names or home paths in the
    repo (`demo-data.md`). Easy to miss: the version-equality test in `lib.rs`, the config-contract tests,
@@ -44,8 +48,9 @@ For the target app (default: the current repository):
    Report differences in substance, not wording. Where the template is ahead of the app it came from, that is
    a gap for that app too.
    A template file the app lacks (a new rule, agent or skill) is a difference too.
-   An app whose `CLAUDE.md` says ADRs are never edited takes the template's rule. Its supersede chains stay
-   as they are until the decision next changes; that step folds the chain into one record: the newest number
+   An app whose `CLAUDE.md` says ADRs are never edited takes the template's rule. An adoption or upgrade
+   plan folds every supersede chain at once, in its phase for process files and the ADR rule; outside one, a
+   chain folds when its decision next changes. Folding makes one record of a chain: the newest number
    stays and keeps the current decision, each earlier choice moves to Rejected with a dated Status line, the
    older records are deleted, and references to their numbers in code and docs point to the kept one.
 5. Compare the app's `docs/ux.md` with `references/ux.md` by section: Stable controls, Motion, Scrollbars,
@@ -90,6 +95,11 @@ Read in <reference app>: <files>.
 ## Keep: <App> is ahead here
 <What not to regress; then "Catalog candidates" for the owner to decide on.>
 ```
+
+Inside a Burrow adoption or upgrade the plan takes that plan's phases instead (`upgrade.md` step 4):
+hardening, process files and the ADR rule, modules, look (variations recorded), docs, then the hand checks
+(`templates/docs/plan/hand-checks.md`). Every plan's docs step moves the date in `docs/adapting.md` →
+Family catalog to the audit's date.
 
 A Core decision the app breaks without a record, where fixing it changes behavior the owner sees, gets its
 own phase with "stop and ask the owner first", placed before the process phase.
