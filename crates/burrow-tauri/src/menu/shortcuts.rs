@@ -11,9 +11,11 @@ use super::keys::menu_accelerator;
 use super::plan::Plan;
 
 /// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`). Crosses IPC in
-/// camelCase, the shape of `@burrow/ui`'s `MenuShortcut`.
+/// camelCase, the shape of `@burrow/ui`'s `MenuShortcut`; with the `ts` feature an app's generated types
+/// can name it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct MenuShortcut {
     /// The title of the bar's menu that holds the item, also for an item of a submenu.
     pub menu: String,
@@ -78,5 +80,45 @@ impl Plan {
             Some(_) if menu_accelerator(&stored).is_none() => Err(KeyRefusal::NotOnMenu(stored)),
             Some(_) => Ok(stored),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn shortcut() -> MenuShortcut {
+        MenuShortcut {
+            menu: "File".into(),
+            label: "New Note".into(),
+            command: "new-note".into(),
+            default_key: Some("Mod+N".into()),
+            key: None,
+        }
+    }
+
+    #[test]
+    fn a_menu_shortcut_crosses_ipc_in_camel_case() {
+        assert_eq!(
+            serde_json::to_value(shortcut()).unwrap(),
+            json!({
+                "menu": "File",
+                "label": "New Note",
+                "command": "new-note",
+                "defaultKey": "Mod+N",
+                "key": null,
+            })
+        );
+    }
+
+    #[cfg(feature = "ts")]
+    #[test]
+    fn the_typescript_declaration_names_default_key_in_camel_case() {
+        use ts_rs::TS;
+
+        let decl = MenuShortcut::decl(&ts_rs::Config::default());
+        assert!(decl.contains("defaultKey: string | null"), "{decl}");
     }
 }

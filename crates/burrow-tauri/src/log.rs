@@ -6,6 +6,10 @@
 //!     .plugin(burrow_tauri::log::private_log_dir())
 //!     .plugin(burrow_tauri::log::log_plugin())
 //!     .plugin(burrow_tauri::log::init_logging(level))
+//!     .plugin(burrow_tauri::log::after_logging(|app| {
+//!         app.manage(AppState::open()?);
+//!         Ok(())
+//!     }))
 //! ```
 
 use std::io::{self, Write};
@@ -112,5 +116,18 @@ pub fn init_logging<R: Runtime>(level: LevelFilter) -> TauriPlugin<R> {
             log::set_max_level(level);
             Ok(())
         })
+        .build()
+}
+
+/// Runs `open` with the app handle once logging is up, for what can log while it opens (a store that moves a
+/// broken file aside): registered after the three log plugins, its warnings reach the log file, which they
+/// would not before `tauri::Builder` runs. An error stops the launch like a failed setup.
+pub fn after_logging<R, F>(open: F) -> TauriPlugin<R>
+where
+    R: Runtime,
+    F: FnOnce(&tauri::AppHandle<R>) -> Result<(), Box<dyn std::error::Error>> + Send + 'static,
+{
+    Builder::new("after-logging")
+        .setup(move |app, _| open(app))
         .build()
 }

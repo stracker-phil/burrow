@@ -68,8 +68,8 @@ pub struct Run {
     program: PathBuf,
     args: Vec<OsString>,
     cwd: Option<PathBuf>,
-    env: BTreeMap<String, String>,
-    env_removed: BTreeSet<String>,
+    env: BTreeMap<OsString, OsString>,
+    env_removed: BTreeSet<OsString>,
     env_cleared: bool,
     timeout: Duration,
     max_output: usize,
@@ -110,16 +110,17 @@ impl Run {
         self
     }
 
-    pub fn env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        let key = key.into();
+    /// Sets a variable; names and values need not be UTF-8.
+    pub fn env(mut self, key: impl AsRef<OsStr>, value: impl AsRef<OsStr>) -> Self {
+        let key = key.as_ref().to_os_string();
         self.env_removed.remove(&key);
-        self.env.insert(key, value.into());
+        self.env.insert(key, value.as_ref().to_os_string());
         self
     }
 
     /// Leaves `key` out of the environment the program inherits, and drops an earlier `.env` of it.
-    pub fn env_remove(mut self, key: impl Into<String>) -> Self {
-        let key = key.into();
+    pub fn env_remove(mut self, key: impl AsRef<OsStr>) -> Self {
+        let key = key.as_ref().to_os_string();
         self.env.remove(&key);
         self.env_removed.insert(key);
         self
@@ -484,6 +485,41 @@ mod tests {
         assert!(
             !lines.iter().any(|l| l.starts_with("BURROW_DEMO_KEY=")),
             "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn an_environment_value_with_invalid_utf8_reaches_the_program_byte_for_byte() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let output = sh("printf %s \"$DEMO_VALUE\" | od -An -tx1")
+            .env("DEMO_VALUE", OsStr::from_bytes(b"f\xffo"))
+            .run()
+            .unwrap();
+
+        let bytes: Vec<&str> = output.stdout.split_whitespace().collect();
+        assert_eq!(bytes, ["66", "ff", "6f"]);
+    }
+
+    #[test]
+    fn env_remove_hides_a_variable_whose_name_is_not_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let name = OsString::from(OsStr::from_bytes(b"BURROW_DEMO_\xff"));
+        let shown = env_lines(Run::program("/usr/bin/env").env(&name, "token-1"));
+        let hidden = env_lines(
+            Run::program("/usr/bin/env")
+                .env(&name, "token-1")
+                .env_remove(&name),
+        );
+
+        assert!(
+            shown.iter().any(|l| l.starts_with("BURROW_DEMO_")),
+            "{shown:?}"
+        );
+        assert!(
+            !hidden.iter().any(|l| l.starts_with("BURROW_DEMO_")),
+            "{hidden:?}"
         );
     }
 

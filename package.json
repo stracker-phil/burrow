@@ -23,8 +23,8 @@
   "scripts": {
     "test": "bun run test:ui && bun run test:rust",
     "test:ui": "vitest run",
-    "test:rust": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test --workspace",
-    "lint": "tsc --noEmit && eslint . && PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo clippy --workspace --lib -- -D warnings",
+    "test:rust": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test --workspace --all-features",
+    "lint": "tsc --noEmit && eslint . && PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo clippy --workspace --lib --all-features -- -D warnings",
     "playground": "vite playground",
     "release": "scripts/release.sh"
   },

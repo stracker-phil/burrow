@@ -10,6 +10,7 @@ use crate::paths::tilde;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StatusTone {
     Ok,
     Warning,
@@ -19,17 +20,25 @@ pub enum StatusTone {
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct StatusRow {
     pub label: String,
+    /// Under the label: what the value is for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub description: Option<String>,
     pub value: String,
     pub tone: StatusTone,
     /// A bus command the page offers as a button beside the value.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub command: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub command_label: Option<String>,
     /// What a click copies when it differs from `value`: the full path behind a shortened one.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub copy_text: Option<String>,
 }
 
@@ -37,6 +46,7 @@ impl StatusRow {
     pub fn new(label: impl Into<String>, value: impl Into<String>, tone: StatusTone) -> Self {
         Self {
             label: label.into(),
+            description: None,
             value: value.into(),
             tone,
             command: None,
@@ -48,6 +58,12 @@ impl StatusRow {
     /// A folder or file, shown under `~` and copied in full.
     pub fn path(label: impl Into<String>, path: &Path, home: Option<&Path>) -> Self {
         Self::new(label, tilde(path, home), StatusTone::Info).copying(&path.display().to_string())
+    }
+
+    /// Shows `text` under the label ("The command line asks the running app through it.").
+    pub fn describing(mut self, text: impl Into<String>) -> Self {
+        self.description = Some(text.into());
+        self
     }
 
     /// Offers `command` as a button titled `label` ("Show", "Set Up…").
@@ -66,6 +82,7 @@ impl StatusRow {
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct StatusGroup {
     pub title: String,
     pub rows: Vec<StatusRow>,
@@ -160,6 +177,37 @@ mod tests {
             serde_json::to_value(&row).unwrap(),
             json!({"label": "Version", "value": "1.2.3", "tone": "ok"})
         );
+    }
+
+    #[test]
+    fn a_described_row_serializes_its_description() {
+        let row = StatusRow::new("CLI", "Installed", StatusTone::Ok)
+            .describing("The command line asks the running app through it.");
+        assert_eq!(
+            serde_json::to_value(&row).unwrap(),
+            json!({
+                "label": "CLI",
+                "description": "The command line asks the running app through it.",
+                "value": "Installed",
+                "tone": "ok",
+            })
+        );
+    }
+
+    #[cfg(feature = "ts")]
+    #[test]
+    fn the_typescript_declarations_name_the_fields_the_page_reads() {
+        use ts_rs::TS;
+
+        let cfg = ts_rs::Config::default();
+        let group = StatusGroup::decl(&cfg);
+        let row = StatusRow::decl(&cfg);
+        for field in ["title:", "rows:"] {
+            assert!(group.contains(field), "{field} in {group}");
+        }
+        for field in ["label:", "copyText?: string", "description?: string"] {
+            assert!(row.contains(field), "{field} in {row}");
+        }
     }
 
     #[test]

@@ -16,8 +16,8 @@ Run from the repository root. Only run the command for the requested suite, copi
 `PATH` prefix finds Homebrew's keg-only rustup and is harmless elsewhere):
 
 - UI and repository (Vitest): `bunx vitest run [<path-or-name-fragment>] [-t "<test name>"]`
-- Rust: `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test --workspace [<test-name-filter>]`
-- Integration (`#[ignore]` tests on temp folders): `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test --workspace -- --ignored [<filter>]`
+- Rust: `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test --workspace --all-features [<test-name-filter>]`
+- Integration (`#[ignore]` tests on temp folders): `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test --workspace --all-features -- --ignored [<filter>]`
 - Lint (tsc incl. tests, ESLint, clippy on library code; warnings are errors): `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run lint`
 - Format check: `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo fmt --all --check`
 - All unit tests: `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test`

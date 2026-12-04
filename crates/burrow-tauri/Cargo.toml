@@ -10,6 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# `ts_rs::TS` on the types that cross IPC (`menu::MenuShortcut`, and burrow-core's).
+ts = ["dep:ts-rs", "burrow-core/ts"]
+
 [dependencies]
 burrow-core = { path = "../burrow-core" }
 log = "0.4"
@@ -17,6 +21,7 @@ serde = { version = "1", features = ["derive"] }
 tauri = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-log = "2"
+ts-rs = { version = "12", optional = true, features = ["serde-compat", "no-serde-warnings"] }
 url = "2"
 
 [dev-dependencies]
