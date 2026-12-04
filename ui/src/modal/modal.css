@@ -9,16 +9,21 @@
   .overlay__drag { position: absolute; inset: 0 0 auto; height: var(--sheet-drag-height); }
   .sheet {
     position: relative; display: flex; flex-direction: column; gap: var(--space-3); width: min(var(--sheet-width), 100%); max-height: 100%;
-    padding: 20px; border-radius: var(--radius-lg); outline: none; background: var(--panel-bg); box-shadow: var(--shadow-popover);
+    padding: calc(20 * var(--px)); border-radius: var(--radius-lg); outline: none; background: var(--panel-bg); box-shadow: var(--shadow-popover);
     color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-slow) var(--ease-out);
   }
-  .sheet--narrow { --sheet-width: 420px; }
+  .sheet--narrow { --sheet-width: calc(420 * var(--px)); }
   /* A sheet scrolls rather than squeezes: its parts keep their height. */
   .sheet > * { flex-shrink: 0; }
   .sheet h2 { margin: 0; font-size: var(--fs-body); font-weight: 700; color: var(--text-strong); }
   .sheet p { margin: 0; line-height: 1.45; color: var(--text-secondary); }
   /* A form in a sheet lays its parts out as the sheet does. */
   .sheet__form { display: flex; flex-direction: column; gap: var(--space-3); }
+  /* The items a confirmation affects; a long list scrolls inside the sheet. */
+  .sheet__list {
+    flex-shrink: 1; min-height: calc(40 * var(--px)); max-height: calc(160 * var(--px)); margin: 0; padding: 0 0 0 var(--space-4);
+    line-height: 1.45; color: var(--text); user-select: text; -webkit-user-select: text;
+  }
   .sheet__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
-  .sheet__actions .btn { min-width: 76px; }
+  .sheet__actions .btn { min-width: calc(76 * var(--px)); }
 }

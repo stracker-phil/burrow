@@ -411,6 +411,41 @@ describe("useListGlide", () => {
     expect(animated()).toEqual([]);
   });
 
+  describe("when the list is itself the scroller", () => {
+    let scrollTop: number;
+
+    function scrollBy(amount: number) {
+      scrollTop += amount;
+      for (const key of Object.keys(boxes)) boxes[key].top -= amount;
+    }
+
+    beforeEach(() => {
+      scrollTop = 0;
+      Object.defineProperty(list, "scrollTop", { get: () => scrollTop, configurable: true });
+    });
+
+    it("does not animate rows when the list was scrolled", () => {
+      const { rerender } = renderList();
+      scrollBy(100);
+
+      rerender();
+
+      expect(animated()).toEqual([]);
+    });
+
+    it("still glides a row that was reordered while the list is scrolled", () => {
+      const { rerender } = renderList();
+      scrollBy(100);
+      boxes.a.top += 40;
+      boxes.b.top -= 40;
+
+      rerender();
+
+      expect(animations.a).toHaveBeenCalledWith([{ transform: "translateY(-40px)" }, { transform: "none" }], expect.anything());
+      expect(animations.b).toHaveBeenCalledWith([{ transform: "translateY(40px)" }, { transform: "none" }], expect.anything());
+    });
+  });
+
   it("moves rows at once when a row is added", () => {
     const { rerender } = renderList();
     boxes.c = { top: 80, height: 40 };

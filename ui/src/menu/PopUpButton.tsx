@@ -7,6 +7,8 @@ export interface PopUpOption<T extends string | number> {
   label: string;
   /** Greyed out in the menu: listed, never chosen. */
   disabled?: boolean;
+  /** The menu row's tooltip (the full path behind a short name). */
+  title?: string;
 }
 
 /** Choices under a caption, e.g. the light and the dark schemes. */
@@ -77,6 +79,7 @@ export function PopUpButton<T extends string | number>({
     if (!button) return;
     const row = (o: PopUpOption<T>): MenuEntry => ({
       text: o.label,
+      title: o.title,
       checked: o.value === value,
       enabled: !o.disabled,
       run: () => {

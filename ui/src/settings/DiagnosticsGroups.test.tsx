@@ -50,6 +50,16 @@ describe("DiagnosticsGroups", () => {
     expect(within(screen.getByRole("button", { name: /2 days ago/ })).getByRole("img", { name: "Warning" })).toBeInTheDocument();
   });
 
+  it("shows a row's description under its label", () => {
+    const groups: DiagnosticGroup[] = [{ title: "Storage", rows: [{ label: "Index", description: "Lets the search find notes.", value: "3 workspaces" }, { label: "Cache", value: "120 files" }] }];
+    render(<DiagnosticsGroups groups={groups} />);
+
+    const description = screen.getByText("Lets the search find notes.");
+    expect(description).toBeInTheDocument();
+    expect(screen.getByText("Index").compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByText(/Lets the search/)).toHaveLength(1);
+  });
+
   it("marks a group with an anchor as one whose rows come from data", () => {
     render(<DiagnosticsGroups groups={GROUPS} />);
 

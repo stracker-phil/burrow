@@ -25,14 +25,22 @@ export interface RelativeTimeOptions {
   now?: Date;
   /** The IANA zone whose days count (the owner's, from Rust); the Mac's by default. */
   timeZone?: string;
-  /** The locale for dates and times; the system's by default. */
+  /** The locale for dates and times; `setTimeLocale`'s, else the webview's. */
   locale?: string;
   texts?: Partial<RelativeTimeTexts>;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function format(options: Intl.DateTimeFormatOptions, { locale, timeZone }: RelativeTimeOptions): Intl.DateTimeFormat {
+let appLocale: string | undefined;
+
+/** The locale `timeAgo` and `shortWhen` format in when a call passes none: the app's own, set once at startup,
+ *  so dates don't follow the webview's language. `undefined` goes back to the webview's. */
+export function setTimeLocale(locale: string | undefined): void {
+  appLocale = locale;
+}
+
+function format(options: Intl.DateTimeFormatOptions, { locale = appLocale, timeZone }: RelativeTimeOptions): Intl.DateTimeFormat {
   const key = JSON.stringify([options, locale, timeZone]);
   let found = formatters.get(key);
   if (!found) {

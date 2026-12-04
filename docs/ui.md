@@ -21,12 +21,12 @@ Three conventions hold for every piece:
 | Export | Does | The app passes |
 |---|---|---|
 | `Modal` | A sheet over a scrim: traps Tab, returns focus to the opener, Escape closes the topmost overlay only, a press on the scrim closes it (`dismissOnScrim={false}` keeps a sheet until it is answered) | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim` |
-| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel, Escape or a press on the scrim. A new question answers the open one with `false` | `{ title, text, action, safe?, dismissOnScrim? }` |
+| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel, Escape or a press on the scrim. A new question answers the open one with `false` | `{ title, text, action, cancel?, defaultButton?, items?, safe?, dismissOnScrim? }`: `cancel` renames Cancel, `defaultButton: "action"` starts focus on the action (Return confirms), `items` lists what the action affects |
 | `ConfirmHost` | Shows the question `confirm()` asked | `texts: { cancel }` |
-| `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `texts` |
+| `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `cancel?`, `defaultButton?`, `items?`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `texts` |
 | `resetConfirm()` | Answers an open question with `false`; for test setup | |
 | `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel, Escape or a press on the scrim. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action, dismissOnScrim? }`; the host takes `texts: { cancel }` |
-| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `anchor` (the button's ref), `onClose`; optional `boundary` (a selector for an ancestor), `className`, `style` |
+| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`. A popover with `.scroller` scrolls; any other clips to its radius |
 | `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle | `texts: { somethingWrong, details, hideDetails, dismiss }` |
 | `dismissToast(id)`, `shownToasts()`, `useToasts()`, `resetToasts()` | The toast store | |
@@ -56,7 +56,7 @@ A field that records a key combination marks itself `data-recording`; `Modal` an
 | `openContextMenu(event, entries, label?)` | A right-click's menu at the mouse | |
 | `closeMenu()`, `isMenuOpen()`, `useMenuOpenOn(element)` | The menu state; `useMenuOpenOn` is a button's `aria-expanded` | |
 | `MenuHost` | Draws the open menu and its submenus | `texts: { menu, noMatch(query) }`; `keyboardOpened()` when the app tracks input modality |
-| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`, `icon` and `caption` (before the value, as on a toolbar). An entry of `options` may be a group `{ caption, options }`; an option with `disabled` is listed greyed and can't be chosen |
+| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`, `icon` and `caption` (before the value, as on a toolbar). An entry of `options` may be a group `{ caption, options }`; an option with `disabled` is listed greyed and can't be chosen, one with `title` has that tooltip in the menu |
 | `place(placement, size, view)` | Where a floating panel goes: at its place, flipped when it does not fit, then inside the window | |
 
 `MenuItem`: `text`, `run` or `items` (a submenu), and optionally `detail`, `title`, `enabled`, `checked`
@@ -85,7 +85,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `usePresence(shown, token?)` | Keeps something mounted while it fades out: `{ mounted, state: "open" \| "leaving" }` |
 | `useGlide(rowRef, scope?)` | A row's children glide to a new place; a new child fades in |
 | `useHeightGlide(rowRef, state)` | Children glide to a new height when `state` changes |
-| `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place; `anchor: "bottom"`, `whenRowsChange` |
+| `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place, measured in the list's content, so the ref may go on the scroller itself; `anchor: "bottom"`, `whenRowsChange` |
 | `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class |
 | `motionMs(token)` | A motion token's duration in ms (0 under reduced motion) |
 
@@ -97,6 +97,7 @@ on `run` or `swallow` calls `preventDefault` and `stopPropagation`.
 
 | Export | Does |
 |---|---|
+| `menuCanCarry(binding)` | Whether a native menu item can carry the key: one the menu can name, with ⌘ or ⌃, or F1 to F24. The twin of `burrow_tauri::menu::menu_accelerator`, for a Shortcuts page `refuse` that answers at once |
 | `parseBinding(text)`, `formatBinding(chord)` | Reads a stored binding or a Tauri accelerator (`CmdOrCtrl+Shift+Up`, `opt+k`) into a `Chord`, null when it is none; writes the stored form |
 | `chordLabel(chord or text)` | The label for menus, tooltips and Settings: `⇧⌘K`, `⌥↩`, `⌘Space`; empty for no binding |
 | `chordOfEvent(event)` | The chord of a key press, null for a bare modifier. With ⌥, a dead key or a non-Latin layout it reads the physical key; ⇧ with ⌘ or ⌃ on a digit gives the digit (`Mod+Shift+1`) |
@@ -164,11 +165,11 @@ const pages: SettingsPage[] = [
 | | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
 | `FixedShortcutRow`, `KeyCaps` | A key that cannot be changed, as a row of key caps without controls; the caps alone, from a binding |
 | `ShortcutsPage` | The whole Settings → Shortcuts page, see below |
-| `menuShortcutGroups(shortcuts)`, `MenuShortcut` | The page's groups for the menu's keys: one per menu, rows keyed by command, from `Plan::shortcuts()` as it crosses IPC |
+| `menuShortcutGroups(shortcuts, { oneGroup? })`, `MenuShortcut`, `MenuShortcutGroupsOptions` | The page's groups for the menu's keys: one per menu, rows keyed by command, from `Plan::shortcuts()` as it crosses IPC; `oneGroup: { id, title }` puts them all in one group with the menu as each row's description |
 | `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow` | The rows of an Appearance page, see below |
 | `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description) |
 | `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
-| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
+| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, description?, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
@@ -182,7 +183,7 @@ or a click opens the page at the row; ⌘F focuses the field; Escape clears it. 
 <ShortcutsPage
   groups={groups}                                  // the app's order: [{ id, title, description?, rows }]
   holders={(item, binding) => holdersOf(item.id, binding)}   // who else has the key: [{ id, title }]
-  refuse={(item, binding) => menuRefusal(item, binding)}     // a reason, or nothing
+  refuse={(item, binding) => menuRefusal(item, binding)}     // a reason, or nothing; also a promise
   onChange={(item, binding, takenFrom) => save(item.id, binding, takenFrom)}
   onRecordingChange={(recording) => api.pauseMenuKeys(recording)}
 />
@@ -236,7 +237,7 @@ them and owns the keys.
 
 Props beyond the example: `footer` (a node, or a function of the highlighted row, for hints and prefix
 buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
-`preventDefault` claims the key, e.g. ⌘↩), `variant="panel"` for a palette that is its own window (drawn in
+`preventDefault` claims the key, e.g. ⌘↩), `runsModifiedReturn` (↩ with ⌘, ⌥, ⇧ or ⌃ runs the highlighted row through `onRun` too, kept while loading like ↩), `variant="panel"` for a palette that is its own window (drawn in
 place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does),
 `emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits),
 `aside` (a short line at the end of the field's row, a node or a function of the highlighted row, e.g. what the
@@ -278,7 +279,7 @@ app's events: nothing retries, goes stale by time or refetches on focus.
 export const queryClient = createQueryClient({ onError: (error, query) => showReadError(error, query) });
 // in the window root, beside the app's event listener:
 useEffect(() => catchUpOnShow(queryClient), []);
-listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks_changed"));
+listen("tasks_changed", (event) => invalidateEvent(queryClient, INVALIDATIONS, "tasks_changed", event.payload));
 ```
 
 | Export | Does |
@@ -286,7 +287,8 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `createQueryClient({ onError })` | The window's client: `staleTime: Infinity`, no retry, no refetch on focus or reconnect. `onError` gets every failed read unless the query has `meta: { quiet: true }` (a page that shows the failure itself) |
 | `invalidate(client, keys)` | Marks every query under one of the keys stale and refetches the shown ones. A read that is running is not restarted but runs once more after it settles, so no change is lost and a burst of events costs one more read. A hidden window fetches nothing. Keys of plain values are matched by hash, so a large cache costs one pass |
 | `catchUpOnShow(client)` | Refetches what went stale while the window was hidden when it shows again; returns the remover. Without it a hidden window never catches up |
-| `invalidateEvent(client, table, event)`, `Invalidations<E>` | A table from event names to the keys they invalidate, and the call for the app's listener |
+| `refreshed(client, keys)` | `invalidate` that resolves once the shown queries have read again, reruns included: a form that closes on fresh lists awaits it. Resolves at once in a hidden window |
+| `invalidateEvent(client, table, event, payload?)`, `Invalidations<E, P>`, `InvalidationKeys<P>` | A table from event names to the keys they invalidate, each fixed or a function of the event's payload (`({ day }) => [["day", day]]`), and the call for the app's listener. The pattern for every event-driven read |
 | `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration. A type, not an interface, so a misspelt key fails to compile; it cannot be augmented |
 
 ## Shell pieces (`sidebar/`, `splitter/`, `shortcuts/`)
@@ -296,7 +298,8 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `Sidebar` | The main window's sidebar column: a drag strip with an optional `header`, the scrolling body, and a `footer` fixed at the foot under a hairline (a profile switcher, a status, the Settings button). Width and collapsing stay the app's | `children`, `header?`, `footer?`, `className?`, `texts: { label }` |
 | `Splitter` | The drag edge between two panes: drag, ←→ or ↑↓ in steps of 16, double-click to reset; a `separator` with its value for assistive tech | `axis`, `size`, `min`, `max`, `onResize` (live), `onCommit` (once, on release), `onReset?`, `paneAfter?` (the pane it sizes comes after it), `label` |
 | `usePaneSize({ stored, fallback, min, max, onStore })` | The size state behind a `Splitter`: live while dragging, else the stored size clamped or the fallback; `onStore` saves it | |
-| `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
+| `InlineAlert` | A view or page that failed to load, in its place: an icon, what failed, an optional detail and retry button | `title`, `children?`, `action?: { label, run }`, `className?` |
+| `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed; returns nothing, or the reason it refuses, also as a promise: the field stays open with the reason under it), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
 | `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopeLabel?(scope)`, `texts: { title, close, window }` |
 
 ## Lists (`list/`)
@@ -316,6 +319,7 @@ listen("tasks_changed", () => invalidateEvent(queryClient, INVALIDATIONS, "tasks
 | `useAutoGrow(ref, value)` | Fits a text area's height to its text whenever `value` changes; its CSS `min-height` and `max-height` still bound it, so a long text scrolls past the max |
 | `useLaunchEvents({ listen, ready, handle, onError })` | What a launch, a second launch or a deep link asks of the page, one event after the other: it listens first, then calls `ready` (the app's command behind `LaunchQueue::listen`) so Rust hands over what it held; StrictMode's discarded mount neither handles nor asks. `onError(error, stage)` names the step that failed (`LaunchStage`: `listen`, `ready` or `handle`). The Rust half is in [crates.md](crates.md) → `launch` |
 | `timeAgo(when, options?)`, `shortWhen(when, options?)` | "just now", "5 min ago", "3 h ago", then the short date; and for a status line "at 14:02", "yesterday at 09:12", "on 3 Nov at 09:12". `options`: `now`, `timeZone` (whose calendar days count, e.g. the owner's from Rust), `locale`, `texts` |
+| `setTimeLocale(locale)` | The locale both format in when a call passes none; set once at startup so dates don't follow the webview's language. `undefined` goes back to the webview's |
 | `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null), `succeeded(call, failure)` (the same for a call without a value: true or false) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
 | `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
@@ -369,11 +373,15 @@ package to that; an app's palette test checks that every contract token is defin
 | Type | `--font-ui`, `--font-mono` |
 
 **Metrics are Burrow's defaults.** `ui/src/styles/metrics.css` sets sizes as tokens an app may override on
-`:root` after the import:
+`:root` after the import. Every size in Burrow's stylesheets is a multiple of `--px` (1px), hairlines and
+focus rings excepted; an app whose chrome scales with its text size sets `--px: calc(1rem / 14)` once instead
+of restating the tokens. `TEXT_SIZES` is the one table of text size steps; an app imports it rather than
+keeping its own:
 
 | Token | Default | For |
 |---|---|---|
-| `--ui-font-size`, `--fs-body`, `--fs-meta`, `--fs-caption` | 14 / 13 / 12 / 11px | text sizes; set them in rem for a text size setting |
+| `--px` | 1px | the unit of every other size |
+| `--ui-font-size`, `--fs-body`, `--fs-meta`, `--fs-caption` | 14 / 13 / 12 / 11px | text sizes; `applyTextSize` sets `--ui-font-size` |
 | `--control-h`, `--keycap-h` | 22px, 16px | control heights |
 | `--radius-sm`, `--radius`, `--radius-lg` | 6 / 10 / 12px | corners |
 | `--space-1` … `--space-4` | 4 / 8 / 12 / 16px | gaps and paddings |
@@ -385,7 +393,7 @@ package to that; an app's palette test checks that every contract token is defin
 | `--settings-nav-width`, `--settings-strip-h`, `--settings-pane-inset`, `--settings-control-h`, `--settings-group-gap`, `--settings-row-min-h`, `--settings-field-width` … | 190px, 36px, 20px, 28px, 24px, 48px, 180px | the Settings window's measures (all in `metrics.css`) |
 | `--settings-bg`, `--settings-nav-bg`, `--settings-group-fill`, `--settings-current`, `--settings-current-text` | `--panel-bg`, `--window-bg`, `--fill-subtle`, `--accent`, `--text-on-accent` | its surfaces, as aliases of palette tokens an app can point elsewhere |
 | `--palette-width`, `--palette-top`, `--palette-radius` | 640px, 110px, 16px | the palette's panel and its distance from the window's top |
-| `--palette-input-h`, `--palette-input-fs`, `--palette-row-h`, `--palette-footer-h`, `--palette-highlight` | 56px, 17px, 36px, 38px, `--fill-hover` | its field, rows, footer and highlighted row |
+| `--palette-input-h`, `--palette-input-fs`, `--palette-row-h`, `--palette-footer-h`, `--palette-highlight`, `--palette-highlight-text`, `--palette-highlight-muted` | 56px, 17px, 36px, 38px, `--fill-hover`, `--text`, `--text-muted` | its field, rows, footer, the highlighted row and its text (title; details, notes and key caps) |
 
 Motion tokens (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight`, `--motion-pulse`,
 `--motion-spin`, `--motion-delay`, `--ease-out`, `--ease-in-out`) and the keyframes `rise-in`, `fade-in`,

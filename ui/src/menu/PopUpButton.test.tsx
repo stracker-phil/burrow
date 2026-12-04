@@ -263,6 +263,29 @@ describe("PopUpButton", () => {
     });
   });
 
+  describe("option titles", () => {
+    const WITH_TITLES = [
+      { value: "open", label: "Open", title: "Still to do" },
+      { value: "done", label: "Done" },
+    ] as const;
+
+    it("becomes the tooltip of the option's menu row", async () => {
+      renderButton("open", { options: WITH_TITLES });
+
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menuitemradio", { name: "Open" })).toHaveAttribute("title", "Still to do");
+    });
+
+    it("leaves a row without a title without a tooltip", async () => {
+      renderButton("open", { options: WITH_TITLES });
+
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menuitemradio", { name: "Done" })).not.toHaveAttribute("title");
+    });
+  });
+
   describe("icon and caption", () => {
     it("renders the icon before the value", () => {
       renderButton("open", { icon: <svg data-testid="profile-icon" /> });

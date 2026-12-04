@@ -1,75 +1,79 @@
-/* Sizes of the shared controls, in px of the 13px control text. An app overrides a token to keep its own
-   look (a mockup's taller buttons) or sets them in rem so a text size setting scales the controls. */
+/* Sizes of the shared controls, in multiples of `--px`, as px at the default 14px text. Every size in Burrow's
+   stylesheets reads `--px` except hairlines and focus rings. An app overrides a token to keep its own look (a
+   mockup's taller buttons); an app whose chrome scales with its text size sets `--px: calc(1rem / 14)` once. */
 @layer burrow {
   :root {
+    --px: 1px;
     --ui-font-size: 14px;
-    --fs-body: 13px;
-    --fs-meta: 12px;
-    --fs-caption: 11px;
-    --control-h: 22px;
-    --keycap-h: 16px;
-    --radius-sm: 6px;
-    --radius: 10px;
-    --radius-lg: 12px;
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
+    --fs-body: calc(13 * var(--px));
+    --fs-meta: calc(12 * var(--px));
+    --fs-caption: calc(11 * var(--px));
+    --control-h: calc(22 * var(--px));
+    --keycap-h: calc(16 * var(--px));
+    --radius-sm: calc(6 * var(--px));
+    --radius: calc(10 * var(--px));
+    --radius-lg: calc(12 * var(--px));
+    --space-1: calc(4 * var(--px));
+    --space-2: calc(8 * var(--px));
+    --space-3: calc(12 * var(--px));
+    --space-4: calc(16 * var(--px));
 
     /* Where sheets sit and how wide they are; the strip above them that still drags the window. */
     --sheet-place: center;
-    --sheet-inset: 24px 16px;
-    --sheet-width: 480px;
-    --sheet-drag-height: 40px;
+    --sheet-inset: calc(24 * var(--px)) calc(16 * var(--px));
+    --sheet-width: calc(480 * var(--px));
+    --sheet-drag-height: calc(40 * var(--px));
     /* The toasts' distance from the window's corner (more above a status bar). */
-    --toasts-inset: 20px;
+    --toasts-inset: calc(20 * var(--px));
     /* Menu rows, and the highlighted row's fill and text: the accent, as in a macOS menu. */
-    --menu-row-h: 26px;
+    --menu-row-h: calc(26 * var(--px));
     --menu-highlight: var(--accent);
     --menu-highlight-text: var(--text-on-accent);
-    --menu-indent-step: 14px;
+    --menu-indent-step: calc(14 * var(--px));
     /* The grab area around a splitter's hairline; the sidebar's strip beside the window buttons, its foot and
        the inset of its parts. */
-    --splitter-grab: 7px;
-    --sidebar-strip-h: 40px;
-    --sidebar-footer-h: 44px;
-    --sidebar-inset: 12px;
+    --splitter-grab: calc(7 * var(--px));
+    --sidebar-strip-h: calc(40 * var(--px));
+    --sidebar-footer-h: calc(44 * var(--px));
+    --sidebar-inset: calc(12 * var(--px));
     /* The command palette: its panel and distance from the window's top, the input row and its text, the
        rows and their highlight, the footer. */
-    --palette-width: 640px;
-    --palette-top: 110px;
-    --palette-radius: 16px;
-    --palette-input-h: 56px;
-    --palette-input-fs: 17px;
-    --palette-row-h: 36px;
-    --palette-footer-h: 38px;
+    --palette-width: calc(640 * var(--px));
+    --palette-top: calc(110 * var(--px));
+    --palette-radius: calc(16 * var(--px));
+    --palette-input-h: calc(56 * var(--px));
+    --palette-input-fs: calc(17 * var(--px));
+    --palette-row-h: calc(36 * var(--px));
+    --palette-footer-h: calc(38 * var(--px));
     --palette-highlight: var(--fill-hover);
+    --palette-highlight-text: var(--text);
+    --palette-highlight-muted: var(--text-muted);
     /* The Settings window: the page list, the strips beside the window buttons, the page's inset and title,
        its taller buttons and fields, groups and rows, field widths and the shortcut recorder. */
-    --settings-nav-width: 190px;
-    --settings-nav-row-h: 28px;
-    --settings-strip-h: 36px;
-    --settings-pane-inset: 20px;
-    --settings-title-fs: 15px;
-    --settings-control-h: 28px;
-    --settings-control-radius: 8px;
-    --settings-group-gap: 24px;
+    --settings-nav-width: calc(190 * var(--px));
+    --settings-nav-row-h: calc(28 * var(--px));
+    --settings-strip-h: calc(36 * var(--px));
+    --settings-pane-inset: calc(20 * var(--px));
+    --settings-title-fs: calc(15 * var(--px));
+    --settings-control-h: calc(28 * var(--px));
+    --settings-control-radius: calc(8 * var(--px));
+    --settings-group-gap: calc(24 * var(--px));
     --settings-group-radius: var(--radius-lg);
-    --settings-row-min-h: 48px;
-    --settings-field-width: 180px;
-    --settings-field-wide-width: 260px;
-    --settings-field-number-width: 84px;
-    --settings-field-time-width: 96px;
-    --settings-field-date-width: 132px;
-    --settings-recorder-width: 112px;
+    --settings-row-min-h: calc(48 * var(--px));
+    --settings-field-width: calc(180 * var(--px));
+    --settings-field-wide-width: calc(260 * var(--px));
+    --settings-field-number-width: calc(84 * var(--px));
+    --settings-field-time-width: calc(96 * var(--px));
+    --settings-field-date-width: calc(132 * var(--px));
+    --settings-recorder-width: calc(112 * var(--px));
     /* The foot under the page list, a nested row's indent, the Appearance tiles and accent swatches, the
        About icon. */
-    --settings-nav-foot-h: 44px;
-    --settings-nested-indent: 20px;
-    --settings-tile-width: 80px;
-    --settings-tile-height: 52px;
-    --settings-swatch-size: 16px;
-    --settings-about-icon-size: 64px;
+    --settings-nav-foot-h: calc(44 * var(--px));
+    --settings-nested-indent: calc(20 * var(--px));
+    --settings-tile-width: calc(80 * var(--px));
+    --settings-tile-height: calc(52 * var(--px));
+    --settings-swatch-size: calc(16 * var(--px));
+    --settings-about-icon-size: calc(64 * var(--px));
     /* Its surfaces, from the palette: the page, the list, a group's fill, the current page's row (the accent in
        an app with an accent choice). */
     --settings-bg: var(--panel-bg);

@@ -4,6 +4,8 @@ import { StatusValue, type StatusTexts, type StatusTone } from "./StatusValue";
 
 export interface DiagnosticRow {
   label: string;
+  /** Under the label: what the value is for. */
+  description?: string;
   value: string;
   tone?: StatusTone;
   /** Copied in place of `value` (the full path behind a shortened one). */
@@ -32,7 +34,7 @@ export function DiagnosticsGroups({ groups, texts }: DiagnosticsGroupsProps) {
   return groups.map((group, at) => (
     <Group key={`${at}:${group.title}`} title={group.title} anchor={group.anchor} list>
       {group.rows.map((row, index) => (
-        <Row key={`${index}:${row.label}`} label={row.label} anchor={row.anchor}>
+        <Row key={`${index}:${row.label}`} label={row.label} description={row.description} anchor={row.anchor}>
           <StatusValue label={row.label} value={row.value} tone={row.tone} copyText={row.copyText} texts={texts} />
           {row.action}
         </Row>

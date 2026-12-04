@@ -7,13 +7,38 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: every size in the shared stylesheets is a multiple of the `--px` token, so an app whose chrome
+  scales with its text size sets `--px` once; `--palette-highlight-text` and `--palette-highlight-muted`;
+  `InlineAlert`; `menuCanCarry`; `setTimeLocale`; `InlineText`'s `onSave` may refuse; `confirm()` and
+  `ConfirmSheet` take `cancel`, `defaultButton` and `items`; `Popover` takes `at` and needs no `anchor`;
+  `ShortcutsPage`'s `refuse` may return a promise; `menuShortcutGroups`'s `oneGroup`;
+  `DiagnosticRow.description`; `PopUpOption.title`; `Palette`'s `runsModifiedReturn`. `@burrow/ui/query`:
+  `refreshed`, payload-keyed `Invalidations` and `invalidateEvent(…, payload)`.
+- `burrow-core`: `Run::env` and `Run::env_remove` take any `OsStr`; `StatusRow::describing`; the feature
+  `ts` derives `ts_rs::TS` (ts-rs 12) on `StatusGroup`, `StatusRow`, `StatusTone`.
+- `burrow-tauri`: `log::after_logging`; the feature `ts` for `MenuShortcut`.
+- The catalog and templates: the align audit is step 1 of every adoption and upgrade, the plan runs in phases,
+  a hand-check list, hover never moves anything, state that logs opens in `after_logging`; the menu and
+  Settings token names in `ux.md` match the stylesheets.
+- TimeTracker can drop its 43 rem metric overrides (set `--px`), its `.popover.scroller` and palette
+  highlight overrides, `refreshed()`, its `TEXT_SIZES` copy, the scroll workaround around `useListGlide`, its
+  `menuCanCarry`, its `StatusReportGroup` type, `.view-alert` and `LAST_USED`'s locale; Claude Manager its
+  `MenuShortcut` mirror, the lossy env conversion, its grouping of menu shortcuts and its `state_plugin`.
+
 ### Behavior changes
 
-None yet.
+- `useListGlide` on a list that is itself the scroller no longer glides every row after a scroll: scroll a
+  long list, hover a row, and nothing moves.
+- A `.popover` that is also a `.scroller` scrolls; any other clips with `overflow: clip` instead of
+  `hidden`: check a popover with a long list.
+- The palette's highlighted row colors its title and its details through the new tokens; with the defaults it
+  looks as before.
 
 ### Migration
 
-None yet.
+- An app that builds `StatusRow` with a struct literal adds `description: None` (or uses `StatusRow::new`).
+- An app that sets metric tokens in rem to scale its chrome removes those overrides and sets
+  `--px: calc(1rem / 14)` on `:root` instead; overrides of single tokens for its own look stay.
 
 ## 0.6.0 (2026-12-03)
 

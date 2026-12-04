@@ -43,10 +43,10 @@
   .icon-btn:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
   .icon-btn:active:not(:disabled) { background: var(--fill-pressed); }
   .icon-btn:disabled { opacity: 0.45; }
-  .icon-btn--tiny { width: calc(var(--control-h) - 4px); height: calc(var(--control-h) - 4px); }
+  .icon-btn--tiny { width: calc(var(--control-h) - calc(4 * var(--px))); height: calc(var(--control-h) - calc(4 * var(--px))); }
 
   /* An inline text button in the accent (toast details). */
-  .link-btn { margin: 0; padding: 0; border: none; border-radius: 4px; background: none; color: var(--accent-text); font-size: inherit; }
+  .link-btn { margin: 0; padding: 0; border: none; border-radius: calc(4 * var(--px)); background: none; color: var(--accent-text); font-size: inherit; }
 
   .btn, .icon-btn, .link-btn {
     transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
@@ -70,11 +70,11 @@
 
   /* A checkbox with role="switch": state by color and knob position, never by size. */
   .switch {
-    --switch-h: calc(var(--control-h) - 4px);
+    --switch-h: calc(var(--control-h) - calc(4 * var(--px)));
     appearance: none;
     position: relative;
     flex: none;
-    width: calc(var(--switch-h) * 2 - 4px);
+    width: calc(var(--switch-h) * 2 - calc(4 * var(--px)));
     height: var(--switch-h);
     margin: 0;
     border-radius: 999px;
@@ -87,15 +87,15 @@
     position: absolute;
     top: 1px;
     left: 1px;
-    width: calc(var(--switch-h) - 2px);
-    height: calc(var(--switch-h) - 2px);
+    width: calc(var(--switch-h) - calc(2 * var(--px)));
+    height: calc(var(--switch-h) - calc(2 * var(--px)));
     border-radius: 50%;
     background: var(--knob);
     box-shadow: var(--shadow-raised);
     transition: transform var(--motion-base) var(--ease-out);
   }
   .switch:checked { background: var(--accent); }
-  .switch:checked::after { transform: translateX(calc(var(--switch-h) - 4px)); }
+  .switch:checked::after { transform: translateX(calc(var(--switch-h) - 4 * var(--px))); }
   .switch:disabled { opacity: 0.45; }
   /* A value shown as a switch, not a setting: it can't change, yet stays readable. */
   .switch:disabled[aria-readonly="true"] { opacity: 1; }
@@ -108,8 +108,8 @@
     display: inline-block;
     min-width: var(--keycap-h);
     height: var(--keycap-h);
-    padding: 0 4px;
-    border-radius: 4px;
+    padding: 0 calc(4 * var(--px));
+    border-radius: calc(4 * var(--px));
     background: var(--fill-subtle);
     color: var(--text-muted);
     font-family: var(--font-ui);
@@ -119,5 +119,5 @@
     white-space: nowrap;
   }
   /* The keys of one shortcut, a cap each (KeyCaps). */
-  .keycaps { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+  .keycaps { display: inline-flex; flex: none; align-items: center; gap: calc(2 * var(--px)); }
 }

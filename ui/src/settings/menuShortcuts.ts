@@ -10,9 +10,19 @@ export interface MenuShortcut {
   key: string | null;
 }
 
+export interface MenuShortcutGroupsOptions {
+  /** One group with this title for every menu key, the menu as each row's description, in place of a group
+   *  per menu. */
+  oneGroup?: { id: string; title: string };
+}
+
 /** The Shortcuts page's groups for the menu's keys: one group per menu, in menu order, each row keyed by its
- *  command. */
-export function menuShortcutGroups(shortcuts: readonly MenuShortcut[]): ShortcutGroup[] {
+ *  command; or all in one group (`oneGroup`). */
+export function menuShortcutGroups(shortcuts: readonly MenuShortcut[], { oneGroup }: MenuShortcutGroupsOptions = {}): ShortcutGroup[] {
+  if (oneGroup) {
+    const rows = shortcuts.map((shortcut) => ({ ...row(shortcut), description: shortcut.menu }));
+    return rows.length > 0 ? [{ ...oneGroup, rows }] : [];
+  }
   const groups = new Map<string, { id: string; title: string; rows: ShortcutItem[] }>();
   for (const shortcut of shortcuts) {
     let group = groups.get(shortcut.menu);
@@ -20,7 +30,9 @@ export function menuShortcutGroups(shortcuts: readonly MenuShortcut[]): Shortcut
       group = { id: shortcut.menu, title: shortcut.menu, rows: [] };
       groups.set(shortcut.menu, group);
     }
-    group.rows.push({ id: shortcut.command, title: shortcut.label, binding: shortcut.key, defaultBinding: shortcut.defaultKey });
+    group.rows.push(row(shortcut));
   }
   return [...groups.values()];
 }
+
+const row = (shortcut: MenuShortcut): ShortcutItem => ({ id: shortcut.command, title: shortcut.label, binding: shortcut.key, defaultBinding: shortcut.defaultKey });

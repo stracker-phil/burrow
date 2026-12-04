@@ -144,7 +144,8 @@ export function useListGlide(list: RefObject<HTMLElement | null>, { anchor = "to
     const element = list.current;
     if (!element) return;
     const edge = (box: DOMRect) => (anchor === "top" ? box.top : box.bottom);
-    const origin = edge(element.getBoundingClientRect());
+    // Content coordinates: a list that is itself the scroller must not read a scroll as every row moving.
+    const origin = edge(element.getBoundingClientRect()) - element.scrollTop;
     const rows = [...element.querySelectorAll<HTMLElement>("[data-glide]")].map((row) => ({ row, key: row.dataset.glide ?? "" }));
     const now = new Map(rows.map(({ row, key }) => [key, edge(row.getBoundingClientRect()) - origin]));
     const previous = before.current;

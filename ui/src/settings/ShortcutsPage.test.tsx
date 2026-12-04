@@ -186,6 +186,34 @@ describe("ShortcutsPage", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it("shows the reason a promise resolves to on that row and makes no call", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { container } = render(
+        <Harness refuse={async (_item, binding) => (binding === "Mod+W" ? "⌘W belongs to the window." : undefined)} onChange={onChange} />,
+      );
+
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}w{/Meta}");
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("⌘W belongs to the window.");
+      expect(anchored(container, "quick-find")).toContainElement(alert);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("lets onChange run when a promise resolves to nothing", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Harness refuse={async () => undefined} onChange={onChange} />);
+
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}l{/Meta}");
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+L", []));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     it("never asks about holders for a refused key", async () => {
       const user = userEvent.setup();
       render(<Harness refuse={refuse} holders={() => [{ id: "archive", title: "Archive" }]} />);

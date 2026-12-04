@@ -24,6 +24,7 @@ export {
 export { activePageScopes, getPageScope, registerPageScope, type PageScope } from "./commands/scopes";
 export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
 export { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
+export { menuCanCarry } from "./keys/menuKey";
 export {
   activatesControl,
   isRecordingTarget,
@@ -39,9 +40,10 @@ export { useDebounced } from "./hooks/useDebounced";
 export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
 export { useListKeys, type ListKeysOptions } from "./list/useListKeys";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";
+export { InlineAlert, type InlineAlertProps } from "./alert/InlineAlert";
 export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";
 export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
-export { shortWhen, timeAgo, type RelativeTimeOptions, type RelativeTimeTexts } from "./time/relative";
+export { setTimeLocale, shortWhen, timeAgo, type RelativeTimeOptions, type RelativeTimeTexts } from "./time/relative";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
@@ -141,7 +143,7 @@ export {
   type ShortcutsPageProps,
   type ShortcutsPageTexts,
 } from "./settings/ShortcutsPage";
-export { menuShortcutGroups, type MenuShortcut } from "./settings/menuShortcuts";
+export { menuShortcutGroups, type MenuShortcut, type MenuShortcutGroupsOptions } from "./settings/menuShortcuts";
 export {
   AppearanceRow,
   SchemePicker,

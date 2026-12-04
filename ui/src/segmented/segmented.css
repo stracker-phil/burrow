@@ -1,7 +1,7 @@
 /* The segmented control: a fill track; the pressed segment is a raised tile. State shows by color only, so a
    press never changes a segment's size. */
 @layer burrow {
-  .segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: calc(var(--radius-sm) + 2px); background: var(--fill-subtle); }
+  .segmented { display: inline-flex; gap: calc(2 * var(--px)); padding: calc(2 * var(--px)); border-radius: calc(var(--radius-sm) + calc(2 * var(--px))); background: var(--fill-subtle); }
   .segmented__btn {
     display: inline-flex; align-items: center; justify-content: center; height: var(--control-h); padding: 0 var(--space-3);
     border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: var(--fs-body); white-space: nowrap;

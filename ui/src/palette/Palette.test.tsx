@@ -745,6 +745,52 @@ describe("Palette", () => {
     });
   });
 
+  describe("runsModifiedReturn", () => {
+    const fresh = plain(row("n1", "Duplicate project"), row("n2", "Delete project"));
+
+    it("runs the highlighted row on ⌘Return, handing over the event", async () => {
+      const onRun = vi.fn();
+      await openPalette({ onRun, runsModifiedReturn: true });
+      await userEvent.keyboard("{ArrowDown}");
+
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+
+      expect(onRun).toHaveBeenCalledWith(renameProject, expect.objectContaining({ key: "Enter", metaKey: true }));
+    });
+
+    it("still runs the highlighted row on plain Return", async () => {
+      const onRun = vi.fn();
+      await openPalette({ onRun, runsModifiedReturn: true });
+
+      await userEvent.keyboard("{Enter}");
+
+      expect(onRun).toHaveBeenCalledWith(openProject, expect.objectContaining({ metaKey: false }));
+    });
+
+    it("keeps a ⌘Return while the rows load and runs the new highlighted row once they are there", async () => {
+      const onRun = vi.fn();
+      const { update } = await openPalette({ onRun, runsModifiedReturn: true, loading: true });
+
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+      expect(onRun).not.toHaveBeenCalled();
+      update({ loading: false, sections: fresh });
+
+      expect(onRun).toHaveBeenCalledTimes(1);
+      expect(onRun).toHaveBeenCalledWith(fresh[0].rows[0], expect.objectContaining({ metaKey: true }));
+    });
+
+    it("leaves ⌘Return to the app's onKeyDown without it", async () => {
+      const onRun = vi.fn();
+      const onKeyDown = vi.fn();
+      await openPalette({ onRun, onKeyDown });
+
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+
+      expect(onRun).not.toHaveBeenCalled();
+      expect(onKeyDown).toHaveBeenLastCalledWith(expect.objectContaining({ key: "Enter", metaKey: true }), openProject);
+    });
+  });
+
   describe("closing", () => {
     it("closes once on Escape", async () => {
       const onClose = vi.fn();

@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { shortWhen, timeAgo } from "./../index";
+import { afterEach, describe, expect, it } from "vitest";
+import { setTimeLocale, shortWhen, timeAgo } from "./../index";
+
+afterEach(() => {
+  setTimeLocale(undefined);
+});
 
 const now = new Date("2024-11-10T12:00:00Z");
 const options = { now, timeZone: "UTC", locale: "en-GB" };
@@ -36,6 +40,36 @@ describe("timeAgo", () => {
     expect(timeAgo("2024-11-10T11:59:50Z", { ...options, texts })).toBe("gerade eben");
     expect(timeAgo("2024-11-10T11:55:00Z", { ...options, texts })).toBe("vor 5 Min.");
     expect(timeAgo("2024-11-10T09:00:00Z", { ...options, texts })).toBe("vor 3 Std.");
+  });
+});
+
+describe("setTimeLocale", () => {
+  const earlier = "2024-11-03T09:00:00Z";
+  const inZone = { now, timeZone: "UTC" };
+
+  it("formats the date of timeAgo in the app's locale when the call passes none", () => {
+    setTimeLocale("en-US");
+
+    expect(timeAgo(earlier, inZone)).toBe("Nov 3");
+  });
+
+  it("formats the date of shortWhen in the app's locale when the call passes none", () => {
+    setTimeLocale("en-US");
+
+    expect(shortWhen(earlier, inZone)).toMatch(/^on Nov 3 at 09:00/);
+  });
+
+  it("lets a call's own locale win", () => {
+    setTimeLocale("en-US");
+
+    expect(timeAgo(earlier, { ...inZone, locale: "en-GB" })).toBe("3 Nov");
+  });
+
+  it("goes back to the webview's locale when reset", () => {
+    setTimeLocale("en-US");
+    setTimeLocale(undefined);
+
+    expect(timeAgo(earlier, { ...inZone, locale: undefined })).toBe(new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(earlier)));
   });
 });
 

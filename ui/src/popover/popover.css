@@ -1,11 +1,15 @@
 /* Popovers: under their button (whose wrapper is positioned), over the page. */
 @layer burrow {
   .popover {
-    position: absolute; top: calc(100% + 3px); z-index: 5; display: flex; flex-direction: column; overflow: hidden;
+    position: absolute; top: calc(100% + calc(3 * var(--px))); z-index: 5; display: flex; flex-direction: column;
     border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel-bg); box-shadow: var(--shadow-popover); color: var(--text);
     font-size: var(--fs-body); transform-origin: top center; animation: rise-in var(--motion-slow) var(--ease-out);
   }
-  .popover__header { display: flex; align-items: center; gap: var(--space-2); padding: 14px 16px 6px; }
+  /* Clipped to its radius, unless it is a scroller, which leaves overflow to `.scroller`. */
+  .popover:not(.scroller) { overflow: clip; }
+  /* Placed at a point (`at`) instead of under a button. */
+  .popover--at { position: fixed; }
+  .popover__header { display: flex; align-items: center; gap: var(--space-2); padding: calc(14 * var(--px)) calc(16 * var(--px)) calc(6 * var(--px)); }
   .popover__title { flex: 1; font-weight: 700; color: var(--text-strong); }
-  .popover__footer { display: flex; align-items: center; gap: var(--space-2); padding: 10px 16px; border-top: 1px solid var(--hairline); color: var(--text-muted); }
+  .popover__footer { display: flex; align-items: center; gap: var(--space-2); padding: calc(10 * var(--px)) calc(16 * var(--px)); border-top: 1px solid var(--hairline); color: var(--text-muted); }
 }

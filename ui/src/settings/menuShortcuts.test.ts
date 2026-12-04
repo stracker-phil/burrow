@@ -33,6 +33,35 @@ describe("menuShortcutGroups", () => {
     expect(group.rows[0]).toMatchObject({ binding: null, defaultBinding: "CmdOrCtrl+W" });
   });
 
+  describe("with oneGroup", () => {
+    const oneGroup = { id: "menu-keys", title: "Menu keys" };
+
+    it("gives no groups for no shortcuts", () => {
+      expect(menuShortcutGroups([], { oneGroup })).toEqual([]);
+    });
+
+    it("puts every shortcut in one group with the given id and title, in input order", () => {
+      const groups = menuShortcutGroups(
+        [shortcut("Shed", "shed.open"), shortcut("Garden", "garden.water"), shortcut("Shed", "shed.lock")],
+        { oneGroup },
+      );
+
+      expect(groups).toHaveLength(1);
+      expect(groups[0]).toMatchObject(oneGroup);
+      expect(groups[0].rows.map((row) => row.id)).toEqual(["shed.open", "garden.water", "shed.lock"]);
+    });
+
+    it("shows the menu as each row's description", () => {
+      const [group] = menuShortcutGroups(
+        [shortcut("Shed", "shed.open", { label: "Open the shed", defaultKey: "CmdOrCtrl+O", key: null }), shortcut("Garden", "garden.water")],
+        { oneGroup },
+      );
+
+      expect(group.rows[0]).toEqual({ id: "shed.open", title: "Open the shed", binding: null, defaultBinding: "CmdOrCtrl+O", description: "Shed" });
+      expect(group.rows[1].description).toBe("Garden");
+    });
+  });
+
   it("groups the shortcuts per menu in the order the menus first appear", () => {
     const groups = menuShortcutGroups([
       shortcut("Garden", "garden.water"),

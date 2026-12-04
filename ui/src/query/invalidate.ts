@@ -1,32 +1,40 @@
 import { hashKey, partialMatchKey, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { isDocumentVisible } from "../window/documentVisible";
 
+/** The query keys an event makes stale: fixed, or read from the event's payload (the day it changed). */
+export type InvalidationKeys<P = unknown> = readonly QueryKey[] | ((payload: P) => readonly QueryKey[]);
+
 /** The query keys each event of the app makes stale; an event without an entry changes no read. */
-export type Invalidations<E extends string = string> = Partial<Record<E, readonly QueryKey[]>>;
+export type Invalidations<E extends string = string, P = unknown> = Partial<Record<E, InvalidationKeys<P>>>;
 
-const rerunQueued = new WeakSet<Query>();
+const reruns = new WeakMap<Query, Promise<void>>();
 
-/** A read already running may have taken its rows before the change: it runs once more when it has settled. */
-function rerunAfter(client: QueryClient, query: Query) {
-  if (rerunQueued.has(query)) return;
-  rerunQueued.add(query);
-  const cache = client.getQueryCache();
-  const stop = cache.subscribe((event) => {
-    if (event.query !== query) return;
-    const gone = event.type === "removed";
-    if (!gone && query.state.fetchStatus === "fetching") return;
-    stop();
-    rerunQueued.delete(query);
-    // The cache is still handing out the settled read; the rerun starts once it is done.
-    if (!gone) queueMicrotask(() => invalidateWhere(client, (candidate) => candidate === query));
+/** A read already running may have taken its rows before the change: it runs once more when it has settled.
+ *  Resolves when that rerun has. */
+function rerunAfter(client: QueryClient, query: Query): Promise<void> {
+  const queued = reruns.get(query);
+  if (queued) return queued;
+  const rerun = new Promise<void>((resolve) => {
+    const stop = client.getQueryCache().subscribe((event) => {
+      if (event.query !== query) return;
+      const gone = event.type === "removed";
+      if (!gone && query.state.fetchStatus === "fetching") return;
+      stop();
+      reruns.delete(query);
+      if (gone) return resolve();
+      // The cache is still handing out the settled read; the rerun starts once it is done.
+      queueMicrotask(() => void invalidateWhere(client, (candidate) => candidate === query).then(resolve));
+    });
   });
+  reruns.set(query, rerun);
+  return rerun;
 }
 
-function invalidateWhere(client: QueryClient, predicate: (query: Query) => boolean) {
+function invalidateWhere(client: QueryClient, predicate: (query: Query) => boolean): Promise<void> {
   const running = client.getQueryCache().findAll({ predicate, fetchStatus: "fetching" });
   const refetchType = isDocumentVisible() ? "active" : "none";
-  void client.invalidateQueries({ predicate, refetchType }, { cancelRefetch: false });
-  running.forEach((query) => rerunAfter(client, query));
+  const invalidated = client.invalidateQueries({ predicate, refetchType }, { cancelRefetch: false });
+  return Promise.all([invalidated, ...running.map((query) => rerunAfter(client, query))]).then(() => undefined);
 }
 
 const isPlain = (part: unknown) => part === null || typeof part !== "object";
@@ -56,13 +64,21 @@ function underKeys(keys: readonly QueryKey[]): (query: Query) => boolean {
  * per event. A hidden window reads nothing: `catchUpOnShow` reads what went stale once it shows.
  */
 export function invalidate(client: QueryClient, keys: readonly QueryKey[]): void {
-  if (keys.length === 0) return;
-  invalidateWhere(client, underKeys(keys));
+  void refreshed(client, keys);
 }
 
-/** Invalidates what `table` lists for `event`; the app's event listener calls it for each event it subscribes to. */
-export function invalidateEvent<E extends string>(client: QueryClient, table: Invalidations<E>, event: E): void {
-  invalidate(client, table[event] ?? []);
+/** `invalidate`, resolving once the shown queries under `keys` have read again, reruns included: for a form
+ *  that closes on fresh lists. In a hidden window it resolves at once; the reads run when it shows. */
+export function refreshed(client: QueryClient, keys: readonly QueryKey[]): Promise<void> {
+  if (keys.length === 0) return Promise.resolve();
+  return invalidateWhere(client, underKeys(keys));
+}
+
+/** Invalidates what `table` lists for `event`, with its payload for an entry that reads it; the app's event
+ *  listener calls it for each event it subscribes to. */
+export function invalidateEvent<E extends string, P = unknown>(client: QueryClient, table: Invalidations<E, P>, event: E, payload?: P): void {
+  const keys = table[event];
+  invalidate(client, typeof keys === "function" ? keys(payload as P) : (keys ?? []));
 }
 
 /**

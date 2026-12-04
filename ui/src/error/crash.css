@@ -1,7 +1,7 @@
 /* The crash screen (ErrorBoundary). */
 @layer burrow {
-  .crash { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: 40px; }
-  .crash h2 { margin: 0; font-size: 17px; color: var(--text-strong); }
+  .crash { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: calc(40 * var(--px)); }
+  .crash h2 { margin: 0; font-size: calc(17 * var(--px)); color: var(--text-strong); }
   .crash__hint { margin: 0; color: var(--text-muted); }
   .crash pre { margin: 0; font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--danger-text); white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
   .crash__actions { display: flex; gap: var(--space-2); }

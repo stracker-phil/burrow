@@ -163,6 +163,78 @@ describe("InlineText", () => {
     });
   });
 
+  describe("a refused text", () => {
+    function RefusingHarness({ verdict }: { verdict: (text: string) => string | void | Promise<string | void> }) {
+      const [value, setValue] = useState("Groceries");
+      return (
+        <InlineText
+          label="List name"
+          value={value}
+          onSave={(text) => {
+            const reason = verdict(text);
+            if (reason instanceof Promise) return reason.then((r) => (r ? r : void setValue(text)));
+            if (!reason) setValue(text);
+            return reason;
+          }}
+        />
+      );
+    }
+
+    const refuseSync = (text: string) => (text === "Chores" ? "Another list has that name." : undefined);
+    const refuseAsync = async (text: string) => (text === "Chores" ? "Another list has that name." : undefined);
+
+    it.each([
+      ["a string", refuseSync],
+      ["a promise of a string", refuseAsync],
+    ])("keeps the field open with the reason when onSave returns %s", async (_case, verdict) => {
+      render(<RefusingHarness verdict={verdict} />);
+      await userEvent.click(button());
+
+      await userEvent.keyboard("Chores{Enter}");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Another list has that name.");
+      expect(field()).toHaveValue("Chores");
+      expect(field()).toBeInvalid();
+      expect(field()).toHaveFocus();
+    });
+
+    it("closes when the promise resolves to nothing", async () => {
+      render(<RefusingHarness verdict={refuseAsync} />);
+      await userEvent.click(button());
+
+      await userEvent.keyboard("Errands{Enter}");
+
+      expect(await screen.findByRole("button", { name: "List name" })).toHaveTextContent("Errands");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("clears the reason when the person types", async () => {
+      render(<RefusingHarness verdict={refuseSync} />);
+      await userEvent.click(button());
+      await userEvent.keyboard("Chores{Enter}");
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+
+      await userEvent.keyboard("2");
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(field()).toBeValid();
+    });
+
+    it("closes on Escape and shows no reason when the field opens again", async () => {
+      render(<RefusingHarness verdict={refuseSync} />);
+      await userEvent.click(button());
+      await userEvent.keyboard("Chores{Enter}");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(button()).toHaveTextContent("Groceries");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      await userEvent.click(button());
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(field()).toBeValid();
+    });
+  });
+
   describe("required", () => {
     it("restores the old value and saves nothing when the field is emptied", async () => {
       const onSave = vi.fn();

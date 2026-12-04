@@ -6,6 +6,13 @@ export interface Question {
   text: string;
   /** The action button's label, e.g. "Delete". */
   action: string;
+  /** The cancel button's label, when "Cancel" says too little ("Keep Editing"). */
+  cancel?: string;
+  /** The button focus starts on, which Return presses. Default "cancel"; "action" for a question whose
+   *  answer is usually yes. */
+  defaultButton?: "cancel" | "action";
+  /** A list under the text: the items the action affects. */
+  items?: readonly string[];
   /** Nothing is lost: the action button is the primary one, not the red one. */
   safe?: boolean;
   /** A press on the scrim answers false; false keeps the sheet until it is answered. Default true. */
