@@ -17,22 +17,47 @@ Read first, in ../burrow: docs/adopting.md, docs/adoption-notes.md (this app's c
 checks), docs/ui.md, docs/crates.md, and the Behavior changes and Migration notes in
 CHANGELOG.md.
 
+Step 1 is the align audit (burrow:app-blueprint align, its Audit section), including the catalog changes
+since this app's last alignment (the date in docs/adapting.md; none means every entry of the catalog's
+references/log.md). Its gaps become steps of the plan.
+
 Then copy ../burrow/plugin/skills/app-blueprint/templates/.claude/rules/plan.md into this app's
-.claude/rules/ (if it has none) and write the step plan into docs/plan/ as that rule lays it out: one step
-per Burrow module, in the order of docs/adopting.md, each naming the app files it deletes or reduces to a
-wrapper, the tests that change, and what to check in the running debug app. Show me the plan before
-changing code.
+.claude/rules/ (if it has none) and write the plan into docs/plan/ as that rule lays it out, in phases
+(docs/adopting.md → The plan): step 1 pins <tag>; then hardening, process files and the ADR rule, modules
+(one step per Burrow module, each naming the app files it deletes or reduces to a wrapper and the tests
+that change), look (variations recorded), docs; last the hand checks from the template
+docs/plan/hand-checks.md. Show me the plan before changing code.
 
 Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
 never push). Work through the steps in order, in this session or a later one. Replace the app's copy with
 Burrow's export; where the app needs its own texts, store, log or error type, keep one thin wrapper. Don't
-change Burrow from here: if a module doesn't fit, stop and say what Burrow would need. Work on the local
-checkout (docs/adopting.md → Working on Burrow and an app at once); the plan's last step pins the tag.
+change Burrow from here: if a module doesn't fit, stop and say what Burrow would need. Stay on <tag>: a
+Burrow release that lands meanwhile is taken by a later upgrade plan, after this one is done.
 ```
 
-The steps follow the sections below: the plugin, the pins, the palette and class rename, the hosts, the
-components and helpers module by module, then the crates. A module that does not fit goes back to a Burrow
-session as a change and a new tag; the app continues on that tag.
+### The plan
+
+The audit comes first because module docs alone miss what the catalog asks beyond the shared code (the
+hardening rules, process files, the look). The plan's phases, in order:
+
+1. **Pin:** `@burrow/ui` and both crates on the target tag ([The UI package](#the-ui-package),
+   [The crates](#the-crates)), and the plugin ([The plugin](#the-plugin)).
+2. **Hardening:** the audit's violations of the catalog's `hardening.md`.
+3. **Process files and the ADR rule:** each process file that differs from its template is upgraded or
+   confirmed; the template's ADR rule (one record per decision, updated when it changes) is taken, and every
+   supersede chain is folded into one record at once.
+4. **Modules:** the palette and class rename, the hosts, the components and helpers module by module, then
+   the crates ([adoption-notes.md](adoption-notes.md) → Per module).
+5. **Look:** the audit's gaps against the catalog's `ux.md`; each variation the app keeps is recorded in an
+   ADR or its `docs/ux.md`.
+6. **Docs:** the app's pages that name a replaced module, and the alignment date in `docs/adapting.md` →
+   Family catalog set to the audit's date.
+7. **Hand checks:** `docs/plan/hand-checks.md`, started from the catalog's
+   `templates/docs/plan/hand-checks.md`: both appearance modes, hover and pressed states, native menu
+   greying and keys, a tray open while it ticks, release-only paths, links, a window covered by another.
+
+A module that does not fit stops its step and goes into `docs/plan/review.md` as a change for a Burrow
+session; the release that carries the change is taken by a later upgrade.
 
 ## The plugin
 
@@ -96,7 +121,9 @@ import "./shell.css";
 ```
 
 The package holds no color: the app's palettes define every token of the contract (`PALETTE_TOKENS`), and
-the app may override Burrow's metric tokens after the import ([ui.md](ui.md) → Styles). A palette test in
+the app may override Burrow's metric tokens after the import ([ui.md](ui.md) → Styles). Every size in the
+shared stylesheets is a multiple of `--px` (`1px` by default; hairlines stay in px): an app whose chrome
+scales with its text size sets `--px` once (`--px: calc(1rem / 14)`) instead of overriding each metric. A palette test in
 the app keeps it complete:
 
 ```ts
@@ -143,8 +170,10 @@ export function toastError(message: string) {
 }
 ```
 
-An English-only app passes no texts and may use the shared piece directly. What every export does and takes
-is in [ui.md](ui.md).
+Whether pages import `@burrow/ui` directly or through wrappers follows from the app's texts: an
+English-only app imports directly and keeps wrappers only where it adds its log, store or error type; an
+app with its own texts wraps the components that take texts, and its pages import the wrappers. An ADR of
+the app records which. What every export does and takes is in [ui.md](ui.md).
 
 ### In the app's tests
 
@@ -188,8 +217,9 @@ test-util = ["dep:tempfile", "burrow-core/test-util"]
 
 ## Working on Burrow and an app at once
 
-During an adoption or an upgrade, and while a component moves in or changes, the app runs on the local
-checkout, so a Burrow fix is tried in minutes instead of after a pushed tag:
+An adoption or an upgrade runs on its pinned tag. While a Burrow session moves a component in or changes
+one, the app may run on the local checkout, so a Burrow fix is tried in minutes instead of after a pushed
+tag:
 
 ```toml
 # src-tauri/Cargo.toml
@@ -202,18 +232,21 @@ burrow-tauri = { path = "../../burrow/crates/burrow-tauri" }
 bun add @burrow/ui@link:../burrow   # a link, so Burrow edits arrive without a reinstall
 ```
 
-The app's steps commit on the checkout. The plan's last step puts the `github:` line back with the released
-tag, removes the `[patch]`, runs the tests against the tag and commits; it waits until the owner has pushed
-that tag. Outside a plan, switch back before committing.
+The app commits only on a tag: before committing, put the `github:` line back with the release that
+carries the change (once the owner has pushed it) and remove the `[patch]`. An adoption or upgrade in
+progress in that app stays on its tag and takes that release with its next upgrade.
 
 ## Upgrading
 
-The plugin's `upgrade` mode (`burrow:app-blueprint upgrade`) writes the plan for these steps.
+The plugin's `upgrade` mode (`burrow:app-blueprint upgrade`) writes the plan, in the phases of
+[The plan](#the-plan):
 
-1. Read `CHANGELOG.md` from the app's tag to the new one: every breaking change lists its migration steps,
+1. The align audit, with the catalog changes since the date in the app's `docs/adapting.md`; its gaps
+   become steps.
+2. Read `CHANGELOG.md` from the app's tag to the new one: every breaking change lists its migration steps,
    and every **Behavior changes** line is a check in the running debug app.
-2. Change the tag in `package.json` and `Cargo.toml`, run `bun install` and `cargo update -p burrow-core -p
-   burrow-tauri`.
-3. Apply the migration steps, run the app's tests and lint, check the changed components and each behavior
-   change in the debug app.
-4. Commit as one step: "Update Burrow to X.Y.Z".
+3. Step 1 of the plan changes the tag in `package.json` and `Cargo.toml`, runs `bun install` and `cargo
+   update -p burrow-core -p burrow-tauri`, and applies the migration steps the build needs: "Update Burrow
+   to X.Y.Z".
+4. The remaining migration steps and the audit's gaps follow in their phases; the last step checks each
+   behavior change and the hand checks in the debug app and moves the alignment date.

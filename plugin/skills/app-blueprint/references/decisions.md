@@ -333,9 +333,13 @@ options and recording which. **Optional** capabilities are adopted only when the
   folder, a URL, SQL text or a server's error body. A parser error is logged by class and position (serde's
   message quotes its input). Text that reaches the log from outside (the socket, a link, the page) passes one
   `sanitize_log_text`, which bounds and escapes it and nothing more. An `AppError` is logged by its kind; a
-  server's message by kind and code. The log folder is private from the start.
+  server's message by kind and code. The log folder is private from the start. The logger starts in the
+  setup of the three log plugins, so anything that can log at startup (the `AppState`, a store that moves a
+  broken file aside) opens inside `burrow_tauri::log::after_logging(|app| …)`, registered after them, never
+  before `tauri::Builder`, where its warnings reach no log.
 - **Why:** Logs are files the owner shares when something breaks, and they outlive the data.
-- **Reference:** `burrow-core` `log_text::sanitize_log_text`, `log_dir::prepare`; `burrow-tauri` `log`; TB the
+- **Reference:** `burrow-core` `log_text::sanitize_log_text`, `log_dir::prepare`; `burrow-tauri` `log`
+  (`after_logging`); TB the
   gateway's parse errors; DB `error.rs`
   `AppError::log_summary` (kind and code); DY `NoteOp::kind`, `WriteError::kind`.
 
@@ -488,13 +492,13 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Reference:** DB `src/styles/base.css` `.scroller`; TB `src/styles/base.css`; `ux.md` → Scrollbars.
 
 ### motion-and-stable-controls (Core)
-- **Decision:** Motion tokens only (`src/styles/motion.css`: `--motion-fast` 120ms, `--motion-base` 150ms,
-  `--motion-slow` 200ms, `--motion-highlight` (an accent wash fading out, ~1200–1600ms) and, where something
+- **Decision:** Motion tokens only (`@burrow/ui`'s `styles/motion.css`: `--motion-fast` 120ms, `--motion-base`
+  150ms, `--motion-slow` 200ms, `--motion-highlight` (an accent wash fading out) and, where something
   breathes, `--motion-pulse`; `--ease-out`, `--ease-in-out`; a global `prefers-reduced-motion` rule) and the
-  helpers in `src/lib/motion.ts` (`useGlide`, `useListGlide`, `useHeightGlide`, `usePresence`, `useFlash`).
-  The stable-controls rule is `ux.md` → Stable controls; `scripts/dev/e2e.sh` checks it. A container with
-  `.motion-off` (`transition: none` on it and its children) shows a new state at
-  once where a glide would mislead, e.g. a row of controls switching to another view (TT `src/styles/motion.css`).
+  `@burrow/ui` motion hooks (`useGlide`, `useListGlide`, `useHeightGlide`, `usePresence`, `useFlash`); an app
+  keeps no motion module of its own. The stable-controls rule is `ux.md` → Stable controls;
+  `scripts/dev/e2e.sh` checks it. A container with `.motion-off` (`transition: none` on it and its children)
+  shows a new state at once where a glide would mislead, e.g. a row of controls switching to another view.
 - **Why:** Nothing jumps; the same click does the same thing again.
 - **Reference:** `@burrow/ui` motion hooks and `styles/motion.css`; template `.claude/rules/stable-controls.md`.
 
@@ -718,8 +722,8 @@ options and recording which. **Optional** capabilities are adopted only when the
   signing: `git config --local commit.gpgsign false` and `git config --local user.signingkey ""`.
   `.git/config` isn't committed, so each fresh clone or `git init` needs both lines again.
 - **Plan:** `docs/plan/` (gitignored) holds only what is still to do: `README.md` with the steps and their
-  status (PENDING → WORKING → DONE), one file per open step, `review.md` for the owner, `input/` for specs
-  and mockups; a DONE step's file is deleted (`.claude/rules/plan.md`). Each step stands on its own so any
+  status (PENDING → WORKING → DONE), one file per open step, `review.md` for the owner, `hand-checks.md` for
+  what only a hand in the running app can check, `input/` for specs and mockups; a DONE step's file is deleted (`.claude/rules/plan.md`). Each step stands on its own so any
   session can pick it up, and one session may do several in a row.
 - **Reviews:** a whole-app review follows `hardening.md` → Mode: review and writes `../review-<app>.md`
   with pattern tags; a pattern seen in a second app, or with a severe outcome, becomes a hardening rule.

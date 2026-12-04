@@ -32,7 +32,8 @@ Pick the mode from the request; ask only when it is unclear.
 - **new**: set up a new app. Follow `references/new-app.md`.
 - **align**: compare an existing app (default: the current repository) with the catalog and write a
   modernization plan for a later session. Follow `references/align.md`. It writes the plan only.
-- **upgrade**: move the app to a newer Burrow tag by its changelog's Migration and Behavior changes. Follow
+- **upgrade**: move the app to a newer Burrow tag (or adopt Burrow for the first time): the align audit
+  first, then the changelog's Migration and Behavior changes, in one phased plan. Follow
   `references/upgrade.md`.
 - **record**: propose a change to the catalog, `ux.md`, `apps.md` or the templates. Follow
   `references/record.md`.

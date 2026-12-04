@@ -2,6 +2,35 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-04: adoption and upgrade process (upgrade.md, align.md, SKILL.md, decisions.md → Plan, template
+  rule plan.md, new template `docs/plan/hand-checks.md`, template adapting.md → Family catalog): the align
+  audit is step 1 of every adoption and upgrade, its gaps become plan steps; the `log.md` entries after the
+  app's recorded alignment date are each a check; the plan runs in phases (pin the tag in step 1, hardening,
+  process files and the ADR rule, modules, look with variations recorded, docs, hand checks); the app stays
+  on its tag and a release that lands meanwhile waits for the next upgrade; an adoption or upgrade folds all
+  supersede chains at once, otherwise a chain folds when its decision next changes. From TimeTracker, whose
+  adoption needed a second pass after following module docs only.
+- 2026-12-04: logs-carry-no-content: state that can log at startup (`AppState`, a store moving a broken file
+  aside) opens inside `burrow_tauri::log::after_logging`, never before `tauri::Builder`, where its warnings
+  reach no log. Template architecture.md says so. From Claude Manager.
+- 2026-12-04: ux.md → Stable controls and template rule stable-controls.md: hovering never moves anything
+  (color only, never layout, scroll position or order); `useListGlide` measures rows relative to the list's
+  scroll position; the template rule names `useGlide`, `useListGlide`, `useHeightGlide` and `usePresence`.
+  From Claude Manager.
+- 2026-12-04: ux.md corrected against `@burrow/ui`: Menus by token (`--radius-lg`, `--menu-row-h`,
+  `--radius-sm`, disabled `--text-muted`; `--text-faint` is no contract token), menu rows in the 6px radius
+  group, Settings by its real tokens (`--settings-nav-bg`, `--settings-bg`, `--settings-group-fill`,
+  `--settings-current`, `--settings-current-text`), Motion without the nonexistent `Disclosure`, the `--px`
+  unit for apps whose chrome scales with text size. decisions.md motion-and-stable-controls and new-app.md
+  point at `@burrow/ui`'s motion hooks and `motion.css` instead of app files. From TimeTracker and Claude
+  Manager.
+- 2026-12-04: templates (B28 from Claude Manager): architecture.md gains a Burrow section and names
+  `LaunchQueue`, `useLaunchEvents` and `burrow_tauri::navigation::guard` instead of `take_launch_events` and
+  `window/navigation.rs`; links run only navigating commands (also template CLAUDE.md); testing.md lists
+  `stop-app.sh` and drops "a temp database"; adapting.md drops the Keychain note without secrets;
+  `app-pids.sh` matches the bundle binary with any arguments (`show <day>`) minus the CLI client
+  subcommands, and ship-step's launch note follows.
+
 - 2026-12-02: new mode `upgrade` (`upgrade.md`, SKILL.md): an app moves to a newer Burrow tag by the
   changelog's Migration and Behavior changes, on the local checkout, pinning the tag in the last step.
 - 2026-12-02: who changes the catalog (record.md, SKILL.md, decisions.md header, ship-step item 8,
