@@ -2,6 +2,8 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-05: ux.md → metrics: `--px` is `calc(1rem / <base size>)`, the divisor being the app's root size
+  (`14` for 14px, `13` for 13px), not a fixed 14. From Daybook's adoption feedback.
 - 2026-12-04: adoption and upgrade process (upgrade.md, align.md, SKILL.md, decisions.md → Plan, template
   rule plan.md, new template `docs/plan/hand-checks.md`, template adapting.md → Family catalog): the align
   audit is step 1 of every adoption and upgrade, its gaps become plan steps; the `log.md` entries after the

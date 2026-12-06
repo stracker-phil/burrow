@@ -45,7 +45,7 @@ Only descriptions, bodies and empty-state text wrap.
 - Baseline scale 13 (controls, body) / 11 (meta) / 15 (section) / 17+ (titles); an app with a mockup may
   use a 14px body. Text size Small/Medium/Large with ⌘= / ⌘- / ⌘0 where reading matters.
 - Every size in Burrow's shared stylesheets is a multiple of `--px` (`1px` by default; hairlines and focus
-  rings stay px), so an app whose chrome scales with its text size sets `--px` once (`calc(1rem / 14)`).
+  rings stay px), so an app whose chrome scales with its text size sets `--px` once (`calc(1rem / 14)` for a 14px root; the divisor is the app's base size).
 - 8px grid, 20px margins. Radii: 6 (chips, row hover, menu rows), 7 (pills, small buttons), 8 (sidebar rows,
   toolbar buttons), 10–12 (groups, panels, popovers), 16 (palette), 50% (dots, avatars).
 - Unified toolbar ~50–52px with 22–30px controls; traffic lights native inside the sidebar's top strip
