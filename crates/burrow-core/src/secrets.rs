@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
+use serde::{Deserialize, Deserializer, Serializer};
 use zeroize::Zeroizing;
 
 use crate::lock::MutexExt;
@@ -28,6 +29,20 @@ impl fmt::Debug for Secret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Secret(…)")
     }
+}
+
+/// No `Serialize`, so no derive writes a secret to a file or the page; a field that must send the value
+/// names [`serialize_exposed`].
+impl<'de> Deserialize<'de> for Secret {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::new)
+    }
+}
+
+/// Writes the plain value, for the one field that must carry it:
+/// `#[serde(serialize_with = "burrow_core::secrets::serialize_exposed")]`.
+pub fn serialize_exposed<S: Serializer>(secret: &Secret, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(secret.expose())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -214,6 +229,13 @@ mod tests {
         }
     }
 
+    #[derive(Debug, serde::Deserialize, serde::Serialize)]
+    struct Login {
+        account: String,
+        #[serde(serialize_with = "crate::secrets::serialize_exposed")]
+        password: Secret,
+    }
+
     /// Fails the first read with a locked Keychain, then answers from memory.
     struct LockedOnce {
         inner: MemorySecrets,
@@ -274,6 +296,54 @@ mod tests {
     fn secrets_are_equal_when_their_values_are() {
         assert_eq!(secret("token-1"), secret("token-1"));
         assert_ne!(secret("token-1"), secret("token-2"));
+    }
+
+    #[test]
+    fn a_secret_field_deserializes_from_a_json_string() {
+        let login: Login =
+            serde_json::from_str(r#"{"account":"alex.morgan@example.com","password":"token-1"}"#)
+                .unwrap();
+
+        assert_eq!(login.account, ACCOUNT);
+        assert_eq!(login.password.expose(), "token-1");
+    }
+
+    #[test]
+    fn a_secret_refuses_a_value_that_is_not_a_string() {
+        let result = serde_json::from_str::<Login>(
+            r#"{"account":"alex.morgan@example.com","password":1234}"#,
+        );
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn serialize_exposed_writes_the_plain_value_and_it_round_trips() {
+        let login = Login {
+            account: ACCOUNT.into(),
+            password: secret("token-1"),
+        };
+
+        let json = serde_json::to_value(&login).unwrap();
+        let back: Login = serde_json::from_value(json.clone()).unwrap();
+
+        assert_eq!(
+            json,
+            serde_json::json!({"account": "alex.morgan@example.com", "password": "token-1"})
+        );
+        assert_eq!(back.password, secret("token-1"));
+    }
+
+    #[test]
+    fn a_deserialized_secret_stays_hidden_in_debug_output() {
+        let login: Login =
+            serde_json::from_str(r#"{"account":"alex.morgan@example.com","password":"token-1"}"#)
+                .unwrap();
+
+        assert_eq!(
+            format!("{login:?}"),
+            "Login { account: \"alex.morgan@example.com\", password: Secret(…) }"
+        );
     }
 
     #[test]

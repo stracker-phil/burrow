@@ -265,6 +265,69 @@ fn list_reports_enabled_and_checked_as_the_host_is_now() {
 }
 
 #[test]
+fn infos_lists_commands_and_families_in_registration_order_with_hidden_ones() {
+    let (mut bus, _) = bus();
+    bus.add(spec("app:ping", "Ping").hidden().run_now(|_| {}));
+    bus.add_family(family_noting("app:page:"));
+    bus.add(noting("app:quit", "Quit"));
+
+    let ids: Vec<_> = bus.infos().map(|(id, _)| id).collect();
+    let hidden: Vec<_> = bus.infos().map(|(_, info)| info.hidden).collect();
+
+    assert_eq!(ids, vec!["app:ping", "app:page:", "app:quit"]);
+    assert_eq!(hidden, vec![true, false, false]);
+}
+
+#[test]
+fn infos_pairs_each_id_with_its_title_help_and_meta() {
+    let (mut bus, _) = bus();
+    bus.add(
+        spec("app:ping", "Ping")
+            .help("Answers with a pong")
+            .with(Scope("window"))
+            .run_now(|_| {}),
+    );
+    bus.add_family(family_noting("app:page:"));
+
+    let rows: Vec<_> = bus
+        .infos()
+        .map(|(id, info)| (id, info.title, *info.help(), info.meta::<Scope>()))
+        .collect();
+
+    assert_eq!(
+        rows,
+        vec![
+            (
+                "app:ping",
+                "Ping",
+                "Answers with a pong",
+                Some(&Scope("window"))
+            ),
+            ("app:page:", "Open", "Open", None),
+        ]
+    );
+}
+
+#[test]
+fn infos_shows_a_command_registered_again_once_with_the_later_one() {
+    let (mut bus, _) = bus();
+    bus.add(noting("app:ping", "Old"));
+    bus.add(noting("app:quit", "Quit"));
+    bus.add(noting("app:ping", "New"));
+
+    let rows: Vec<_> = bus.infos().map(|(id, info)| (id, info.title)).collect();
+
+    assert_eq!(rows, vec![("app:quit", "Quit"), ("app:ping", "New")]);
+}
+
+#[test]
+fn infos_of_an_empty_bus_is_empty() {
+    let (bus, _) = bus();
+
+    assert_eq!(bus.infos().count(), 0);
+}
+
+#[test]
 fn an_unknown_id_has_no_state_and_is_neither_enabled_nor_checked() {
     let (bus, _) = bus();
     let host = Host::new();

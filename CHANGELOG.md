@@ -7,6 +7,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-core`: `CommandBus::infos()` without a host; `Secret` deserializes from a string and
+  `secrets::serialize_exposed` writes it where a field must carry it.
+- `burrow-tauri`: `log::log_builder_routing` gives one log target a file of its own;
+  `autostart::plugin_with_debug_agent` lets a debug build use its own LaunchAgent; `SettingsWindow::prepare`
+  builds or routes the window without showing it.
+
 ### Behavior changes
 
 None yet.

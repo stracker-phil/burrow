@@ -195,6 +195,15 @@ where
         })
     }
 
+    /// Every command id and family prefix with its info, in registration order and hidden ones included;
+    /// needs no host.
+    pub fn infos(&self) -> impl Iterator<Item = (&'static str, &Info<H, T>)> {
+        self.entries.iter().map(|entry| match entry {
+            Entry::Command(c) => (c.id, &c.info),
+            Entry::Family(f) => (f.prefix, &f.info),
+        })
+    }
+
     /// Every command and family in registration order with its current state, hidden ones included.
     pub fn list(&self, host: &H) -> Vec<Listed<'_, T>> {
         self.entries

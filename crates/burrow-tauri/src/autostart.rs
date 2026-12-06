@@ -1,18 +1,20 @@
 //! Launch at login: a LaunchAgent written by `tauri-plugin-autostart` that starts the app with the
 //! arguments the app names (`--hidden`). The LaunchAgent is the truth: the app's setting mirrors `is_on`
-//! and is never trusted over it. Release builds only; a debug build never installs one and reports off.
+//! and is never trusted over it. A debug build installs none and reports off, unless the app registers
+//! `plugin_with_debug_agent`, which gives the debug build a LaunchAgent of its own.
 
 use std::fmt;
 
 use burrow_core::error::{Classified, ErrorClass};
 
 use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_autostart::{AutoLaunchManager, MacosLauncher};
 
 /// Why launch at login could not be switched.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AutostartError {
-    /// A debug build has no LaunchAgent: only the installed app opens at login.
+    /// A debug build without a LaunchAgent of its own: only the installed app opens at login.
     DebugBuild,
     /// The LaunchAgent could not be written or removed; the text is the system's.
     Failed(String),
@@ -41,58 +43,49 @@ impl Classified for AutostartError {
 /// The plugin, registered in every build: `args` are what a login launch starts the app with, so it can
 /// tell that launch apart and stay hidden. In a debug build it does nothing.
 pub fn plugin<R: Runtime>(args: &[&'static str]) -> TauriPlugin<R> {
-    #[cfg(not(debug_assertions))]
-    {
-        tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(args.to_vec()),
-        )
-    }
-    #[cfg(debug_assertions)]
-    {
-        let _ = args;
+    if cfg!(debug_assertions) {
         tauri::plugin::Builder::new("autostart-off").build()
+    } else {
+        agent(args, None)
     }
 }
 
-/// Whether the LaunchAgent is installed; false when that cannot be read.
+/// Like [`plugin`], but a debug build gets a LaunchAgent of its own, named `debug_name`, so launch at
+/// login can be tried in the debug app without touching the installed app's.
+pub fn plugin_with_debug_agent<R: Runtime>(
+    args: &[&'static str],
+    debug_name: &str,
+) -> TauriPlugin<R> {
+    agent(args, cfg!(debug_assertions).then_some(debug_name))
+}
+
+fn agent<R: Runtime>(args: &[&'static str], name: Option<&str>) -> TauriPlugin<R> {
+    let mut builder = tauri_plugin_autostart::Builder::new()
+        .macos_launcher(MacosLauncher::LaunchAgent)
+        .args(args.iter().copied());
+    if let Some(name) = name {
+        builder = builder.app_name(name);
+    }
+    builder.build()
+}
+
+/// Whether the LaunchAgent is installed; false when that cannot be read or the build has none.
 pub fn is_on<R: Runtime>(app: &AppHandle<R>) -> bool {
-    #[cfg(not(debug_assertions))]
-    {
-        use tauri_plugin_autostart::ManagerExt;
-        app.autolaunch().is_enabled().unwrap_or(false)
-    }
-    #[cfg(debug_assertions)]
-    {
-        let _ = app;
-        false
-    }
+    app.try_state::<AutoLaunchManager>()
+        .is_some_and(|agent| agent.is_enabled().unwrap_or(false))
 }
 
 /// Installs or removes the LaunchAgent unless it already matches, and returns whether it is installed
 /// now: the value the app stores as its setting.
 pub fn set<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<bool, AutostartError> {
+    let agent = app
+        .try_state::<AutoLaunchManager>()
+        .ok_or(AutostartError::DebugBuild)?;
     if is_on(app) != on {
-        switch(app, on)?;
+        let result = if on { agent.enable() } else { agent.disable() };
+        result.map_err(|e| AutostartError::Failed(e.to_string()))?;
     }
     Ok(is_on(app))
-}
-
-#[cfg(not(debug_assertions))]
-fn switch<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<(), AutostartError> {
-    use tauri_plugin_autostart::ManagerExt;
-    let autolaunch = app.autolaunch();
-    let result = if on {
-        autolaunch.enable()
-    } else {
-        autolaunch.disable()
-    };
-    result.map_err(|e| AutostartError::Failed(e.to_string()))
-}
-
-#[cfg(debug_assertions)]
-fn switch<R: Runtime>(_: &AppHandle<R>, _: bool) -> Result<(), AutostartError> {
-    Err(AutostartError::DebugBuild)
 }
 
 #[cfg(test)]

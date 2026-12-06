@@ -150,7 +150,8 @@ impl KeyEdit {
     }
 
     /// Replaces all overrides with a set the page computed; unreadable entries and ones equal to the
-    /// default of a command the table knows are left out.
+    /// default of a command the table knows are left out. Entries of commands the table doesn't know are
+    /// kept: pass the set through [`retain_known`] first to drop them.
     pub fn replace(overrides: KeyOverrides) -> Self {
         Self::new(Action::Replace(overrides))
     }

@@ -85,22 +85,29 @@ impl SettingsWindow {
         app: &AppHandle<R>,
         page: Option<&str>,
     ) -> Option<WebviewWindow<R>> {
-        let window = match app.get_webview_window(&self.label) {
-            Some(window) => {
-                if let Some(page) = page
-                    && let Err(e) = window.emit_to(self.label.as_str(), &self.open_event, page)
-                {
-                    log::warn!("Couldn't show the Settings page {page}: {e}");
-                }
-                window
-            }
-            None => self
-                .build(app, page)
-                .inspect_err(|e| log::warn!("Couldn't open Settings: {e}"))
-                .ok()?,
-        };
+        let window = self.prepare(app, page)?;
         if let Err(e) = window.show() {
             log::warn!("Couldn't show Settings: {e}");
+        }
+        Some(window)
+    }
+
+    /// Like [`open`](Self::open), but leaves a new window hidden, so the app can place it before it shows it.
+    pub fn prepare<R: Runtime>(
+        &self,
+        app: &AppHandle<R>,
+        page: Option<&str>,
+    ) -> Option<WebviewWindow<R>> {
+        let Some(window) = app.get_webview_window(&self.label) else {
+            return self
+                .build(app, page)
+                .inspect_err(|e| log::warn!("Couldn't open Settings: {e}"))
+                .ok();
+        };
+        if let Some(page) = page
+            && let Err(e) = window.emit_to(self.label.as_str(), &self.open_event, page)
+        {
+            log::warn!("Couldn't show the Settings page {page}: {e}");
         }
         Some(window)
     }
