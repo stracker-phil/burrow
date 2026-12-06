@@ -29,18 +29,23 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | Page defaults in `KeyEdit`: the page's default keys reach Rust, so an override equal to its default drops there | TimeTracker (`shortcutEdits.ts`), Claude Manager, Taskboard | `KeyDefaults::with` holds Rust's defaults only; needs the page's registry sent over IPC |
 | Page-command families (`go.source.<key>`, `go.location.<key>`) | Claude Manager | The registry knows single ids; a command per entry, registered again when the list changes, works meanwhile |
 | Pane limits that arrive later, saved by Rust | Claude Manager (`usePaneLayout`) | `usePaneSize` takes `min` and `max` up front and stores through the app |
-| `ErrorClass` telling a read-only store from a disabled command; field errors through `from_burrow_errors!` | Claude Manager | A change to the error contract every app maps; waits until a second app needs the split |
+| `ErrorClass` telling a read-only store from a disabled command; field errors through `from_burrow_errors!` | Claude Manager, DataBee (`SecretError::Keychain` vs `SaveError::ReadOnly`) | A change to the error contract every app maps; meanwhile a hand-written `From` for the one error that needs its own variant, beside the macro line for the rest |
 | The CLI frame: clap, exit codes, `--json`, reply printing | all; Taskboard `cli/reply.rs` | Each is tied to its message enum; the shared part is the exit codes and Taskboard's reply printer |
-| Window helpers: hide on close, Dock reopen, `page_command` emit; a non-activating panel | most (Taskboard `window/mod.rs`); Launcher, Daybook, TimeTracker for the panel | Differ by tray and Dock behavior |
+| Window helpers: hide on close, Dock reopen, `page_command` emit; a non-activating panel and its parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | most (Taskboard `window/mod.rs`); Launcher, Daybook (`PanelApp`, ADR 0028), TimeTracker for the panel | Differ by tray and Dock behavior; whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested |
 | A window snapshot for the dev scripts; `eval` that returns its value; computed styles of a selector | Claude Manager, Hamster, Daybook, TimeTracker | Through WKWebView's `takeSnapshot`, so a covered window works; with the dev hooks under Plugin |
-| `data-*` pass-through on shared controls | DataBee and Daybook (their Stage) | No component passes attributes through |
-| `Modal` variants (`panel`, `bare`), a sheet's own accent | DataBee | Compare DataBee's with TimeTracker's own panel first |
-| A confirmation that stays open while its action runs (`busy`, the error in place) | TimeTracker (`MoveSheet`, `OverlapDialog`) | `confirm()` answers and closes; a busy state changes its contract from an answer to a run |
-| Fields with a parser and a step: `useDraft`/`TimeField` take `parse(text)` (also async), ↑↓ by a step, and a settled promise a save awaits | TimeTracker (`TimeField`), Taskboard, Daybook | Compare the three apps' time and date fields first |
+| A confirmation that stays open while its action runs (`busy`, the error in place) | TimeTracker (`MoveSheet`, `OverlapDialog`), Daybook (wizard, calls) | `confirm()` answers and closes; a busy state changes its contract from an answer to a run |
+| Fields with a parser and a step: `useDraft`/`TimeField` take `parse(text)` (also async), ↑↓ by a step, and a settled promise a save awaits | TimeTracker (`TimeField`), Taskboard, Daybook (also `DaysField`, `TimeRangeField`, `ColorField`) | Compare the three apps' time and date fields first; a weekday picker and a time range suit any app with routines or work hours |
 | A searchable menu that can create an entry, and a combobox on it | TimeTracker pickers, Taskboard tags, Launcher | `openMenu({ search })` filters only; needs a create row and a field-anchored variant |
 | `PopUpButton` action rows, captions, key hints and the toolbar look | Claude Manager (toolbar project and profile buttons) | A pop-up is a value choice; a toolbar menu button is `openMenu` on a button today |
 | A date formatter like `NSDateFormatter`, with a fixed form under `test-util` | Claude Manager (`time_format.rs`), TimeTracker (`calendar/locale.rs`) | Needs Objective-C bindings in `burrow-core`; compare the two apps' first |
 | A check that every registered Tauri command has a caller | none yet | New |
+| `timeAgo` for future times ("in 3 d") and in steps without dates (d, mo, y) | DataBee (`relativeTime`) | Rounds where `timeAgo` floors; compare with the other apps' relative times |
+| Settings saved against a base: the page's edit applied to the current model, not over it | Daybook (`update_settings`) | `JsonStore::update` with a patch closure already applies to the current value; compare how the other apps send settings before adding a merge |
+| A supervised task that restarts after a panic | TimeTracker, DataBee (`supervise.rs`) | Two copies; take the more complete one |
+| A bus run that knows its caller, and a status the page decides | DataBee (`bus/mod.rs`, `runMenuCommand`) | A menu click forwards to the page while the CLI waits for its answer; changes `Run` for every app |
+| Notification settings as a Status row (authorization, alert style) | Daybook | Needs `UNUserNotificationCenter` bindings in `burrow-tauri` |
+| Deep links: parse, log an unknown action unnamed, hand to the bus | Daybook (`deep_link.rs`) | Compare Taskboard's and Launcher's |
+| Zoom commands (⌘=, ⌘-, ⌘0) over `applyTextSize` | Daybook | Check that every app with a text size wants the same three |
 | A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
 
 ## Plugin

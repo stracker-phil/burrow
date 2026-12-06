@@ -123,7 +123,7 @@ import "./shell.css";
 The package holds no color: the app's palettes define every token of the contract (`PALETTE_TOKENS`), and
 the app may override Burrow's metric tokens after the import ([ui.md](ui.md) → Styles). Every size in the
 shared stylesheets is a multiple of `--px` (`1px` by default; hairlines stay in px): an app whose chrome
-scales with its text size sets `--px` once (`--px: calc(1rem / 14)`) instead of overriding each metric. A palette test in
+scales with its text size sets `--px` once (`--px: calc(1rem / <base size>)`, `14` for a 14px root) instead of overriding each metric. A palette test in
 the app keeps it complete:
 
 ```ts
