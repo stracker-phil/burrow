@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.8.0 (2026-12-06)
+
 - `burrow-core`: `CommandBus::infos()` without a host; `Secret` deserializes from a string and
   `secrets::serialize_exposed` writes it where a field must carry it.
 - `burrow-tauri`: `log::log_builder_routing` gives one log target a file of its own;
