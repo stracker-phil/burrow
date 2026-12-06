@@ -30,6 +30,7 @@ function NavItem({ page, row, current, onPick }: ItemProps) {
       className={row ? "settings-nav__item settings-nav__item--row" : "settings-nav__item"}
       aria-label={row ? `${row.title}, ${page.title}` : undefined}
       aria-current={!row && current === page.id ? "page" : undefined}
+      data-page={row ? undefined : page.id}
       onClick={() => onPick({ page, row })}
     >
       {page.icon !== undefined && (

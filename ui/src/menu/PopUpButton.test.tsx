@@ -286,6 +286,28 @@ describe("PopUpButton", () => {
     });
   });
 
+  describe("attributes", () => {
+    it("puts the data attributes it is given on the button", () => {
+      renderButton("open", { attributes: { "data-field": "status" } });
+
+      expect(button()).toHaveAttribute("data-field", "status");
+    });
+
+    it("puts an option's data attributes on its menu row only", async () => {
+      renderButton("open", {
+        options: [
+          { value: "open", label: "Open", attributes: { "data-choice": "open" } },
+          { value: "done", label: "Done" },
+        ],
+      });
+
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menuitemradio", { name: "Open" })).toHaveAttribute("data-choice", "open");
+      expect(screen.getByRole("menuitemradio", { name: "Done" })).not.toHaveAttribute("data-choice");
+    });
+  });
+
   describe("icon and caption", () => {
     it("renders the icon before the value", () => {
       renderButton("open", { icon: <svg data-testid="profile-icon" /> });

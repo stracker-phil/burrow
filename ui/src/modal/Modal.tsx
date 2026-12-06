@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import type { DataAttributes } from "../attributes";
 import { returnFocus } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 
@@ -11,10 +12,14 @@ export interface ModalProps {
   describedBy?: string;
   /** The sheet's name where it has no visible title. */
   label?: string;
+  /** `sheet`: padded, for a form or a message. `panel`: the sheet's surface without padding, laid out by its
+   *  content (a list with its own header). `bare`: no surface at all, for content that draws its own card. */
+  variant?: "sheet" | "panel" | "bare";
   /** Added to the sheet, for a sheet of its own size. */
   className?: string;
   /** A press on the scrim closes it; false for a sheet that must stay until it is answered. Default true. */
   dismissOnScrim?: boolean;
+  attributes?: DataAttributes;
   children: ReactNode;
 }
 
@@ -30,7 +35,7 @@ const isRecording = (target: EventTarget | null) => target instanceof Element &&
 /** A sheet over a scrim: Escape or a press on the scrim closes it, Tab stays inside, and focus returns to the element that opened it.
  *  With several overlays open only the topmost answers Escape: a menu or popover inside the sheet closes
  *  first, and a sheet under another stays. The strip at the top still drags the window. */
-export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, className, dismissOnScrim = true, children }: ModalProps) {
+export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, variant = "sheet", className, dismissOnScrim = true, attributes, children }: ModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   useOverlay("sheet", sheetRef);
   const onCloseRef = useRef(onClose);
@@ -85,8 +90,9 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label
     <div className="overlay" onMouseDown={(e) => dismissOnScrim && e.target === e.currentTarget && onClose()}>
       <div className="overlay__drag" data-tauri-drag-region />
       <div
+        {...attributes}
         ref={sheetRef}
-        className={className ? `sheet scroller ${className}` : "sheet scroller"}
+        className={["sheet", variant !== "sheet" && `sheet--${variant}`, "scroller", className].filter(Boolean).join(" ")}
         role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}

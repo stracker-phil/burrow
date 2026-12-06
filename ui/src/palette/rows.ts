@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import type { DataAttributes } from "../attributes";
 
 /** One result of a palette, as data: the app builds it from its commands, pages or search hits. */
 export interface PaletteRow {
@@ -22,7 +23,7 @@ export interface PaletteRow {
   /** Shown, but skipped by the keys and not run. */
   disabled?: boolean;
   /** `data-*` attributes for the row's element (a hook for the app's automation or hover styles). */
-  attributes?: Record<`data-${string}`, string>;
+  attributes?: DataAttributes;
 }
 
 /** The click or key press that ran a row, so the app can read its modifiers (⌘ opens in a new tab). */

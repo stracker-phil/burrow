@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { DataAttributes } from "../attributes";
 import { clampPaneSize } from "./usePaneSize";
 
 /** How far one arrow key press moves the edge. */
@@ -24,11 +25,12 @@ export interface SplitterProps {
   /** Its accessible name, e.g. "Sidebar width". */
   label: string;
   className?: string;
+  attributes?: DataAttributes;
 }
 
 /** The edge between two panes: dragging it resizes one of them inside `min` and `max`, the arrow keys do the
  *  same in steps, a double-click resets. The size is the app's (`usePaneSize`). */
-export function Splitter({ axis, paneAfter = false, size, min, max, onResize, onCommit, onReset, label, className }: SplitterProps) {
+export function Splitter({ axis, paneAfter = false, size, min, max, onResize, onCommit, onReset, label, className, attributes }: SplitterProps) {
   const sign = paneAfter ? -1 : 1;
   const drag = useRef<{ origin: number; size: number; last: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -66,6 +68,7 @@ export function Splitter({ axis, paneAfter = false, size, min, max, onResize, on
 
   return (
     <div
+      {...attributes}
       className={["splitter", `splitter--${axis}`, className].filter(Boolean).join(" ")}
       role="separator"
       tabIndex={0}

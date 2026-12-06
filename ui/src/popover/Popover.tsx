@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import type { DataAttributes } from "../attributes";
 import { returnFocus } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 
@@ -15,6 +16,7 @@ export interface PopoverProps {
   style?: CSSProperties;
   /** The area the popover stays inside, as a selector for an ancestor (a content panel); the window without it. */
   boundary?: string;
+  attributes?: DataAttributes;
   children: ReactNode;
 }
 
@@ -28,7 +30,7 @@ const isRecording = (target: EventTarget | null) => target instanceof Element &&
 /** A panel under its button, or at a point. Escape and a press outside close it; focus moves in and goes back to the button
  *  when it closes. A popover that would reach past its boundary opens toward the other side of its button
  *  instead, before it is drawn. While a menu or another popover is open above it, those close first. */
-export function Popover({ label, anchor, at, onClose, className, style, boundary, children }: PopoverProps) {
+export function Popover({ label, anchor, at, onClose, className, style, boundary, attributes, children }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   useOverlay("popover", ref);
   const onCloseRef = useRef(onClose);
@@ -88,7 +90,7 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
   }, [anchor]);
 
   return (
-    <div ref={ref} className={["popover", at && "popover--at", className].filter(Boolean).join(" ")} style={style} role="dialog" aria-label={label}>
+    <div {...attributes} ref={ref} className={["popover", at && "popover--at", className].filter(Boolean).join(" ")} style={style} role="dialog" aria-label={label}>
       {children}
     </div>
   );

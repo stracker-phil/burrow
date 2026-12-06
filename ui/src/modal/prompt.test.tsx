@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
@@ -42,6 +42,18 @@ describe("prompt", () => {
       expect(field()).toHaveValue("Herb bed");
       expect(field()).toHaveFocus();
       expect(action()).toBeEnabled();
+    });
+
+    it("puts the data attributes it is given on the sheet, with its field and buttons inside", () => {
+      render(<PromptHost />);
+
+      ask({ ...RENAME, attributes: { "data-sheet": "rename-list" } });
+
+      const sheet = screen.getByRole("dialog", { name: "Rename list" });
+      expect(sheet).toHaveAttribute("data-sheet", "rename-list");
+      expect(within(sheet).getByRole("textbox")).toBeInTheDocument();
+      expect(within(sheet).getByRole("button", { name: "Rename" })).toBeInTheDocument();
+      expect(within(sheet).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     });
 
     it("names the field by the title, or by the label when there is one", () => {

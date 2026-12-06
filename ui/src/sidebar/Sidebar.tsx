@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
 
 export interface SidebarTexts {
@@ -16,15 +17,16 @@ export interface SidebarProps {
   /** Fixed at the foot under a hairline: the Settings button, a profile or status. */
   footer?: ReactNode;
   className?: string;
+  attributes?: DataAttributes;
   texts?: Partial<SidebarTexts>;
 }
 
 /** The shell of a main window's sidebar: the strip beside the window buttons that drags the window, an
  *  optional header, the scrolling body and an optional foot. Its width, fill and rows are the app's. */
-export function Sidebar({ header, children, footer, className, texts }: SidebarProps) {
+export function Sidebar({ header, children, footer, className, attributes, texts }: SidebarProps) {
   const { label } = textsOf(TEXTS, texts);
   return (
-    <aside className={className ? `sidebar ${className}` : "sidebar"} aria-label={label}>
+    <aside {...attributes} className={className ? `sidebar ${className}` : "sidebar"} aria-label={label}>
       <div className="sidebar__strip" data-tauri-drag-region />
       {header !== undefined && <div className="sidebar__header">{header}</div>}
       <div className="sidebar__body scroller">{children}</div>

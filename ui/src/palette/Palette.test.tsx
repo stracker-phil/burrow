@@ -1017,6 +1017,14 @@ describe("Palette", () => {
     });
   });
 
+  describe("attributes", () => {
+    it("puts the data attributes it is given on the panel of the sheet", async () => {
+      await openPalette({ attributes: { "data-window": "quick-find" } });
+
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveAttribute("data-window", "quick-find");
+    });
+  });
+
   describe("variant panel", () => {
     function PanelHost({ open = true, ...rest }: { open?: boolean } & Partial<PaletteProps>) {
       return (
@@ -1046,6 +1054,12 @@ describe("Palette", () => {
 
       expect(openOverlays()).toHaveLength(0);
       expect(overlayTakesKeys()).toBe(false);
+    });
+
+    it("puts the data attributes it is given on the panel", () => {
+      render(<PanelHost attributes={{ "data-window": "quick-find" }} />);
+
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-window", "quick-find");
     });
 
     it("is not modal", () => {

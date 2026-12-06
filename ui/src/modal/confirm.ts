@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { DataAttributes } from "../attributes";
 
 /** A question that interrupts before something is lost. */
 export interface Question {
@@ -17,6 +18,8 @@ export interface Question {
   safe?: boolean;
   /** A press on the scrim answers false; false keeps the sheet until it is answered. Default true. */
   dismissOnScrim?: boolean;
+  /** On the sheet; its buttons are found inside it. */
+  attributes?: DataAttributes;
 }
 
 export interface Confirmation extends Question {

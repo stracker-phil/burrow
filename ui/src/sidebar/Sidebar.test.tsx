@@ -84,6 +84,12 @@ describe("Sidebar", () => {
     });
   });
 
+  it("puts the data attributes it is given on the aside", () => {
+    renderSidebar({ attributes: { "data-area": "lists" } });
+
+    expect(screen.getByRole("complementary", { name: "Sidebar" })).toHaveAttribute("data-area", "lists");
+  });
+
   it("scrolls its rows in the body", () => {
     renderSidebar();
 

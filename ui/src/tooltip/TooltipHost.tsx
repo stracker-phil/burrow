@@ -29,9 +29,10 @@ function takeTitle(element: Element) {
   if (!element.hasAttribute("aria-label") && !element.textContent?.trim()) element.setAttribute("aria-label", title);
 }
 
-/** Text that doesn't fit: cut with an ellipsis, or clamped to fewer lines. */
+/** Text that doesn't fit: cut with an ellipsis, or clamped to fewer lines. An element marked `data-reveals`
+ *  shows its whole text itself (it widens on hover), so it gets no tooltip for it. */
 function cutOff(element: Element): boolean {
-  if (!(element instanceof HTMLElement)) return false;
+  if (!(element instanceof HTMLElement) || element.hasAttribute("data-reveals")) return false;
   const style = getComputedStyle(element);
   if (style.textOverflow === "ellipsis" && element.scrollWidth > element.clientWidth) return true;
   const clamp = style.getPropertyValue("-webkit-line-clamp");

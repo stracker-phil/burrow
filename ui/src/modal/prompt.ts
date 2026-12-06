@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { DataAttributes } from "../attributes";
 
 /** A question answered with one line of text (a name for a new list, a new name for an old one). */
 export interface PromptQuestion {
@@ -11,6 +12,8 @@ export interface PromptQuestion {
   action: string;
   /** A press on the scrim answers null; false keeps the sheet until it is answered. Default true. */
   dismissOnScrim?: boolean;
+  /** On the sheet; its field and buttons are found inside it. */
+  attributes?: DataAttributes;
 }
 
 export interface OpenPrompt extends PromptQuestion {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openOverlays, Popover, resetOverlays, useOverlay } from "../index";
+import { openOverlays, Popover, resetOverlays, useOverlay, type DataAttributes } from "../index";
 
 /** Another popover-kind overlay an app might draw: a context menu, a date picker. */
 function OtherLayer({ onDone }: { onDone: () => void }) {
@@ -17,7 +17,7 @@ function OtherLayer({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Harness({ onClose, focusElsewhereOnClose = false }: { onClose: () => void; focusElsewhereOnClose?: boolean }) {
+function Harness({ onClose, focusElsewhereOnClose = false, attributes }: { onClose: () => void; focusElsewhereOnClose?: boolean; attributes?: DataAttributes }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const elsewhere = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -37,6 +37,7 @@ function Harness({ onClose, focusElsewhereOnClose = false }: { onClose: () => vo
           anchor={anchor}
           className="demo"
           style={{ width: 320 }}
+          attributes={attributes}
           onClose={() => {
             onClose();
             if (focusElsewhereOnClose) elsewhere.current?.focus();
@@ -57,7 +58,7 @@ function Harness({ onClose, focusElsewhereOnClose = false }: { onClose: () => vo
   );
 }
 
-async function openPopover(options: { focusElsewhereOnClose?: boolean } = {}) {
+async function openPopover(options: { focusElsewhereOnClose?: boolean; attributes?: DataAttributes } = {}) {
   const onClose = vi.fn();
   render(<Harness onClose={onClose} {...options} />);
   await userEvent.click(screen.getByRole("button", { name: "Columns" }));
@@ -83,6 +84,12 @@ describe("Popover", () => {
       const panel = screen.getByRole("dialog");
       expect(panel).toHaveClass("demo");
       expect(panel).toHaveStyle({ width: "320px" });
+    });
+
+    it("puts the data attributes it is given on the dialog", async () => {
+      await openPopover({ attributes: { "data-panel": "columns" } });
+
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-panel", "columns");
     });
 
     it("registers a popover overlay with the panel as its element while open", async () => {

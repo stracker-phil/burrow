@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -56,6 +56,41 @@ describe("SegmentedControl", () => {
       render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" labels={{ a: "Alpha" }} onChange={() => {}} />);
 
       expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Alpha", "B"]);
+    });
+
+    it("renders a label that is a React node inside its button", () => {
+      render(
+        <SegmentedControl
+          label="Mode"
+          options={["a", "b"] as const}
+          value="a"
+          labels={{
+            a: (
+              <>
+                Alpha <kbd>⌘1</kbd>
+              </>
+            ),
+          }}
+          onChange={() => {}}
+        />,
+      );
+
+      const button = screen.getByRole("button", { name: /Alpha/ });
+      expect(within(button).getByText("⌘1").tagName).toBe("KBD");
+      expect(screen.getByRole("button", { name: "B" })).toBeInTheDocument();
+    });
+
+    it("puts the data attributes it is given on the group", () => {
+      render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" attributes={{ "data-switch": "mode" }} onChange={() => {}} />);
+
+      expect(screen.getByRole("group", { name: "Mode" })).toHaveAttribute("data-switch", "mode");
+    });
+
+    it("puts an option's data attributes on its button only", () => {
+      render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" optionAttributes={{ b: { "data-option": "beta" } }} onChange={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "B" })).toHaveAttribute("data-option", "beta");
+      expect(screen.getByRole("button", { name: "A" })).not.toHaveAttribute("data-option");
     });
 
     it("gives a button its title", () => {

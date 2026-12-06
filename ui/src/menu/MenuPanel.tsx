@@ -253,6 +253,7 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
   const classes = ["menu__item", item.danger && "menu__item--danger", item.detail && "menu__item--detail"].filter(Boolean).join(" ");
   return (
     <button
+      {...item.attributes}
       type="button"
       role={role}
       tabIndex={-1}

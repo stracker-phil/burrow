@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import type { DataAttributes } from "../attributes";
 import { returnFocus } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 import { textsOf } from "../texts";
@@ -50,6 +51,8 @@ export interface PaletteProps {
   variant?: "sheet" | "panel";
   /** Shows the `empty` text for an empty field too; without it only a query that leaves no row says so. */
   emptyOnBlank?: boolean;
+  /** On the panel. */
+  attributes?: DataAttributes;
   texts?: Partial<PaletteTexts>;
 }
 
@@ -71,6 +74,7 @@ export function Palette({
   footer,
   variant = "sheet",
   emptyOnBlank = false,
+  attributes,
   texts,
 }: PaletteProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -131,6 +135,7 @@ export function Palette({
 
   const panel = (
     <div
+      {...attributes}
       ref={panelRef}
       className={sheet ? "palette__panel" : "palette__panel palette__panel--fill"}
       role="dialog"

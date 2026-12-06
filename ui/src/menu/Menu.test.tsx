@@ -1008,6 +1008,34 @@ describe("Menu", () => {
     });
   });
 
+  describe("row attributes", () => {
+    it("puts a row's data attributes on its button only", () => {
+      render(<MenuHost />);
+
+      show([{ text: "Archive", attributes: { "data-action": "archive" } }, { text: "Export" }]);
+
+      expect(row("Archive")).toHaveAttribute("data-action", "archive");
+      expect(row("Export")).not.toHaveAttribute("data-action");
+    });
+
+    it("keeps its own data-index over one the app gives", () => {
+      render(<MenuHost />);
+
+      show([{ text: "Archive" }, { text: "Export", attributes: { "data-index": "99" } }]);
+
+      expect(row("Export")).toHaveAttribute("data-index", "1");
+    });
+
+    it("keeps its own data-active over one the app gives while the row is highlighted", async () => {
+      render(<MenuHost />);
+      show([{ text: "Archive", attributes: { "data-active": "never" } }]);
+
+      await userEvent.hover(row("Archive"));
+
+      expect(row("Archive")).toHaveAttribute("data-active", "true");
+    });
+  });
+
   describe("indent", () => {
     it("moves a row in by the levels it is given", () => {
       render(<MenuHost />);

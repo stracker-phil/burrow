@@ -55,6 +55,22 @@ describe("Splitter", () => {
     });
   });
 
+  describe("attributes", () => {
+    it("puts the data attributes it is given on the separator", () => {
+      renderSplitter({ attributes: { "data-testid-hook": "sidebar-edge" } });
+
+      expect(separator()).toHaveAttribute("data-testid-hook", "sidebar-edge");
+    });
+
+    it("keeps its own data-dragging over one the app gives while dragging", () => {
+      renderSplitter({ attributes: { "data-dragging": "never" } });
+
+      pointer("pointerdown", { clientX: 100, clientY: 100 });
+
+      expect(separator()).toHaveAttribute("data-dragging", "true");
+    });
+  });
+
   describe("dragging", () => {
     it("hands the size under the pointer to onResize while it moves", async () => {
       const { onResize } = renderSplitter();

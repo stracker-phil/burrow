@@ -12,6 +12,9 @@
     padding: calc(20 * var(--px)); border-radius: var(--radius-lg); outline: none; background: var(--panel-bg); box-shadow: var(--shadow-popover);
     color: var(--text); font-size: var(--fs-body); animation: rise-in var(--motion-slow) var(--ease-out);
   }
+  /* A panel lays itself out; a bare sheet draws no surface either. */
+  .sheet--panel, .sheet--bare { padding: 0; gap: 0; }
+  .sheet--bare { border-radius: 0; background: none; box-shadow: none; }
   .sheet--narrow { --sheet-width: calc(420 * var(--px)); }
   /* A sheet scrolls rather than squeezes: its parts keep their height. */
   .sheet > * { flex-shrink: 0; }

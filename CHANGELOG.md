@@ -12,6 +12,11 @@ release collects under **Unreleased**.
 - `burrow-tauri`: `log::log_builder_routing` gives one log target a file of its own;
   `autostart::plugin_with_debug_agent` lets a debug build use its own LaunchAgent; `SettingsWindow::prepare`
   builds or routes the window without showing it.
+- `@burrow/ui`: `attributes` (`data-*`, the `DataAttributes` type) on `Modal`, `Popover`, `Sidebar`, `Splitter`,
+  `ShortcutsDialog`, `Palette`, `PopUpButton` and its options, `SegmentedControl` and its options
+  (`optionAttributes`), `MenuItem`, `confirm()` and `prompt()`; `data-page` on the Settings nav buttons;
+  `Modal` `variant` (`panel`, `bare`); `SegmentedControl` `labels` may be nodes; `TooltipHost` leaves cut-off
+  text marked `data-reveals` alone; `useAutosave` (with `maxWaitMs`) and `useApiResult`.
 
 ### Behavior changes
 

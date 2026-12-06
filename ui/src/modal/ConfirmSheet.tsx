@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
 import { useConfirmation } from "./confirm";
 import { Modal } from "./Modal";
@@ -24,16 +25,17 @@ export interface ConfirmSheetProps {
   onConfirm: () => void;
   /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
   dismissOnScrim?: boolean;
+  attributes?: DataAttributes;
   texts?: Partial<ConfirmTexts>;
 }
 
 /** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts
  *  unless `defaultButton` is "action") and the red action button, or a primary one when nothing is lost. */
-export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, texts }: ConfirmSheetProps) {
+export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, attributes, texts }: ConfirmSheetProps) {
   const id = useId();
   const cancelLabel = cancel ?? textsOf(TEXTS, texts).cancel;
   return (
-    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} onClose={onCancel}>
+    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} attributes={attributes} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
       {items && items.length > 0 && (
@@ -69,6 +71,7 @@ export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
       items={confirmation.items}
       safe={confirmation.safe}
       dismissOnScrim={confirmation.dismissOnScrim}
+      attributes={confirmation.attributes}
       onCancel={() => confirmation.answer(false)}
       onConfirm={() => confirmation.answer(true)}
       texts={texts}

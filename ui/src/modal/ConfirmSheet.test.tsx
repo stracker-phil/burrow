@@ -34,6 +34,15 @@ describe("ConfirmSheet", () => {
     expect(screen.getByRole("button", { name: "Delete Note" })).toBeInTheDocument();
   });
 
+  it("puts the data attributes it is given on the sheet, with its buttons inside", () => {
+    render(<ConfirmSheet {...question} attributes={{ "data-sheet": "delete-note" }} onCancel={() => {}} onConfirm={() => {}} />);
+
+    const sheet = screen.getByRole("alertdialog");
+    expect(sheet).toHaveAttribute("data-sheet", "delete-note");
+    expect(within(sheet).getByRole("button", { name: "Delete Note" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+
   it("cancels from the Cancel button", async () => {
     const { onCancel, onConfirm } = renderSheet();
 

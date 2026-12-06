@@ -37,6 +37,9 @@ export {
 } from "./keys/dispatch";
 export { useAutoGrow } from "./hooks/useAutoGrow";
 export { useDebounced } from "./hooks/useDebounced";
+export { useApiResult, type ApiResult, type ApiResultOptions } from "./hooks/useApiResult";
+export { useAutosave, type Autosave, type AutosaveOptions } from "./hooks/useAutosave";
+export type { DataAttributes } from "./attributes";
 export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
 export { useListKeys, type ListKeysOptions } from "./list/useListKeys";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";

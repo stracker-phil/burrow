@@ -90,6 +90,44 @@ describe("Modal", () => {
     });
   });
 
+  describe("attributes", () => {
+    it("puts the data attributes it is given on the sheet", () => {
+      renderModal({ attributes: { "data-sheet": "rename" } });
+
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-sheet", "rename");
+    });
+  });
+
+  describe("variant", () => {
+    it("is the padded sheet by default", () => {
+      renderModal();
+
+      const sheet = screen.getByRole("dialog");
+      expect(sheet).toHaveClass("sheet");
+      expect(sheet).not.toHaveClass("sheet--panel");
+      expect(sheet).not.toHaveClass("sheet--bare");
+    });
+
+    it.each([
+      ["panel", "sheet--panel", "sheet--bare"],
+      ["bare", "sheet--bare", "sheet--panel"],
+    ] as const)("adds the %s modifier for variant %s", (variant, added, other) => {
+      renderModal({ variant });
+
+      const sheet = screen.getByRole("dialog");
+      expect(sheet).toHaveClass("sheet", added);
+      expect(sheet).not.toHaveClass(other);
+    });
+
+    it.each(["sheet", "panel", "bare"] as const)("still closes on Escape for variant %s", async (variant) => {
+      const { onClose } = renderModal({ variant });
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
   describe("focus", () => {
     it("moves focus to its first control when it opens", async () => {
       render(<Opener />);

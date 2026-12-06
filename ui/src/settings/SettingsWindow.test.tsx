@@ -231,6 +231,14 @@ describe("SettingsWindow", () => {
       expect(unnamed).toHaveTextContent(/^Sync$/);
     });
 
+    it("marks each page's button with the page id in data-page", () => {
+      render(<Harness />);
+
+      expect(within(nav()).getByRole("button", { name: "General" })).toHaveAttribute("data-page", "general");
+      expect(within(nav()).getByRole("button", { name: "Appearance" })).toHaveAttribute("data-page", "appearance");
+      expect(within(nav()).getByRole("button", { name: "Sync" })).toHaveAttribute("data-page", "sync");
+    });
+
     it("marks the current page", () => {
       render(<Harness initialPage="appearance" />);
 
@@ -345,6 +353,17 @@ describe("SettingsWindow", () => {
 
       const hit = within(nav()).getByRole("button", { name: "Language, General" });
       expect(hit).toHaveTextContent("GeneralLanguage");
+    });
+
+    it("marks no row hit with a data-page, but a page hit with its id", async () => {
+      render(<Harness />);
+
+      await userEvent.type(field(), "lang");
+
+      expect(within(nav()).getByRole("button", { name: "Language, General" })).not.toHaveAttribute("data-page");
+      await userEvent.clear(field());
+      await userEvent.type(field(), "theme");
+      expect(within(nav()).getByRole("button", { name: "Appearance" })).toHaveAttribute("data-page", "appearance");
     });
 
     it("shows No Results when nothing matches", async () => {

@@ -176,6 +176,12 @@ describe("ShortcutsDialog", () => {
       expect(onClose).toHaveBeenCalled();
     });
 
+    it("puts the data attributes it is given on the sheet", () => {
+      open({ attributes: { "data-sheet": "shortcuts" } });
+
+      expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toHaveAttribute("data-sheet", "shortcuts");
+    });
+
     it("closes on Escape", async () => {
       const onClose = vi.fn();
       open({ onClose });

@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import type { DataAttributes } from "../attributes";
 
 /** A row of a menu: runs `run` when chosen, or opens `items` as a submenu. */
 export interface MenuItem {
@@ -21,6 +22,7 @@ export interface MenuItem {
   danger?: boolean;
   /** How many levels the row's icon and text are moved in, for a tree shown as a flat menu. */
   indent?: number;
+  attributes?: DataAttributes;
   run?: () => void;
   items?: MenuEntry[];
 }

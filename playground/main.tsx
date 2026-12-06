@@ -125,7 +125,7 @@ function Bomb(): ReactNode {
 }
 
 function Overlays() {
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<"sheet" | "panel" | "bare" | null>(null);
   const [popover, setPopover] = useState(false);
   const [crash, setCrash] = useState(false);
   const [answer, setAnswer] = useState("");
@@ -137,8 +137,14 @@ function Overlays() {
   return (
     <Section title="Overlays">
       <div className="playground__row">
-        <button className="btn" title="Opens a sheet with a field and two buttons" onClick={() => setSheet(true)}>
+        <button className="btn" title="Opens a sheet with a field and two buttons" onClick={() => setSheet("sheet")}>
           Open sheet
+        </button>
+        <button className="btn" title="The sheet's surface without padding, laid out by a list" onClick={() => setSheet("panel")}>
+          Panel sheet
+        </button>
+        <button className="btn" title="No surface: the content draws its own card" onClick={() => setSheet("bare")}>
+          Bare sheet
         </button>
         <button className="btn" onClick={() => void ask()}>
           Confirm
@@ -179,16 +185,38 @@ function Overlays() {
           <Bomb />
         </ErrorBoundary>
       )}
-      {sheet && (
-        <Modal labelledBy="demo-sheet-title" onClose={() => setSheet(false)}>
+      {sheet === "sheet" && (
+        <Modal labelledBy="demo-sheet-title" onClose={() => setSheet(null)} attributes={{ "data-demo": "rename" }}>
           <h2 id="demo-sheet-title">Rename list</h2>
           <input className="input" defaultValue="Errands" aria-label="Name" />
           <div className="sheet__actions">
-            <button className="btn" onClick={() => setSheet(false)}>
+            <button className="btn" onClick={() => setSheet(null)}>
               Cancel
             </button>
-            <button className="btn btn--primary" onClick={() => setSheet(false)}>
+            <button className="btn btn--primary" onClick={() => setSheet(null)}>
               Rename
+            </button>
+          </div>
+        </Modal>
+      )}
+      {sheet === "panel" && (
+        <Modal labelledBy="demo-panel-title" onClose={() => setSheet(null)} variant="panel">
+          <h2 id="demo-panel-title" style={{ padding: "12px 16px" }}>
+            Move to list
+          </h2>
+          {["Errands", "Garden", "Reading"].map((name) => (
+            <button key={name} className="btn" style={{ margin: "0 16px 8px" }} onClick={() => setSheet(null)}>
+              {name}
+            </button>
+          ))}
+        </Modal>
+      )}
+      {sheet === "bare" && (
+        <Modal labelledBy="demo-bare-title" onClose={() => setSheet(null)} variant="bare">
+          <div className="playground__panel">
+            <h2 id="demo-bare-title">A card of its own</h2>
+            <button className="btn" onClick={() => setSheet(null)}>
+              Close
             </button>
           </div>
         </Modal>

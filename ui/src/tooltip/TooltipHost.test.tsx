@@ -216,6 +216,34 @@ describe("TooltipHost", () => {
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     });
 
+    it("is left to an element marked data-reveals, which shows its whole text itself", async () => {
+      render(
+        <>
+          <span data-reveals="">{TITLE}</span>
+          <TooltipHost />
+        </>,
+      );
+
+      await hover(ellipsis(screen.getByText(TITLE), 300, 100));
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("still shows for the same element without the mark", async () => {
+      render(
+        <>
+          <span data-reveals="">Marked name that does not fit</span>
+          <span>{TITLE}</span>
+          <TooltipHost />
+        </>,
+      );
+      ellipsis(screen.getByText("Marked name that does not fit"), 300, 100);
+
+      await hover(ellipsis(screen.getByText(TITLE), 300, 100));
+
+      expect(screen.getByRole("tooltip")).toHaveTextContent(TITLE);
+    });
+
     it("takes precedence over a title around it", async () => {
       render(
         <>

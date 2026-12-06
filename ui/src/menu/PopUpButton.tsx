@@ -1,5 +1,6 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useCallback, useState, type ReactNode, type Ref } from "react";
+import type { DataAttributes } from "../attributes";
 import { openMenu, useMenuOpenOn, type MenuEntry } from "./menuState";
 
 export interface PopUpOption<T extends string | number> {
@@ -9,6 +10,8 @@ export interface PopUpOption<T extends string | number> {
   disabled?: boolean;
   /** The menu row's tooltip (the full path behind a short name). */
   title?: string;
+  /** On the option's menu row. */
+  attributes?: DataAttributes;
 }
 
 /** Choices under a caption, e.g. the light and the dark schemes. */
@@ -40,6 +43,8 @@ export interface PopUpButtonProps<T extends string | number> {
   icon?: ReactNode;
   /** Before the value, muted: what the choice is ("Profile"). */
   caption?: string;
+  /** On the button; an option's own go on its menu row. */
+  attributes?: DataAttributes;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -60,6 +65,7 @@ export function PopUpButton<T extends string | number>({
   mono,
   icon,
   caption,
+  attributes,
   ref,
 }: PopUpButtonProps<T>) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
@@ -80,6 +86,7 @@ export function PopUpButton<T extends string | number>({
     const row = (o: PopUpOption<T>): MenuEntry => ({
       text: o.label,
       title: o.title,
+      attributes: o.attributes,
       checked: o.value === value,
       enabled: !o.disabled,
       run: () => {
@@ -97,6 +104,7 @@ export function PopUpButton<T extends string | number>({
 
   return (
     <button
+      {...attributes}
       ref={attach}
       type="button"
       id={id}

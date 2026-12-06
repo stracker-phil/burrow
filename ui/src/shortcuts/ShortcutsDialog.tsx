@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import type { DataAttributes } from "../attributes";
 import { usePageCommands } from "../commands/hooks";
 import { bindingOf, type PageCommand } from "../commands/registry";
 import { activePageScopes, getPageScope, scopeDepth } from "../commands/scopes";
@@ -23,6 +24,7 @@ export interface ShortcutsDialogProps {
   scopes?: readonly string[];
   /** A group's heading for a scope id; the scope's registered label without it. */
   scopeLabel?: (scope: string) => string;
+  attributes?: DataAttributes;
   texts?: Partial<ShortcutsTexts>;
 }
 
@@ -49,7 +51,7 @@ function groupsOf(commands: readonly PageCommand[], scopes: readonly string[]): 
 
 /** The `?` overview: every page command that has a key now, grouped by the scopes that apply, read from the
  *  window's command registry. The app opens it from a command (`aboveOverlays`, so the key closes it again). */
-export function ShortcutsDialog({ onClose, scopes, scopeLabel, texts }: ShortcutsDialogProps) {
+export function ShortcutsDialog({ onClose, scopes, scopeLabel, attributes, texts }: ShortcutsDialogProps) {
   const id = useId();
   const { title, close, window: windowLabel } = textsOf(TEXTS, texts);
   const commands = usePageCommands();
@@ -57,7 +59,7 @@ export function ShortcutsDialog({ onClose, scopes, scopeLabel, texts }: Shortcut
   const [atOpen] = useState(activePageScopes);
   const heading = (scope: string | undefined) => (scope === undefined ? windowLabel : (scopeLabel?.(scope) ?? getPageScope(scope)?.label ?? scope));
   return (
-    <Modal className="shortcuts" labelledBy={`${id}-title`} onClose={onClose}>
+    <Modal className="shortcuts" attributes={attributes} labelledBy={`${id}-title`} onClose={onClose}>
       <h2 id={`${id}-title`}>{title}</h2>
       {/* Only the list scrolls: Close stays in view. */}
       <div className="shortcuts__list scroller">
