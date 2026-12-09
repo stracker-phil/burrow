@@ -38,7 +38,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | A searchable menu that can create an entry, and a combobox on it | TimeTracker pickers, Taskboard tags, Launcher | `openMenu({ search })` filters only; needs a create row and a field-anchored variant |
 | `PopUpButton` action rows, captions, key hints and the toolbar look | Claude Manager (toolbar project and profile buttons) | A pop-up is a value choice; a toolbar menu button is `openMenu` on a button today |
 | A date formatter like `NSDateFormatter`, with a fixed form under `test-util` | Claude Manager (`time_format.rs`), TimeTracker (`calendar/locale.rs`) | Needs Objective-C bindings in `burrow-core`; compare the two apps' first |
-| A check that every registered Tauri command has a caller | none yet | New |
 | `timeAgo` for future times ("in 3 d") and in steps without dates (d, mo, y) | DataBee (`relativeTime`) | Rounds where `timeAgo` floors; compare with the other apps' relative times |
 | Settings saved against a base: the page's edit applied to the current model, not over it | Daybook (`update_settings`) | `JsonStore::update` with a patch closure already applies to the current value; compare how the other apps send settings before adding a merge |
 | A bus run that knows its caller, and a status the page decides | DataBee (`bus/mod.rs`, `runMenuCommand`) | A menu click forwards to the page while the CLI waits for its answer; changes `Run` for every app |
@@ -55,4 +54,3 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | `clean-up-code` skill | into the plugin as is |
 | Shared scripts | `release.sh`, `install.sh` and the signing scripts into the plugin, configured by bundle id; an "adopt step" skill with the rules every adoption step repeats |
 | Dev hooks over the debug socket | `menu dump` (the plan as JSON), `menu click <id>` (through `MenuBar::clicked`), `screenshot <window label>`, `key <chord>`, in `burrow-tauri`'s `dev`; one `burrow dev` CLI that finds the debug app by bundle id, instead of AppleScript (which matched the release app by process name) and `pgrep` patterns that miss launches with options |
-| Template drift check | a quick plugin command that compares an app with `templates/`; `align` covers it inside a full audit |

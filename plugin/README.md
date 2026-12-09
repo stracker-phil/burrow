@@ -12,6 +12,7 @@ code is.
 | Hardening | `skills/app-blueprint/references/hardening.md` | The rules the code reviews produced |
 | Apps | `skills/app-blueprint/references/apps.md` | The apps, their paths, identity conventions |
 | Templates | `skills/app-blueprint/templates/` | Process files, scripts and config a new app copies |
+| Checks | `skills/app-blueprint/scripts/` | `drift.ts` and `unused-commands.ts`, run with `bun` on an app's folder during `align` |
 
 ## Install
 

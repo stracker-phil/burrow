@@ -49,7 +49,7 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 |---|---|
 | `.claude-plugin/marketplace.json` | The marketplace: one plugin, `burrow`, from `./plugin` |
 | `plugin/.claude-plugin/plugin.json` | The plugin manifest |
-| `plugin/skills/app-blueprint/` | The blueprint skill: `SKILL.md`, `references/` (catalog, ux, hardening, apps, procedures), `templates/` |
+| `plugin/skills/app-blueprint/` | The blueprint skill: `SKILL.md`, `references/` (catalog, ux, hardening, apps, procedures), `templates/`, `scripts/` (the align checks) |
 | `ui/src/index.ts` | The public API of `@burrow/ui` ([ui.md](ui.md)) |
 | `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `overlay`, `keys`, `commands`, `palette`, `settings`, `theme`, `modal`, `popover`, `toasts`, `tooltip`, `error`, `menu`, `segmented`, `motion`, `window`, `rank` |
 | `ui/src/query/` | The TanStack Query helpers, exported as `@burrow/ui/query` and never from `index.ts` |
