@@ -35,12 +35,16 @@ For the target app (default: the current repository):
 3. Audit the code against `references/hardening.md`, rule by rule, using each rule's Check column; read the
    app's `review-<app>.md` first (its Open table is already known and goes into the plan as it stands, its
    Fixed table is spot-checked). Report a violation with file, symbol and the concrete failure. The quick
-   ones: sync commands that do I/O, a lock held across a menu or tray call, a fixed temp name, the mode of
+   ones: `bun <skill folder>/scripts/unused-commands.ts <app folder>` (Tauri commands no page code names: each
+   goes or gets its caller), sync commands that do I/O, a lock held across a menu or tray call, a fixed temp name, the mode of
    the database files, what a second process loads, deferred write transactions, what a link can do,
    `Command` arguments without `--`, log lines with interpolated text, the key handler (overlay, `repeat`,
    `isComposing`), `invalidateQueries` with `cancelRefetch: false`, views without `key={id}`, intervals in
    hidden windows.
-4. Diff the process files (`CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/rules/*`, `.claude/agents/*`,
+4. Run `bun <skill folder>/scripts/drift.ts <app folder>` (with `--diff` for the lines): it fills in the
+   app's names from its Tauri config and lists every template file as missing, same or differs, taking
+   `__FILL: …__`, `__DESCRIPTION__` and `__AUTHOR__` as the app's own text. Then judge what differs.
+   Diff the process files (`CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.claude/rules/*`, `.claude/agents/*`,
    `.claude/skills/*`, `scripts/**`, `package.json` scripts, `.cargo/config.toml`, both Tauri configs,
    `docs/README.md`, `docs/adr/README.md`) against `templates/`, after replacing the app's names with the placeholders of
    `new-app.md` → Copy the templates (`__FILL: …__` markers stand for app-specific text; the sibling

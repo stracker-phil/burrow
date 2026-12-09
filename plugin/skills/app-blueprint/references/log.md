@@ -2,6 +2,10 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-09: new `scripts/` with `drift.ts` (lists each template file as missing, same or differs in an
+  app, names filled in, free text taken as the app's) and `unused-commands.ts` (registered Tauri commands no
+  page code names); align.md steps 3 and 4 and SKILL.md → Files run them. From Burrow's roadmap (the
+  template drift check, the command caller check); Hamster's `pdf_view_visible` is the first finding.
 - 2026-12-05: ux.md → metrics: `--px` is `calc(1rem / <base size>)`, the divisor being the app's root size
   (`14` for 14px, `13` for 13px), not a fixed 14. From Daybook's adoption feedback.
 - 2026-12-04: adoption and upgrade process (upgrade.md, align.md, SKILL.md, decisions.md → Plan, template

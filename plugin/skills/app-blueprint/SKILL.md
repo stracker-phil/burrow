@@ -24,6 +24,7 @@ latest state and older apps can be brought up to date.
 | `references/record.md` | Who changes the catalog and how | Mode `record`, or any wish to change this skill |
 | `references/log.md` | Every approved catalog change, newest first | Mode `record`; when asked how a decision came about |
 | `templates/` | Process files, scripts and config with placeholders (table in `references/new-app.md` → Copy the templates) | Mode `new`; `align` diffs against it |
+| `scripts/` | `drift.ts` (an app's process files against `templates/`), `unused-commands.ts` (registered Tauri commands no page names); run with `bun`, the app's folder as argument | `align` (and so `upgrade`) |
 
 ## Modes
 
