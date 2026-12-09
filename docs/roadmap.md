@@ -41,7 +41,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | A check that every registered Tauri command has a caller | none yet | New |
 | `timeAgo` for future times ("in 3 d") and in steps without dates (d, mo, y) | DataBee (`relativeTime`) | Rounds where `timeAgo` floors; compare with the other apps' relative times |
 | Settings saved against a base: the page's edit applied to the current model, not over it | Daybook (`update_settings`) | `JsonStore::update` with a patch closure already applies to the current value; compare how the other apps send settings before adding a merge |
-| A supervised task that restarts after a panic | TimeTracker, DataBee (`supervise.rs`) | Two copies; take the more complete one |
 | A bus run that knows its caller, and a status the page decides | DataBee (`bus/mod.rs`, `runMenuCommand`) | A menu click forwards to the page while the CLI waits for its answer; changes `Run` for every app |
 | Notification settings as a Status row (authorization, alert style) | Daybook | Needs `UNUserNotificationCenter` bindings in `burrow-tauri` |
 | Deep links: parse, log an unknown action unnamed, hand to the bus | Daybook (`deep_link.rs`) | Compare Taskboard's and Launcher's |

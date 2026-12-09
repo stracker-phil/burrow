@@ -7,6 +7,9 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-core`: `task::restart_on_panic` runs a background loop again after a panic; `burrow-tauri`:
+  `task::supervise` spawns it on Tauri's runtime.
+
 ### Behavior changes
 
 None yet.
