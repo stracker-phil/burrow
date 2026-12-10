@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.9.0 (2026-12-10)
+
 - `burrow-core`: `task::restart_on_panic` runs a background loop again after a panic; `burrow-tauri`:
   `task::supervise` spawns it on Tauri's runtime.
 - `bun run check:playground` clicks every playground control twice in headless Chrome and lists what moved.
