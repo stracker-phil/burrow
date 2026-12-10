@@ -34,6 +34,7 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`⇧�
 | Palette (D1) | few renames; add `--text-strong`, `--fill-pressed`, `--control*`, `--field*`, `--knob`, `--focus-ring-color` |
 | Classes (D2) | `field` → `input`, `kbd` → `keycap` |
 | Texts (D3) | passes `useT()` texts in every wrapper |
+| Language switch | Burrow re-reads `texts` on every render, so a wrapper passing `useT()` switches with it; besides that: `setTimeLocale` and `timeAgo`/`shortWhen` `texts` per language; `Native::with_text` for every macOS menu item; the Settings window retitled by the app (`SettingsWindow` sets its title once); own `From` impls instead of `from_burrow_errors!` for errors the window shows (`SaveError`, `BusError`, `KeyRefusal`, `AutostartError` display English). Stays English as today: key names in labels (`Space`). An open `confirm()`, `prompt()`, toast or menu keeps the language it opened in |
 | Menus | `texts`; the PDF view reads `useOverlays()`; the store fields go |
 | Settings | reshape `Segmented` call sites, pass texts |
 | Commands (D5) | `commands/`, `menu/` and the keybindings file move to the bus |
