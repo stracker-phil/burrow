@@ -1,16 +1,11 @@
 # Roadmap
 
-What is still to do: the next steps, the modules that may move in, and the plugin's open items. What Burrow
-has is in [ui.md](ui.md) and [crates.md](crates.md), what each release brought in `CHANGELOG.md`, and what an
-app changes when it adopts in [adoption-notes.md](adoption-notes.md). A row leaves this page when its work
-lands; [extracting.md](extracting.md) is the procedure.
-
-## Next
-
-| # | Step | Notes |
-|---|---|---|
-| 1 | Taskboard, TimeTracker and Claude Manager move to the newest tag through the plugin's `upgrade` mode | What the mode misses goes into `upgrade.md` |
-| 2 | Hamster, then Launcher, Daybook and DataBee adopt | One plan per app, from the start prompt in [adopting.md](adopting.md); what does not fit comes back here as a change and a new tag. DataBee is the oldest and has the most to rename |
+Burrow's own open work: the modules that may move in, each waiting on what the row says holds it back, and
+the plugin's open items. Work in the apps (upgrades, adoptions) is not listed here: [adopting.md](adopting.md)
+has the order and the start prompt. What Burrow has is in [ui.md](ui.md) and [crates.md](crates.md), what each
+release brought in `CHANGELOG.md`, and what an app changes when it adopts in
+[adoption-notes.md](adoption-notes.md). A row leaves this page when its work lands;
+[extracting.md](extracting.md) is the procedure.
 
 ## Candidates
 

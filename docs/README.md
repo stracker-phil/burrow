@@ -14,7 +14,7 @@ For developers and coding agents working on Burrow or adopting it in an app. Wha
 | [releasing.md](releasing.md) | Versions, tags, the changelog and migration notes |
 | [testing.md](testing.md) | The suites, the agents, the repository checks, the playground |
 | [adoption-notes.md](adoption-notes.md) | For an app's first adoption: the decisions the shared code rests on, what each app and each module changes |
-| [roadmap.md](roadmap.md) | What is still to do: next steps, candidates to move in, the plugin's open items |
+| [roadmap.md](roadmap.md) | Burrow's open work: candidates to move in, the plugin's open items |
 | [adr/](adr/README.md) | Decisions about Burrow itself |
 
 The family's decisions about the apps (architecture, UX, security, release, process) are not here: they are
