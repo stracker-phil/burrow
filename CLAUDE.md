@@ -82,6 +82,7 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `bun run lint`: tsc, ESLint and clippy (warnings are errors)
 - `cargo fmt --all`: Rust formatting, before lint
 - `bun run playground`: the component playground on <http://localhost:1430>
+- `bun run check:playground`: every playground control clicked twice in headless Chrome; lists what moved
 - `scripts/release.sh major|minor|patch`: checks the changelog, sets one version everywhere, commits
   "Release X.Y.Z" and tags `vX.Y.Z` (ADR 0006); never pushes
 

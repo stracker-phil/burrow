@@ -9,10 +9,12 @@ release collects under **Unreleased**.
 
 - `burrow-core`: `task::restart_on_panic` runs a background loop again after a panic; `burrow-tauri`:
   `task::supervise` spawns it on Tauri's runtime.
+- `bun run check:playground` clicks every playground control twice in headless Chrome and lists what moved.
 
 ### Behavior changes
 
-None yet.
+- `InlineText`: the field keeps the size of the text it replaces, so nothing beside or under it moves when
+  editing starts. Check: click a title next to a button; the button stays put.
 
 ### Migration
 

@@ -13,6 +13,7 @@ stay out of the main context ([`.claude/rules/testing.md`](../.claude/rules/test
 | `bun run lint` | `tsc --noEmit`, `eslint .`, `cargo clippy --workspace --lib -- -D warnings` |
 | `cargo fmt --all` | Rust formatting (run before lint) |
 | `bun run playground` | the component playground on <http://localhost:1430> |
+| `bun run check:playground [folder]` | clicks every control twice in headless Chrome, in both schemes, and lists what moved beside it |
 
 ## Agents
 
@@ -69,3 +70,10 @@ button switches its palette (`playground/palette.css`, the only file in the repo
 literal). It is where a component is built and clicked through before an app adopts it; it ships to no one.
 A new component adds its section to `playground/main.tsx` and, for a new stylesheet, its `@import` to
 `ui/src/styles/index.css`.
+
+`bun run check:playground` (`playground/check/`) drives the page in headless Chrome over its DevTools port: it
+clicks every control in a section twice, closes what opened with Escape, and lists each control whose box
+changed beside the clicked one (scrolling taken out), the controls a click replaced, and the console errors.
+It starts the playground when it isn't running and saves a screenshot per opened overlay and per scheme.
+Expected entries are the error-boundary demo and a field replacing its text; anything else is a
+stable-controls break. Chrome is taken from `/Applications` or `$CHROME`.

@@ -9,5 +9,5 @@ catalog `motion-and-stable-controls`):
 - Toggles keep their size (state by color, not by an added icon); optional buttons keep their slot.
 - What appears fades in; what moves glides; folding into "…" follows the window width only.
 
-Before finishing a UI change, click every new or changed control twice in the playground (`bun run
-playground`) and check that nothing beside it moved.
+Before finishing a UI change, run `bun run check:playground`: it clicks every control of the playground twice
+in both schemes and lists what moved beside it.

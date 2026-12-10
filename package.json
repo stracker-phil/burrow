@@ -26,6 +26,7 @@
     "test:rust": "PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo test --workspace --all-features",
     "lint": "tsc --noEmit && eslint . && PATH=/opt/homebrew/opt/rustup/bin:$PATH cargo clippy --workspace --lib --all-features -- -D warnings",
     "playground": "vite playground",
+    "check:playground": "bun playground/check/run.ts",
     "release": "scripts/release.sh"
   },
   "peerDependencies": {

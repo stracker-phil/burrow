@@ -13,9 +13,9 @@ description: Finish a step in Burrow - clean up and review the code, check the p
    If the change touches a module with `#[ignore]` integration tests, also run "Integration". Fix failures
    (test fixes go back to the `write-*-unit-test` agent) and run `ci` again until green.
 5. For a UI change: add or update the component's section in `playground/main.tsx` (and a new stylesheet's
-   `@import` in `ui/src/styles/index.css`), start
-   `bun run playground` in the background, check both schemes and click every changed control twice
-   (`.claude/rules/stable-controls.md`). Stop the dev server when done. Say in the report what was looked at
+   `@import` in `ui/src/styles/index.css`), run
+   `bun run check:playground` (every control clicked twice in both schemes; it lists what moved) and look at
+   the changed component's screenshots (`.claude/rules/stable-controls.md`). Say in the report what was looked at
    and what only tests cover.
 6. Update the affected `docs/` page: a new or changed export gets its row in `docs/ui.md` or
    `docs/crates.md`; a new module goes into `docs/architecture.md` → Repository map and the crate or package

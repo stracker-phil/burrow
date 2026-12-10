@@ -22,7 +22,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.test.{ts,tsx}", "tests/**", "ui/src/test-setup.ts"],
+    // Tests, and the playground check that reads the untyped DevTools protocol.
+    files: ["**/*.test.{ts,tsx}", "tests/**", "ui/src/test-setup.ts", "playground/check/**"],
     rules: {
       "@typescript-eslint/require-await": "off",
       "@typescript-eslint/unbound-method": "off",

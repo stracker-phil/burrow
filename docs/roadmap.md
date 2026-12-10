@@ -9,9 +9,8 @@ lands; [extracting.md](extracting.md) is the procedure.
 
 | # | Step | Notes |
 |---|---|---|
-| 1 | Look at every component in the playground, in both schemes, and click each control twice | Several look changes showed only in an app's running build |
-| 2 | Taskboard, TimeTracker and Claude Manager move to the newest tag through the plugin's `upgrade` mode | What the mode misses goes into `upgrade.md` |
-| 3 | Hamster, then Launcher, Daybook and DataBee adopt | One plan per app, from the start prompt in [adopting.md](adopting.md); what does not fit comes back here as a change and a new tag. DataBee is the oldest and has the most to rename |
+| 1 | Taskboard, TimeTracker and Claude Manager move to the newest tag through the plugin's `upgrade` mode | What the mode misses goes into `upgrade.md` |
+| 2 | Hamster, then Launcher, Daybook and DataBee adopt | One plan per app, from the start prompt in [adopting.md](adopting.md); what does not fit comes back here as a change and a new tag. DataBee is the oldest and has the most to rename |
 
 ## Candidates
 
