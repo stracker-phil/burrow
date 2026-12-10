@@ -20,13 +20,19 @@ interface Tip {
   rect: DOMRect;
 }
 
+/** Marks an `aria-label` the tooltip set from the title, so a new title (another language) replaces it. */
+const LABEL_FROM_TITLE = "data-tooltip-label";
+
 /** Moves an element's `title` to `data-tooltip`; an element named only by its title keeps it as `aria-label`. */
 function takeTitle(element: Element) {
   const title = element.getAttribute("title");
   if (!title) return;
   element.removeAttribute("title");
   element.setAttribute("data-tooltip", title);
-  if (!element.hasAttribute("aria-label") && !element.textContent?.trim()) element.setAttribute("aria-label", title);
+  const namedByApp = element.hasAttribute("aria-label") && !element.hasAttribute(LABEL_FROM_TITLE);
+  if (namedByApp || element.textContent?.trim()) return;
+  element.setAttribute("aria-label", title);
+  element.setAttribute(LABEL_FROM_TITLE, "");
 }
 
 /** Text that doesn't fit: cut with an ellipsis, or clamped to fewer lines. An element marked `data-reveals`

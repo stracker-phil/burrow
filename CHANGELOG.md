@@ -9,7 +9,8 @@ release collects under **Unreleased**.
 
 ### Behavior changes
 
-None yet.
+- `TooltipHost`: the `aria-label` it gives an icon-only control from its `title` follows a new title (after a
+  language switch). Check: switch the language, hover an icon button; VoiceOver reads the new name.
 
 ### Migration
 

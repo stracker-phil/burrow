@@ -63,6 +63,39 @@ describe("TooltipHost", () => {
       expect(sort).not.toHaveAttribute("aria-label");
       expect(sort).toHaveAttribute("data-tooltip", "Sort the rows");
     });
+
+    describe("when the app renders a new title", () => {
+      function Harness({ title, label }: { title: string; label?: string }) {
+        return (
+          <>
+            <button type="button" title={title} aria-label={label} />
+            <TooltipHost />
+          </>
+        );
+      }
+
+      it("renames an icon-only element after its title changes", () => {
+        const { rerender } = render(<Harness title="Start the timer" />);
+        fireEvent.pointerOver(screen.getByRole("button"));
+
+        rerender(<Harness title="Stop the timer" />);
+        fireEvent.pointerOver(screen.getByRole("button"));
+
+        expect(screen.getByRole("button")).toHaveAttribute("aria-label", "Stop the timer");
+        expect(screen.getByRole("button")).toHaveAttribute("data-tooltip", "Stop the timer");
+      });
+
+      it("keeps the aria-label the app set after the title changes", () => {
+        const { rerender } = render(<Harness title="Start the timer" label="Timer" />);
+        fireEvent.pointerOver(screen.getByRole("button"));
+
+        rerender(<Harness title="Stop the timer" label="Timer" />);
+        fireEvent.pointerOver(screen.getByRole("button"));
+
+        expect(screen.getByRole("button")).toHaveAttribute("aria-label", "Timer");
+        expect(screen.getByRole("button")).toHaveAttribute("data-tooltip", "Stop the timer");
+      });
+    });
   });
 
   describe("pointer timing", () => {
