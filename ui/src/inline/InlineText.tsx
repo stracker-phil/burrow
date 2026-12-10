@@ -122,7 +122,7 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
   };
   return (
     <>
-      {multiline ? <textarea rows={Math.max(2, draft.split("\n").length)} {...props} /> : <input {...props} />}
+      {multiline ? <textarea {...props} /> : <input {...props} />}
       {refusal && (
         <span id={errorId} className="inline-text__error" role="alert">
           {refusal}

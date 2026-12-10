@@ -9,9 +9,13 @@
   .inline-text--empty { color: var(--text-muted); }
   .inline-text--read-only { margin: 0; padding-left: 0; padding-right: 0; }
   .inline-text--editing {
-    border-color: var(--field-line); outline: none; background: var(--field); resize: none;
+    border-color: var(--field-line); outline: none; background: var(--field); resize: none; field-sizing: content;
     box-shadow: 0 0 0 3px var(--focus-ring-color);
   }
+  /* On the baseline a textarea adds a descender gap under itself. */
+  textarea.inline-text--editing { vertical-align: top; }
+  /* WebKit sizes an empty field without its placeholder. */
+  .inline-text--editing:placeholder-shown { min-width: 6em; }
   .inline-text--editing[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text), 0 0 0 3px var(--focus-ring-color); }
   /* The reason a text was refused, under the field. */
   .inline-text__error {
