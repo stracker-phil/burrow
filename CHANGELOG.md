@@ -7,6 +7,12 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- Plugin: new skill `burrow:change-requests` works through the owner's list of changes and bug reports in an
+  app session (asks once, plans the items as steps, builds and commits them, reports per item).
+- Catalog: new `app-identity` (a signature hue per app, `--app-hue`, tints the sidebar and the Settings page
+  list; `apps.md` → Signature hues) and new `usage-log` (interaction events without content in monthly
+  JSONL). Apps take both through `align` or `upgrade`.
+
 ### Behavior changes
 
 - `Toasts`: a toast's shadow no longer falls on the toast below it; every shadow lies under the whole stack.
