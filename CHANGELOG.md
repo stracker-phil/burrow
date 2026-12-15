@@ -7,6 +7,8 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-core`: `paths::tilde_in`, every home path in a text shown from `~` (from Launcher);
+  `CliLink::NotApplicable` for a debug build and `CliLink::of_build(link, binary, debug)`.
 - `@burrow/ui`: `askedConfirmation()`, `askedPrompt()` and `shownMenu()`, the open question or menu for an
   app's debug hooks.
 
@@ -17,7 +19,8 @@ release collects under **Unreleased**.
 
 ### Migration
 
-None yet.
+- `burrow-core`: a `match` on `status::CliLink` adds the `NotApplicable` arm (`StatusTone::Info` by
+  `.tone()`); an app that built its debug row by hand can use `CliLink::of_build`.
 
 ## 0.10.0 (2026-12-15)
 

@@ -130,6 +130,8 @@ pub enum CliLink {
     Missing,
     /// The link points elsewhere (an older copy of the app); holds its target.
     Elsewhere(String),
+    /// A debug build, which is never linked.
+    NotApplicable,
 }
 
 impl CliLink {
@@ -148,12 +150,21 @@ impl CliLink {
         }
     }
 
-    /// The tone the row takes: installed is ok, missing a warning, a link elsewhere an error.
+    /// What this build's link says; a debug build is never linked, and no link path means no home folder.
+    pub fn of_build(link: Option<&Path>, binary: &Path, debug: bool) -> Self {
+        if debug {
+            return Self::NotApplicable;
+        }
+        link.map_or(Self::Missing, |link| Self::of(link, binary))
+    }
+
+    /// The tone the row takes: installed is ok, missing a warning, elsewhere an error, a debug build info.
     pub fn tone(&self) -> StatusTone {
         match self {
             Self::Installed => StatusTone::Ok,
             Self::Missing => StatusTone::Warning,
             Self::Elsewhere(_) => StatusTone::Error,
+            Self::NotApplicable => StatusTone::Info,
         }
     }
 }
@@ -498,8 +509,55 @@ mod tests {
                 CliLink::Elsewhere("/home/demo/old".into()),
                 StatusTone::Error,
             ),
+            (CliLink::NotApplicable, StatusTone::Info),
         ] {
             assert_eq!(link.tone(), expected, "{link:?}");
         }
+    }
+
+    #[test]
+    fn a_debug_build_is_not_applicable_even_with_a_valid_link() {
+        let s = setup();
+        let link = s.dir.join("demo");
+        symlink(&s.binary, &link).unwrap();
+        assert_eq!(
+            CliLink::of_build(Some(&link), &s.binary, true),
+            CliLink::NotApplicable
+        );
+        assert_eq!(
+            CliLink::of_build(None, &s.binary, true),
+            CliLink::NotApplicable
+        );
+    }
+
+    #[test]
+    fn a_build_without_a_link_path_is_missing() {
+        let s = setup();
+        assert_eq!(CliLink::of_build(None, &s.binary, false), CliLink::Missing);
+    }
+
+    #[test]
+    fn a_release_build_reads_the_link_like_of() {
+        let s = setup();
+        let installed = s.dir.join("demo");
+        symlink(&s.binary, &installed).unwrap();
+        let other = s.dir.join("older-app");
+        std::fs::write(&other, "old").unwrap();
+        let stale = s.dir.join("stale");
+        symlink(&other, &stale).unwrap();
+        let absent = s.dir.join("absent");
+
+        assert_eq!(
+            CliLink::of_build(Some(&installed), &s.binary, false),
+            CliLink::Installed
+        );
+        assert_eq!(
+            CliLink::of_build(Some(&stale), &s.binary, false),
+            CliLink::Elsewhere(other.display().to_string())
+        );
+        assert_eq!(
+            CliLink::of_build(Some(&absent), &s.binary, false),
+            CliLink::Missing
+        );
     }
 }
