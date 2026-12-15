@@ -10,7 +10,7 @@ export interface PopoverProps {
   anchor?: RefObject<HTMLElement | null>;
   /** A point in the window to open at (a click, a date in a grid), instead of under the anchor's positioned
    *  wrapper; it stays inside the window. Where it does not fit below the point, it opens above the anchor (or
-   *  above the point without one). */
+   *  above the point without one). It is placed again when its size changes. */
   at?: { left: number; top: number };
   onClose: () => void;
   className?: string;
@@ -60,10 +60,17 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     if (!panel) return;
     const box = panel.getBoundingClientRect();
     if (atLeft !== undefined && atTop !== undefined) {
-      const left = Math.max(EDGE, Math.min(atLeft, window.innerWidth - panel.offsetWidth - EDGE));
-      const { top, opensAbove } = placeAt(atTop, panel.offsetHeight, anchor?.current?.getBoundingClientRect().top);
-      Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, transformOrigin: opensAbove ? "bottom left" : "top left" });
-      return;
+      const placeAtPoint = () => {
+        const left = Math.max(EDGE, Math.min(atLeft, window.innerWidth - panel.offsetWidth - EDGE));
+        const { top, opensAbove } = placeAt(atTop, panel.offsetHeight, anchor?.current?.getBoundingClientRect().top);
+        Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, transformOrigin: opensAbove ? "bottom left" : "top left" });
+      };
+      placeAtPoint();
+      // Content that loads later (such as images) can push it past the window: it moves again.
+      if (typeof ResizeObserver === "undefined") return;
+      const observer = new ResizeObserver(placeAtPoint);
+      observer.observe(panel);
+      return () => observer.disconnect();
     }
     const area = boundary ? panel.parentElement?.closest(boundary) : null;
     const bounds = area?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };

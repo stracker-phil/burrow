@@ -109,6 +109,13 @@ describe("LogFolderRow", () => {
     expect(screen.getByText("What Notebook did and what went wrong, for a bug report.")).toBeInTheDocument();
   });
 
+  it("shows the description it is given in place of the one that names the app", () => {
+    render(<LogFolderRow appName="Notebook" onOpen={() => undefined} description="Kept in the Notebook logs folder." />);
+
+    expect(screen.getByText("Kept in the Notebook logs folder.")).toBeInTheDocument();
+    expect(screen.queryByText(/did and what went wrong/)).not.toBeInTheDocument();
+  });
+
   it("is anchored at about-logs unless the app names another", () => {
     const { container, rerender } = render(<LogFolderRow appName="Notebook" onOpen={() => undefined} />);
     expect(container.querySelector('[data-anchor="about-logs"]')).toBeInTheDocument();

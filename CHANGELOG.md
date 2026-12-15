@@ -22,6 +22,10 @@ release collects under **Unreleased**.
 - `acceptsGlobal`, `SYSTEM_SHORTCUTS` and `findTakenShortcut` for a system-wide shortcut's row.
 - `confirm({ run })` keeps the sheet open while its action runs and shows a failure in place; `confirm` and
   `prompt` take `cancelAttributes` and `actionAttributes`.
+- From DataBee's feedback: `PopUpButton plain`; a menu row's `keys` (announced as `aria-keyshortcuts`, outside its
+  name) and `ariaKeyShortcuts`; `LogFolderRow description`; `DiagnosticsGroups` group `empty` and `action`;
+  `ShortcutGroup.anchor`; `Sidebar` `strip` and `scroll`; `useBinding(id)`; `revealIn(scroller, element)`;
+  `Palette` `overlay` and `listRef`.
 - `JsonStore::open_reported`, `LaunchQueue::take_held` (a page that asks for held messages instead of
   listening) and `secrets::serialize_exposed_option`.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
@@ -29,6 +33,13 @@ release collects under **Unreleased**.
 
 ### Behavior changes
 
+- `DiagnosticsGroups` leaves out a group without rows unless it has `empty` or `action` (it drew an empty card).
+  Check: a Status group that can be empty shows its `empty` text or goes.
+- `hexToRgb` reads `#rgb` and throws on text that is no hex color (it returned `NaN`s).
+- `Popover` with `at` places itself again when its size changes, so content that loads later can't push it past
+  the window. Check: a popover near the bottom whose content arrives after it opens.
+- `Splitter`: while one is dragged, the resize cursor holds over every pane and text can't be selected.
+- A menu row's `hint` is a word of its own in the row's name ("Delete Forever", not "DeleteForever").
 - `Popover` with `at`: where it does not fit below the point, it opens above its `anchor` (or the point)
   instead of sliding up over the button. Check: open a popover from a button near the window's bottom.
 - `Palette`: hovering a row that is partly out of view no longer scrolls the list; keys and new rows still do.

@@ -6,6 +6,7 @@ import {
   resetPageCommands,
   setBindingOverrides,
   setMenuKeys,
+  useBinding,
   useBindingLabel,
   usePageCommands,
   withKey,
@@ -142,6 +143,46 @@ describe("withKey", () => {
       resetPageCommands();
       expect(withKey("Find", "app.find")).toBe("Find");
     });
+  });
+});
+
+function StoredBinding({ id }: { id: string }) {
+  return <output aria-label="Binding">{useBinding(id) ?? "none"}</output>;
+}
+
+describe("useBinding", () => {
+  it("gives the default binding in its stored form", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+Shift+K" })]);
+    render(<StoredBinding id="garden.water" />);
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("Mod+Shift+K");
+  });
+
+  it("updates after the user's keys change", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+Shift+K" })]);
+    render(<StoredBinding id="garden.water" />);
+
+    act(() => setBindingOverrides({ "garden.water": "Alt+Enter" }));
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("Alt+Enter");
+
+    act(() => setBindingOverrides({ "garden.water": null }));
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("none");
+  });
+
+  it("gives null for a command without a key", () => {
+    registerPageCommands([command("garden.water")]);
+    render(<StoredBinding id="garden.water" />);
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("none");
+  });
+
+  it("gives a menu key for a command without a page binding and follows its changes", () => {
+    render(<StoredBinding id="app.find" />);
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("none");
+
+    act(() => setMenuKeys({ "app.find": "CmdOrCtrl+F" }));
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("Mod+F");
+
+    act(() => setMenuKeys({}));
+    expect(screen.getByRole("status", { name: "Binding" })).toHaveTextContent("none");
   });
 });
 

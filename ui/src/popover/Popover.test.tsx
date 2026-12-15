@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -340,10 +340,10 @@ describe("Popover opened at a point near the bottom of the window", () => {
     );
   }
 
-  async function openAt(at: { left: number; top: number }, options: { anchorTop?: number; windowHeight?: number } = {}) {
+  async function openAt(at: { left: number; top: number }, options: { anchorTop?: number; windowHeight?: number; panelHeight?: number } = {}) {
     window.innerHeight = options.windowHeight ?? 700;
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(PANEL_HEIGHT);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(options.panelHeight ?? PANEL_HEIGHT);
     const anchorTop = options.anchorTop;
     if (anchorTop !== undefined) {
       vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -382,6 +382,61 @@ describe("Popover opened at a point near the bottom of the window", () => {
     const panel = await openAt({ left: 100, top: 150 }, { anchorTop: 100, windowHeight: 300 });
 
     expect(panel.style.top).toBe(`${300 - PANEL_HEIGHT - 8}px`);
+  });
+
+  describe("when its content grows after it opened", () => {
+    let resizeCallback: ResizeObserverCallback | undefined;
+    const disconnect = vi.fn();
+
+    beforeEach(() => {
+      resizeCallback = undefined;
+      disconnect.mockClear();
+      class CapturingObserver {
+        constructor(callback: ResizeObserverCallback) {
+          resizeCallback = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect = disconnect;
+      }
+      vi.stubGlobal("ResizeObserver", CapturingObserver);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    function grow(height: number) {
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(height);
+      act(() => resizeCallback?.([], {} as ResizeObserver));
+    }
+
+    it("moves to open above the point once it no longer fits below", async () => {
+      const panel = await openAt({ left: 100, top: 600 }, { panelHeight: 50 });
+      expect(panel.style.top).toBe("600px");
+
+      grow(PANEL_HEIGHT);
+
+      expect(panel.style.top).toBe(`${600 - PANEL_HEIGHT - 3}px`);
+    });
+
+    it("stays inside the window when it grows taller than fits above or below", async () => {
+      const panel = await openAt({ left: 100, top: 600 }, { panelHeight: 50 });
+
+      grow(650);
+
+      expect(panel.style.top).toBe(`${700 - 650 - 8}px`);
+    });
+
+    it("stops watching its size once it closes", async () => {
+      await openAt({ left: 100, top: 600 });
+      expect(disconnect).not.toHaveBeenCalled();
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 });
 

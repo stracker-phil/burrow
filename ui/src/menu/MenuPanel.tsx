@@ -1,5 +1,6 @@
 import { Check, ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ariaKeyShortcuts, chordLabel } from "../keys/chord";
 import { isEnabled, isItem, narrowed, nextEnabled, rowStartingWith, startRow } from "./keys";
 import type { MenuEntry, MenuItem } from "./menuState";
 import { place, type Placement } from "./placement";
@@ -266,6 +267,7 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
       aria-disabled={disabled || undefined}
       aria-haspopup={item.items ? "menu" : undefined}
       aria-expanded={item.items ? open : undefined}
+      aria-keyshortcuts={ariaKeyShortcuts(item.keys)}
       onMouseEnter={() => onHover(index)}
       onClick={() => onChoose(index)}
     >
@@ -276,7 +278,18 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
         <span className="menu__label">{item.text}</span>
         {item.detail && <span className="menu__detail">{item.detail}</span>}
       </span>
-      {item.hint && <span className="menu__hint">{item.hint}</span>}
+      {/* The space keeps the hint a word of its own in the row's name; a flex row draws no space. */}
+      {item.hint && (
+        <>
+          {" "}
+          <span className="menu__hint">{item.hint}</span>
+        </>
+      )}
+      {item.keys && (
+        <span className="menu__hint" aria-hidden="true">
+          {chordLabel(item.keys)}
+        </span>
+      )}
       {item.items && <ChevronRight className="menu__submenu" size={ICON} strokeWidth={2} aria-hidden="true" />}
     </button>
   );

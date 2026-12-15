@@ -72,6 +72,8 @@
   .settings-group__title { margin: 0 0 0 var(--space-4); font-size: var(--fs-body); font-weight: 600; }
   .settings-group__description { margin: 0 0 0 var(--space-4); font-size: var(--fs-caption); line-height: 1.35; color: var(--text-secondary); text-wrap: pretty; }
   .settings-group__card { margin-top: var(--space-1); padding: 0 var(--space-4); border-radius: var(--settings-group-radius); background: var(--settings-group-fill); }
+  .settings-group__empty { margin: 0; padding: var(--space-3) 0; color: var(--text-muted); }
+  .settings-group__action { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) 0; }
 
   /* Each row is its own stacking context: its wash lies under its content. */
   .settings-row {

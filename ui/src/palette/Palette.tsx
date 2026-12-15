@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DataAttributes } from "../attributes";
 import { returnFocus } from "../overlay/focusFallback";
@@ -46,6 +46,11 @@ export interface PaletteProps {
   onHighlight?: (row: PaletteRow | null) => void;
   /** Buttons and hints below the rows; as a function it gets the highlighted row, for hints that follow it. */
   footer?: ReactNode | ((active: PaletteRow | null) => ReactNode);
+  /** Inside the panel after the rows, placed by the app (a card that previews the highlighted row); as a
+   *  function it gets the highlighted row. */
+  overlay?: ReactNode | ((active: PaletteRow | null) => ReactNode);
+  /** The rows' listbox: the highlighted row is its `[aria-selected="true"]` child, for a preview placed by it. */
+  listRef?: Ref<HTMLDivElement>;
   /** `sheet` (the default) lies over the window on a scrim. `panel` is a palette that is its own window: it
    *  fills its container, is no overlay of the page and takes the keys back whenever its window gets them. */
   variant?: "sheet" | "panel";
@@ -72,6 +77,8 @@ export function Palette({
   aside,
   onHighlight,
   footer,
+  overlay,
+  listRef,
   variant = "sheet",
   emptyOnBlank = false,
   attributes,
@@ -174,7 +181,9 @@ export function Palette({
         empty={emptyOnBlank || query.trim() !== "" ? empty : undefined}
         onHighlight={highlight}
         onRun={onRun}
+        listRef={listRef}
       />
+      {overlay !== undefined && (typeof overlay === "function" ? overlay(active) : overlay)}
       {footer !== undefined && <div className="palette__footer">{typeof footer === "function" ? footer(active) : footer}</div>}
     </div>
   );

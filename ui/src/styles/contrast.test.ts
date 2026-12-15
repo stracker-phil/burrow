@@ -12,6 +12,19 @@ describe("hexToRgb", () => {
   it("reads a hex color without the hash the same way", () => {
     expect(hexToRgb("ff8000")).toEqual(hexToRgb("#ff8000"));
   });
+
+  it("reads the short form as the doubled digits", () => {
+    expect(hexToRgb("#abc")).toEqual(hexToRgb("#aabbcc"));
+    expect(hexToRgb("abc")).toEqual(hexToRgb("#aabbcc"));
+  });
+
+  it("reads upper case as lower case", () => {
+    expect(hexToRgb("#AABBCC")).toEqual(hexToRgb("#aabbcc"));
+  });
+
+  it.each(["#abcd", "red", ""])("throws for %j", (text) => {
+    expect(() => hexToRgb(text)).toThrow();
+  });
 });
 
 describe("contrastRatio", () => {

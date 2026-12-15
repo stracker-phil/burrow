@@ -90,6 +90,51 @@ describe("DiagnosticsGroups", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  describe("groups without rows", () => {
+    it("leaves out a group with neither rows, empty text nor action", () => {
+      render(<DiagnosticsGroups groups={[{ title: "Connections", rows: [] }, GROUPS[1]]} />);
+
+      expect(screen.queryByRole("region", { name: "Connections" })).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Sync" })).toBeInTheDocument();
+    });
+
+    it("shows its empty text in the card", () => {
+      render(<DiagnosticsGroups groups={[{ title: "Connections", rows: [], empty: "No open connections." }]} />);
+
+      expect(within(screen.getByRole("region", { name: "Connections" })).getByText("No open connections.")).toBeInTheDocument();
+    });
+
+    it("does not show the empty text while the group has rows", () => {
+      render(<DiagnosticsGroups groups={[{ title: "Sync", empty: "Nothing yet.", rows: GROUPS[1].rows }]} />);
+
+      expect(screen.queryByText("Nothing yet.")).not.toBeInTheDocument();
+      expect(screen.getByText("Last run")).toBeInTheDocument();
+    });
+
+    it("is drawn for its action alone", () => {
+      const groups: DiagnosticGroup[] = [{ title: "Connections", rows: [], action: <button type="button">Refresh</button> }];
+      render(<DiagnosticsGroups groups={groups} />);
+
+      expect(within(screen.getByRole("region", { name: "Connections" })).getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    });
+  });
+
+  describe("group action", () => {
+    it("sits after the rows at the group's foot", async () => {
+      const user = userEvent.setup();
+      const onRefresh = vi.fn();
+      const groups: DiagnosticGroup[] = [
+        { title: "Sync", rows: GROUPS[1].rows, action: <button type="button" onClick={onRefresh}>Refresh</button> },
+      ];
+      render(<DiagnosticsGroups groups={groups} />);
+
+      const refresh = screen.getByRole("button", { name: "Refresh" });
+      expect(screen.getByText("Last run").compareDocumentPosition(refresh) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await user.click(refresh);
+      expect(onRefresh).toHaveBeenCalled();
+    });
+  });
+
   describe("copying", () => {
     it("copies a value on a click and says so in a toast", async () => {
       const user = userEvent.setup();

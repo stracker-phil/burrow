@@ -95,4 +95,27 @@ describe("Sidebar", () => {
 
     expect(screen.getByRole("list", { name: "Lists" }).parentElement).toHaveClass("scroller");
   });
+
+  describe("strip", () => {
+    it("is drawn by default", () => {
+      renderSidebar();
+
+      expect(screen.getByRole("complementary").querySelector(".sidebar__strip")).not.toBeNull();
+    });
+
+    it("is dropped with strip false", () => {
+      renderSidebar({ strip: false });
+
+      expect(screen.getByRole("complementary").querySelector(".sidebar__strip")).toBeNull();
+      expect(screen.getByRole("list", { name: "Lists" })).toBeInTheDocument();
+    });
+  });
+
+  describe("scroll", () => {
+    it("gives the body no scroller with scroll false", () => {
+      renderSidebar({ scroll: false });
+
+      expect(screen.getByRole("list", { name: "Lists" }).parentElement).not.toHaveClass("scroller");
+    });
+  });
 });

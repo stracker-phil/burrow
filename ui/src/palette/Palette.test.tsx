@@ -223,6 +223,59 @@ describe("Palette", () => {
       expect(screen.getByText("On nothing")).toBeInTheDocument();
     });
 
+    it("shows an overlay node inside the dialog", async () => {
+      await openPalette({ overlay: <aside>Preview card</aside> });
+
+      expect(within(screen.getByRole("dialog")).getByText("Preview card")).toBeInTheDocument();
+    });
+
+    it("shows no overlay without the prop", async () => {
+      await openPalette();
+
+      expect(within(screen.getByRole("dialog")).queryByRole("complementary")).not.toBeInTheDocument();
+    });
+
+    it("hands the highlighted row to an overlay function and follows the highlight", async () => {
+      await openPalette({ overlay: (active) => <aside>peek:{active?.title ?? "nothing"}</aside> });
+      expect(within(screen.getByRole("dialog")).getByText("peek:Open project")).toBeInTheDocument();
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(within(screen.getByRole("dialog")).getByText("peek:Rename project")).toBeInTheDocument();
+      expect(screen.queryByText("peek:Open project")).not.toBeInTheDocument();
+    });
+
+    it("hands null to an overlay function when no row is shown", async () => {
+      await openPalette({ sections: [], overlay: (active) => <aside>peek:{active?.title ?? "nothing"}</aside> });
+
+      expect(screen.getByText("peek:nothing")).toBeInTheDocument();
+    });
+
+    it("gives an object ref the listbox, whose selected child is the highlighted row", async () => {
+      const listRef = { current: null as HTMLDivElement | null };
+      await openPalette({ listRef });
+
+      expect(listRef.current).toBe(screen.getByRole("listbox"));
+      expect(listRef.current?.querySelector('[aria-selected="true"]')).toBe(selected());
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(listRef.current?.querySelector('[aria-selected="true"]')).toBe(selected());
+      expect(selected()).toHaveAccessibleName("Rename project");
+    });
+
+    it("gives a callback ref the listbox", async () => {
+      let element: HTMLDivElement | null = null;
+      await openPalette({
+        listRef: (next) => {
+          element = next;
+        },
+      });
+
+      expect(element).toBe(screen.getByRole("listbox"));
+      expect((element as HTMLDivElement | null)?.querySelector('[aria-selected="true"]')).toBe(selected());
+    });
+
     it("is in English by default", async () => {
       await openPalette();
 

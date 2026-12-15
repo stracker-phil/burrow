@@ -17,3 +17,7 @@ export function withKey(text: string, commandId: string): string {
 /** The key of a command as a tooltip or key cap shows it (`⇧⌘K`), empty for none; follows the user's keys and
  *  `setMenuKeys`. */
 export const useBindingLabel = (id: string): string => useSyncExternalStore(subscribeCommands, () => chordLabel(shownBindingOf(id)));
+
+/** The binding a command shows now, as `useBindingLabel` reads it (the owner's key, a menu key included), in the
+ *  stored form for `KeyCaps`; null for none. */
+export const useBinding = (id: string): string | null => useSyncExternalStore(subscribeCommands, () => shownBindingOf(id));

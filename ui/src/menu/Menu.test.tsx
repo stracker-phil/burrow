@@ -1008,6 +1008,38 @@ describe("Menu", () => {
     });
   });
 
+  describe("row keys", () => {
+    it("shows the key as macOS writes it and announces it as a shortcut", () => {
+      render(<MenuHost />);
+      show([{ text: "Delete", keys: "Mod+Backspace", run: () => {} }]);
+
+      expect(row("Delete")).toHaveTextContent("⌘⌫");
+      expect(row("Delete")).toHaveAttribute("aria-keyshortcuts", "Meta+Backspace");
+    });
+
+    it("names the row by its text alone", () => {
+      render(<MenuHost />);
+      show([{ text: "Delete", keys: "Mod+Backspace", run: () => {} }]);
+
+      expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
+    });
+
+    it("keeps a hint in the row's name beside the key", () => {
+      render(<MenuHost />);
+      show([{ text: "Delete", hint: "Forever", keys: "Mod+Backspace", run: () => {} }]);
+
+      expect(screen.getByRole("menuitem", { name: "Delete Forever" })).toBeInTheDocument();
+    });
+
+    it("shows no key and no shortcut announcement for a row without keys", () => {
+      render(<MenuHost />);
+      show([{ text: "Delete", run: () => {} }]);
+
+      expect(row("Delete")).not.toHaveAttribute("aria-keyshortcuts");
+      expect(row("Delete")).toHaveTextContent(/^Delete$/);
+    });
+  });
+
   describe("row attributes", () => {
     it("puts a row's data attributes on its button only", () => {
       render(<MenuHost />);

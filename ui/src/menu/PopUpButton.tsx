@@ -43,6 +43,9 @@ export interface PopUpButtonProps<T extends string | number> {
   icon?: ReactNode;
   /** Before the value, muted: what the choice is ("Profile"). */
   caption?: string;
+  /** Without the chevron, for a toolbar where the icon or caption already says it opens a menu. It keeps the
+   *  width of its widest choice. */
+  plain?: boolean;
   /** On the button; an option's own go on its menu row. */
   attributes?: DataAttributes;
   ref?: Ref<HTMLButtonElement>;
@@ -65,6 +68,7 @@ export function PopUpButton<T extends string | number>({
   mono,
   icon,
   caption,
+  plain,
   attributes,
   ref,
 }: PopUpButtonProps<T>) {
@@ -140,7 +144,7 @@ export function PopUpButton<T extends string | number>({
           </span>
         )}
       </span>
-      <ChevronsUpDown className="popup-button__chevron" size="0.92em" strokeWidth={2.2} aria-hidden="true" />
+      {!plain && <ChevronsUpDown className="popup-button__chevron" size="0.92em" strokeWidth={2.2} aria-hidden="true" />}
     </button>
   );
 }

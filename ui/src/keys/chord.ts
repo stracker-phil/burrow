@@ -189,3 +189,11 @@ export function matchesBinding(event: KeyLike, binding: Chord | string | null | 
   const pressed = chordOfEvent(event);
   return !!wanted && !!pressed && formatBinding(wanted) === formatBinding(pressed);
 }
+
+/** A binding in the notation of `aria-keyshortcuts` (`Meta+Shift+K`); undefined for none or an unreadable one. */
+export function ariaKeyShortcuts(binding: string | null | undefined): string | undefined {
+  const chord = binding ? parseBinding(binding) : null;
+  if (!chord) return undefined;
+  const modifiers = [chord.ctrl && "Control", chord.alt && "Alt", chord.shift && "Shift", chord.mod && "Meta"].filter(Boolean);
+  return [...modifiers, chord.key === "Space" ? "Space" : chord.key].join("+");
+}

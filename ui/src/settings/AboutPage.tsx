@@ -83,16 +83,18 @@ export interface LogFolderRowProps {
   /** Named in the description. */
   appName: string;
   onOpen: () => void;
+  /** In place of the description that names the app (the folder's path). */
+  description?: ReactNode;
   /** `about-logs` without it. */
   anchor?: string;
   texts?: Partial<AboutTexts>;
 }
 
 /** The row that opens the app's log folder. */
-export function LogFolderRow({ appName, onOpen, anchor = "about-logs", texts }: LogFolderRowProps) {
+export function LogFolderRow({ appName, onOpen, description, anchor = "about-logs", texts }: LogFolderRowProps) {
   const text = textsOf(TEXTS, texts);
   return (
-    <Row label={text.logs} description={text.logsDescription(appName)} anchor={anchor}>
+    <Row label={text.logs} description={description ?? text.logsDescription(appName)} anchor={anchor}>
       <button type="button" className="btn" onClick={onOpen}>
         {text.openLogFolder}
       </button>

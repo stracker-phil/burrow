@@ -26,7 +26,7 @@ Three conventions hold for every piece:
 | `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `cancel?`, `defaultButton?`, `items?`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `busy?`, `error?`, `attributes?`, `cancelAttributes?`, `actionAttributes?`, `texts` |
 | `resetConfirm()` | Answers an open question with `false`; for test setup | |
 | `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel, Escape or a press on the scrim. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action, dismissOnScrim?, attributes?, cancelAttributes?, actionAttributes? }`; the host takes `texts: { cancel }` |
-| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; where it does not fit below the point it opens above the `anchor`, or above the point without one; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`, `attributes`. A popover with `.scroller` scrolls; any other clips to its radius |
+| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary; one at a point places itself again when its size changes (content that loads after it opened) | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; where it does not fit below the point it opens above the `anchor`, or above the point without one; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`, `attributes`. A popover with `.scroller` scrolls; any other clips to its radius |
 | `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle; the shadows lie under the whole stack, so none falls on a neighbor | `texts: { somethingWrong, details, hideDetails, dismiss }` |
 | `dismissToast(id)`, `shownToasts()`, `useToasts()`, `resetToasts()` | The toast store | |
@@ -56,11 +56,11 @@ A field that records a key combination marks itself `data-recording`; `Modal` an
 | `openContextMenu(event, entries, label?)` | A right-click's menu at the mouse | |
 | `closeMenu()`, `isMenuOpen()`, `useMenuOpenOn(element)` | The menu state; `useMenuOpenOn` is a button's `aria-expanded` | |
 | `MenuHost` | Draws the open menu and its submenus | `texts: { menu, noMatch(query) }`; `keyboardOpened()` when the app tracks input modality |
-| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`, `icon` and `caption` (before the value, as on a toolbar). An entry of `options` may be a group `{ caption, options }`; an option with `disabled` is listed greyed and can't be chosen, one with `title` has that tooltip in the menu and one with `attributes` puts them on its menu row; `attributes` on the button |
+| `PopUpButton` | A macOS pop-up button on the menu; as wide as its widest choice | `value`, `options: { value, label }[]`, `onChange`; optional `aria-label`, `aria-invalid`, `id`, `disabled`, `className`, `search`, `ref`, `placeholder` (shown while `value` is none of the options), `mono`, `icon` and `caption` (before the value, as on a toolbar), `plain` (no chevron, for a toolbar; it keeps the width of its widest choice). An entry of `options` may be a group `{ caption, options }`; an option with `disabled` is listed greyed and can't be chosen, one with `title` has that tooltip in the menu and one with `attributes` puts them on its menu row; `attributes` on the button |
 | `place(placement, size, view)` | Where a floating panel goes: at its place, flipped when it does not fit, then inside the window | |
 
 `MenuItem`: `text`, `run` or `items` (a submenu), and optionally `detail`, `title`, `enabled`, `checked`
-(makes the row a choice), `toggle`, `icon`, `hint`, `danger`, `indent` (levels, for a tree in a menu), `attributes` (`data-*` on the row). `openMenu`'s `options.mono` draws the menu in the data font. A button's menu starts on its checked row, else
+(makes the row a choice), `toggle`, `icon`, `hint` (part of the row's name), `keys` (a stored binding drawn as `⌘⌫` and announced as the row's `aria-keyshortcuts`, not read as part of its name), `danger`, `indent` (levels, for a tree in a menu), `attributes` (`data-*` on the row). `openMenu`'s `options.mono` draws the menu in the data font. A button's menu starts on its checked row, else
 its first; a context menu on none. The highlighted row is filled with `--menu-highlight`.
 
 ## Controls (`segmented/`, `styles/controls.css`)
@@ -100,6 +100,7 @@ on `run` or `swallow` calls `preventDefault` and `stopPropagation`.
 | `menuCanCarry(binding)` | Whether a native menu item can carry the key: one the menu can name, with ⌘ or ⌃, or F1 to F24. The twin of `burrow_tauri::menu::menu_accelerator`, for a Shortcuts page `refuse` that answers at once |
 | `parseBinding(text)`, `formatBinding(chord)` | Reads a stored binding or a Tauri accelerator (`CmdOrCtrl+Shift+Up`, `opt+k`) into a `Chord`, null when it is none; writes the stored form |
 | `chordLabel(chord or text)` | The label for menus, tooltips and Settings: `⇧⌘K`, `⌥↩`, `⌘Space`; empty for no binding |
+| `ariaKeyShortcuts(binding)` | A binding in `aria-keyshortcuts` notation (`Meta+Shift+K`); undefined for none |
 | `acceptsGlobal(chord)`, `SYSTEM_SHORTCUTS`, `findTakenShortcut(binding, taken)`, `TakenShortcut` | For a system-wide shortcut's row: whether a chord may be one (a key with ⌘, ⌃ or ⌥, or a bare function key; for `ShortcutItem.accepts`), the keys macOS holds system-wide (Spotlight, App Switcher, Screenshot …) as `{ binding, label }`, and which of a list holds a binding in any spelling (for `refuse`). The app registers the key with `burrow_tauri::menu::accelerator`, so it stores Burrow's form |
 | `chordOfEvent(event)` | The chord of a key press, null for a bare modifier. With ⌥, a dead key or a non-Latin layout it reads the physical key; ⇧ with ⌘ or ⌃ on a digit gives the digit (`Mod+Shift+1`) |
 | `matchesBinding(event, binding)` | Whether the press is exactly this binding |
@@ -127,7 +128,7 @@ useEffect(() => installPageKeys(), []);
 | `listPageCommands()`, `getPageCommand(id)`, `usePageCommands()` | The commands in registration order, for a palette or a Shortcuts page; the hook renders again when commands or bindings change |
 | `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
 | `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
-| `bindingOf(id, custom?)`, `useBindingLabel(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
+| `bindingOf(id, custom?)`, `useBindingLabel(id)`, `useBinding(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; the binding shown now in stored form, live, with menu keys (for `KeyCaps`); a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
 | `setMenuKeys(keys)` | The keys of commands that live in the native menu, by command id (accelerators in any spelling), replacing the earlier set: `useBindingLabel`, `withKey` and `data-command` tooltips show them for an id that is no page command, and for a page command without a key of its own whose menu item (`page:<id>`) has one |
 | `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by"; commands declared `exclusiveWith` each other share a key without a clash |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
@@ -168,9 +169,9 @@ const pages: SettingsPage[] = [
 | `ShortcutsPage` | The whole Settings → Shortcuts page, see below |
 | `menuShortcutGroups(shortcuts, { oneGroup? })`, `MenuShortcut`, `MenuShortcutGroupsOptions` | The page's groups for the menu's keys: one per menu, rows keyed by command, from `Plan::shortcuts()` as it crosses IPC; `oneGroup: { id, title }` puts them all in one group with the menu as each row's description |
 | `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow` | The rows of an Appearance page, see below |
-| `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description) |
+| `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description, or `description` in its place, e.g. the folder's path) |
 | `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
-| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, description?, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
+| `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, anchor?, rows, empty?, action? }` (`empty`: the text in the card while there are no rows, without it an empty group is left out; `action`: a control for the whole group at the card's foot), a row `{ label, description?, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
 | `StatusGroup`, `StatusRow` (types) | A Status page as `burrow_core::status` sends it (`command`, `commandLabel`, `anchor`); an app's generated types name them through the `ts` feature. The page maps each row's `command` to its `action` button for `DiagnosticsGroups` |
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
 
@@ -183,7 +184,7 @@ or a click opens the page at the row; ⌘F focuses the field; Escape clears it. 
 
 ```tsx
 <ShortcutsPage
-  groups={groups}                                  // the app's order: [{ id, title, description?, rows }]
+  groups={groups}                                  // the app's order: [{ id, title, description?, anchor?, rows }]
   holders={(item, binding) => holdersOf(item.id, binding)}   // who else has the key: [{ id, title }]
   refuse={(item, binding) => menuRefusal(item, binding)}     // a reason, or nothing; also a promise
   onChange={(item, binding, takenFrom) => save(item.id, binding, takenFrom)}
@@ -243,6 +244,8 @@ buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow
 `preventDefault` claims the key, e.g. ⌘↩), `runsModifiedReturn` (↩ with ⌘, ⌥, ⇧ or ⌃ runs the highlighted row through `onRun` too, kept while loading like ↩), `variant="panel"` for a palette that is its own window (drawn in
 place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does),
 `emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits),
+`overlay` (a node, or a function of the highlighted row, inside the panel after the rows, placed by the app: a
+preview card), `listRef` (the rows' listbox; the highlighted row is its `[aria-selected="true"]` child),
 `aside` (a short line at the end of the field's row, a node or a function of the highlighted row, e.g. what the
 rows hold), `onHighlight(row)` (the highlighted row each time it changes, for rows or texts that follow it; with the row's
 `attributes` the app finds its element, for a card beside it), `attributes` (`data-*` on the panel).
@@ -325,8 +328,8 @@ nonce, which Tauri does not.
 
 | Export | Does | The app passes |
 |---|---|---|
-| `Sidebar` | The main window's sidebar column: a drag strip with an optional `header`, the scrolling body, and a `footer` fixed at the foot under a hairline (a profile switcher, a status, the Settings button). Width and collapsing stay the app's | `children`, `header?`, `footer?`, `className?`, `attributes?`, `texts: { label }` |
-| `Splitter` | The drag edge between two panes: drag, ←→ or ↑↓ in steps of 16, double-click to reset; a `separator` with its value for assistive tech | `axis`, `size`, `min`, `max`, `onResize` (live), `onCommit` (once, on release), `onReset?`, `paneAfter?` (the pane it sizes comes after it), `label`, `attributes?` |
+| `Sidebar` | The main window's sidebar column: a drag strip with an optional `header`, the scrolling body, and a `footer` fixed at the foot under a hairline (a profile switcher, a status, the Settings button). Width and collapsing stay the app's. `strip={false}` drops the drag strip (a sidebar under a toolbar); `scroll={false}` leaves the scrolling to the children (a fixed head per panel) | `children`, `header?`, `footer?`, `strip?`, `scroll?`, `className?`, `attributes?`, `texts: { label }` |
+| `Splitter` | The drag edge between two panes: drag, ←→ or ↑↓ in steps of 16, double-click to reset; a `separator` with its value for assistive tech. While one is dragged, the resize cursor holds over every pane and no text is selected | `axis`, `size`, `min`, `max`, `onResize` (live), `onCommit` (once, on release), `onReset?`, `paneAfter?` (the pane it sizes comes after it), `label`, `attributes?` |
 | `usePaneSize({ stored, fallback, min, max, onStore })` | The size state behind a `Splitter`: live while dragging, else the stored size clamped or the fallback; `onStore` saves it | |
 | `InlineAlert` | A view or page that failed to load, in its place: an icon, what failed, an optional detail and retry button | `title`, `children?`, `action?: { label, run }`, `className?` |
 | `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed; returns nothing, or the reason it refuses, also as a promise: the field stays open with the reason under it), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
@@ -337,6 +340,7 @@ nonce, which Tauri does not.
 | Export | Does |
 |---|---|
 | `useListKeys({ list, rows, selected, idOf, textOf, select, onEnter? })` | A selectable list's keys: ↑↓ move the selection wherever the focus is (clamped; the first row when none is selected) and focus the list, unless a field, a menu, a dialog or an overlay that takes keys has them; while the list has the focus, letters typed in quick succession select the next row whose `textOf` starts with them (case and accents do not count), and ↩ runs `onEnter`. Keys with ⌘, ⌃ or ⌥ stay with the page commands |
+| `revealIn(scroller, element)` | Scrolls only `scroller` just far enough to show `element` on both axes (a tab in a tab bar, a row in one of several lists), at once, so it lands in a background window too |
 | `visit(history, place, now, rules)`, `stepBack`, `stepForward`, `emptyHistory()` | Back and forward (⌘[ ⌘]) as pure functions over `History<P>` the app holds in its store. `rules.same` says when a visit changes nothing; `rules.settles(from, to)` marks a move that, within `settleMs` (800) of the last, replaces it, so ↑↓ through a list is one step back; `maxBack` (100) places are kept. A step returns null when there is nowhere to go |
 
 ## Window and helpers (`window/`, `rank/`, `styles/`)
@@ -357,7 +361,7 @@ nonce, which Tauri does not.
 | `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
 | `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
-| `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit |
+| `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit; `hexToRgb` reads `#rgb` and `#rrggbb` and throws on anything else |
 | `PALETTE_TOKENS` | The names of the token contract, for an app's palette test |
 
 ## Styles

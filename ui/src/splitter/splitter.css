@@ -8,4 +8,7 @@
   .splitter--x::after { inset: 0 calc(var(--splitter-grab) / -2); }
   .splitter--y::after { inset: calc(var(--splitter-grab) / -2) 0; }
   .splitter:focus-visible, .splitter[data-dragging] { background: var(--accent); }
+  /* While a divider is dragged the resize cursor holds over every pane, and no text gets selected. */
+  body:has(.splitter--x[data-dragging]), body:has(.splitter--x[data-dragging]) * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
+  body:has(.splitter--y[data-dragging]), body:has(.splitter--y[data-dragging]) * { cursor: row-resize !important; user-select: none; -webkit-user-select: none; }
 }

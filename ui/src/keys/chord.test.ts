@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "../index";
+import { ariaKeyShortcuts, chordLabel,chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "../index";
 
 const chord = (key: string, modifiers: Partial<Omit<Chord, "key">> = {}): Chord => ({
   mod: false,
@@ -189,6 +189,21 @@ describe("chordOfEvent", () => {
     it("keeps the typed symbol without ⌘ or ⌃", () => {
       expect(chordOfEvent(press("!", { code: "Digit1", shiftKey: true }))).toEqual(chord("!", { shift: true }));
     });
+  });
+});
+
+describe("ariaKeyShortcuts", () => {
+  it.each([
+    ["Mod+Shift+K", "Shift+Meta+K"],
+    ["Ctrl+Alt+F5", "Control+Alt+F5"],
+    ["Mod+Backspace", "Meta+Backspace"],
+    ["Mod+Space", "Meta+Space"],
+  ])("writes %s as %s", (binding, expected) => {
+    expect(ariaKeyShortcuts(binding)).toBe(expected);
+  });
+
+  it.each([null, undefined, "", "Mod+", "Dead"])("gives nothing for %j", (binding) => {
+    expect(ariaKeyShortcuts(binding)).toBeUndefined();
   });
 });
 

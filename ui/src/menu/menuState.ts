@@ -16,8 +16,11 @@ export interface MenuItem {
   toggle?: boolean;
   /** Before the text: a line icon or a tile. */
   icon?: ReactNode;
-  /** At the right: a short hint or a key. */
+  /** At the right: a short hint, part of the row's name. */
   hint?: string;
+  /** At the right: the row's key as a stored binding (`Mod+Backspace`), drawn as `⌘⌫` and announced as the row's
+   *  key shortcut, not as part of its name. */
+  keys?: string;
   /** A destructive action, in red. */
   danger?: boolean;
   /** How many levels the row's icon and text are moved in, for a tree shown as a flat menu. */

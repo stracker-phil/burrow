@@ -1,6 +1,6 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
-export { useBindingLabel, usePageCommands, withKey } from "./commands/hooks";
+export { useBinding, useBindingLabel, usePageCommands, withKey } from "./commands/hooks";
 export { handlePageKeydown, installPageKeys, pageCommandForKey, type PageKeydown } from "./commands/keys";
 export {
   bindingHolders,
@@ -23,7 +23,7 @@ export {
 } from "./commands/run";
 export { activePageScopes, getPageScope, registerPageScope, type PageScope } from "./commands/scopes";
 export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
-export { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
+export { ariaKeyShortcuts, chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
 export { acceptsGlobal, findTakenShortcut, SYSTEM_SHORTCUTS, type TakenShortcut } from "./keys/global";
 export { menuCanCarry } from "./keys/menuKey";
 export {
@@ -43,6 +43,7 @@ export { useAutosave, type Autosave, type AutosaveOptions } from "./hooks/useAut
 export type { DataAttributes } from "./attributes";
 export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
 export { useListKeys, type ListKeysOptions } from "./list/useListKeys";
+export { revealIn } from "./list/revealIn";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";
 export { InlineAlert, type InlineAlertProps } from "./alert/InlineAlert";
 export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";

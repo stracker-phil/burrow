@@ -30,6 +30,8 @@ export interface ShortcutGroup {
   /** Where its keys work: "In the main window". */
   title: string;
   description?: ReactNode;
+  /** Its id in the page's `rows`, so the Settings search reveals the group. */
+  anchor?: string;
   rows: readonly ShortcutItem[];
 }
 
@@ -113,7 +115,7 @@ export function ShortcutsPage({ groups, holders, refuse, onChange, onRecordingCh
         </p>
       )}
       {shown.map((group) => (
-        <Group key={group.id} title={group.title} description={group.description}>
+        <Group key={group.id} title={group.title} description={group.description} anchor={group.anchor}>
           {group.rows.map((item) =>
             item.fixed ? (
               <FixedShortcutRow key={item.id} title={item.title} description={item.description} anchor={item.id} binding={item.binding} />

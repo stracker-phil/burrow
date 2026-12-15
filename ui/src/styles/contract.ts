@@ -1,4 +1,4 @@
-/** The color, shadow and font tokens `@burrow/ui`'s stylesheets read and never define: an app's palette
+/** The color and shadow tokens `@burrow/ui`'s stylesheets read and never define: an app's palette
  *  must define every one of them for both schemes (ADR 0010). An app's palette
  *  test checks its files against this list. */
 export const PALETTE_TOKENS = [

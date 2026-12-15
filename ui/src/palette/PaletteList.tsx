@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type Ref } from "react";
 import { keyCaps, rowsKey, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
 
 /** Sized with the row's text, so a text size setting scales it. */
@@ -16,14 +16,24 @@ interface Props {
   empty: string | undefined;
   onHighlight: (row: PaletteRow) => void;
   onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
+  /** The listbox element; the highlighted row is its `[aria-selected="true"]` child. */
+  listRef?: Ref<HTMLDivElement>;
 }
 
 /** The DOM id of a row, for the input's `aria-activedescendant`. */
 export const rowDomId = (listId: string, rows: PaletteRow[], row: PaletteRow | null) => (row ? `${listId}-${rows.indexOf(row)}` : undefined);
 
 /** The sections of a palette as a listbox; the highlighted row stays in view. */
-export function PaletteList({ id, label, sections, active, loading, empty, onHighlight, onRun }: Props) {
+export function PaletteList({ id, label, sections, active, loading, empty, onHighlight, onRun, listRef }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const setList = useCallback(
+    (element: HTMLDivElement | null) => {
+      ref.current = element;
+      if (typeof listRef === "function") listRef(element);
+      else if (listRef) listRef.current = element;
+    },
+    [listRef],
+  );
   const filled = sections.filter((section) => section.rows.length > 0);
   const rows = filled.flatMap((section) => section.rows);
   // Every row keeps a slot once one row fills it, so the titles and the keys line up.
@@ -53,7 +63,14 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
   }, [activeId, firstId, shown]);
 
   return (
-    <div ref={ref} id={id} className={classes} role="listbox" aria-label={label} aria-busy={loading}>
+    <div
+      ref={setList}
+      id={id}
+      className={classes}
+      role="listbox"
+      aria-label={label}
+      aria-busy={loading}
+    >
       {filled.map((section, at) => {
         const captionId = `${id}-caption-${at}`;
         return (

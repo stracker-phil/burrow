@@ -472,6 +472,29 @@ describe("PopUpButton", () => {
     });
   });
 
+  describe("plain", () => {
+    it("shows the chevron by default", () => {
+      renderButton();
+
+      expect(button().querySelector(".popup-button__chevron")).not.toBeNull();
+    });
+
+    it("leaves the chevron out", () => {
+      renderButton("open", { plain: true });
+
+      expect(button().querySelector(".popup-button__chevron")).toBeNull();
+    });
+
+    it("still opens its menu", async () => {
+      renderButton("open", { plain: true });
+
+      await userEvent.click(button());
+
+      expect(screen.getByRole("menu", { name: "Status" })).toBeInTheDocument();
+      expect(choices()).toEqual(["Open", "Done", "Later"]);
+    });
+  });
+
   describe("search", () => {
     it("has no search field by default", async () => {
       renderButton();

@@ -62,6 +62,17 @@ describe("ShortcutsPage", () => {
       expect(screen.getByText("Keys the system keeps.")).toBeInTheDocument();
     });
 
+    it("carries a group's anchor as data-anchor on its section", () => {
+      const groups: ShortcutGroup[] = [
+        { id: "main", title: "In the main window", anchor: "shortcuts-main", rows: [NEW_TASK] },
+        { id: "system", title: "System", rows: [QUIT] },
+      ];
+      render(<Harness groups={groups} />);
+
+      expect(screen.getByRole("region", { name: "In the main window" })).toHaveAttribute("data-anchor", "shortcuts-main");
+      expect(screen.getByRole("region", { name: "System" })).not.toHaveAttribute("data-anchor");
+    });
+
     it("shows the key of each row", () => {
       render(<Harness />);
 
