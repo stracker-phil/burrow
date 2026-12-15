@@ -22,6 +22,8 @@ release collects under **Unreleased**.
 - `acceptsGlobal`, `SYSTEM_SHORTCUTS` and `findTakenShortcut` for a system-wide shortcut's row.
 - `confirm({ run })` keeps the sheet open while its action runs and shows a failure in place; `confirm` and
   `prompt` take `cancelAttributes` and `actionAttributes`.
+- `JsonStore::open_reported`, `LaunchQueue::take_held` (a page that asks for held messages instead of
+  listening) and `secrets::serialize_exposed_option`.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 

@@ -70,6 +70,12 @@ impl<T> LaunchQueue<T> {
         self.state.lock_unpoisoned().listening = false;
     }
 
+    /// Takes the held messages in the order sent, for a page that asks for them (a command it calls once it
+    /// loaded) instead of listening for events; whether the queue listens stays as it is.
+    pub fn take_held(&self) -> Vec<T> {
+        self.state.lock_unpoisoned().held.drain(..).collect()
+    }
+
     /// Whether messages go straight through right now.
     pub fn is_listening(&self) -> bool {
         self.state.lock_unpoisoned().listening
@@ -192,6 +198,46 @@ mod tests {
         states.push(queue.is_listening());
 
         assert_eq!(states, [false, true, false, true]);
+    }
+
+    #[test]
+    fn take_held_returns_the_held_messages_in_order_and_empties_the_queue() {
+        let queue = LaunchQueue::new();
+        let log = Log::default();
+        queue.send("first", record(&log));
+        queue.send("second", record(&log));
+
+        assert_eq!(queue.take_held(), ["first", "second"]);
+        assert_eq!(queue.take_held(), Vec::<&str>::new());
+
+        queue.listen(record(&log));
+        assert_eq!(seen(&log), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn take_held_leaves_is_listening_as_it_was() {
+        let queue = LaunchQueue::new();
+        let log = Log::default();
+        queue.send("first", record(&log));
+
+        queue.take_held();
+        assert!(!queue.is_listening());
+
+        queue.listen(record(&log));
+        queue.take_held();
+        assert!(queue.is_listening());
+    }
+
+    #[test]
+    fn while_listening_take_held_has_nothing_because_messages_go_straight_through() {
+        let queue = LaunchQueue::new();
+        let log = Log::default();
+        queue.listen(record(&log));
+
+        queue.send("one", record(&log));
+
+        assert_eq!(queue.take_held(), Vec::<&str>::new());
+        assert_eq!(seen(&log), ["one"]);
     }
 
     #[test]

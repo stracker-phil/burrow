@@ -45,6 +45,17 @@ pub fn serialize_exposed<S: Serializer>(secret: &Secret, serializer: S) -> Resul
     serializer.serialize_str(secret.expose())
 }
 
+/// [`serialize_exposed`] for an optional secret: the plain value, or `null`.
+pub fn serialize_exposed_option<S: Serializer>(
+    secret: &Option<Secret>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    match secret {
+        Some(secret) => serializer.serialize_some(secret.expose()),
+        None => serializer.serialize_none(),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SecretError {
     /// The stored value is not UTF-8 text.
@@ -332,6 +343,29 @@ mod tests {
             serde_json::json!({"account": "alex.morgan@example.com", "password": "token-1"})
         );
         assert_eq!(back.password, secret("token-1"));
+    }
+
+    #[derive(serde::Serialize)]
+    struct OptionalLogin {
+        #[serde(serialize_with = "crate::secrets::serialize_exposed_option")]
+        password: Option<Secret>,
+    }
+
+    #[test]
+    fn serialize_exposed_option_writes_the_plain_value_or_null() {
+        let some = OptionalLogin {
+            password: Some(secret("token-1")),
+        };
+        let none = OptionalLogin { password: None };
+
+        assert_eq!(
+            serde_json::to_value(&some).unwrap(),
+            serde_json::json!({"password": "token-1"})
+        );
+        assert_eq!(
+            serde_json::to_value(&none).unwrap(),
+            serde_json::json!({"password": null})
+        );
     }
 
     #[test]

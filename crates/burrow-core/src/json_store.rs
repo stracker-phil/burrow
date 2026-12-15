@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::json_file::{JsonFile, SaveError, file_name};
+use crate::json_file::{JsonFile, Loaded, SaveError, file_name};
 use crate::lock::{MutexExt, RwLockExt};
 
 /// A [`JsonFile`] with its value in memory. A change is saved before it is committed to memory, so
@@ -46,6 +46,15 @@ where
         let file = JsonFile::new(path);
         let value = repair(file.load());
         Self::new(Some(file), value)
+    }
+
+    /// [`open_with`](Self::open_with) that also says how the file loaded, so the app can tell the owner when
+    /// a broken file it set up was moved aside ([`Loaded::MovedAside`] names the copy).
+    pub fn open_reported(path: impl Into<PathBuf>, repair: impl FnOnce(T) -> T) -> (Self, Loaded) {
+        let file = JsonFile::new(path);
+        let (value, loaded) = file.load_reported();
+        let store = Self::new(Some(file), repair(value.unwrap_or_default()));
+        (store, loaded)
     }
 
     /// For a second process (a CLI, an MCP server, a helper) next to the running app: the file is
@@ -319,6 +328,52 @@ mod tests {
             serde_json::from_slice::<Doc>(&fs::read(&path).unwrap()).unwrap(),
             doc(&["a", "fixed", "b"])
         );
+    }
+
+    #[test]
+    fn open_reported_reads_a_good_file_applies_the_repair_and_says_read() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let raw = write_doc(&path, &["a"]);
+
+        let (store, loaded) = JsonStore::<Doc>::open_reported(&path, add_fixed);
+
+        assert_eq!(loaded, Loaded::Read);
+        assert_eq!(current(&store), doc(&["a", "fixed"]));
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    }
+
+    #[test]
+    fn open_reported_on_a_missing_file_gives_the_repaired_default_and_says_missing() {
+        let dir = temp_config_dir();
+
+        let (store, loaded) =
+            JsonStore::<Doc>::open_reported(dir.path().join("doc.json"), add_fixed);
+
+        assert_eq!(loaded, Loaded::Missing);
+        assert_eq!(current(&store), doc(&["fixed"]));
+        assert!(folder_listing(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn open_reported_on_a_broken_file_names_the_moved_copy_and_the_store_saves_normally() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        let (store, loaded) = JsonStore::<Doc>::open_reported(&path, |d| d);
+
+        let Loaded::MovedAside { to } = loaded else {
+            panic!("expected MovedAside, got {loaded:?}");
+        };
+        assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");
+        assert_eq!(current(&store), Doc::default());
+        assert!(!path.exists());
+
+        store.update(push("tea")).unwrap();
+
+        assert_eq!(current(&JsonStore::<Doc>::open(&path)), doc(&["tea"]));
+        assert_eq!(corrupt_siblings(dir.path()).len(), 1);
     }
 
     #[test]
