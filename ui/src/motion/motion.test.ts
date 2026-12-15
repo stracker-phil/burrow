@@ -467,6 +467,8 @@ describe("useListGlide", () => {
 
   let boxes: Record<string, Box>;
   let animations: Record<string, ReturnType<typeof vi.fn>>;
+  let glides: Record<string, { playState: string; cancel: ReturnType<typeof vi.fn> }>;
+  let shifts: Record<string, number>;
   let list: HTMLElement;
   let listBox: Box;
 
@@ -475,11 +477,21 @@ describe("useListGlide", () => {
   function addRow(key: string) {
     const element = document.createElement("div");
     element.dataset.glide = key;
-    element.getBoundingClientRect = () => rect(boxes[key]);
-    animations[key] = vi.fn();
+    element.getBoundingClientRect = () => rect({ ...boxes[key], top: boxes[key].top + (shifts[key] ?? 0) });
+    glides[key] = { playState: "running", cancel: vi.fn() };
+    animations[key] = vi.fn(() => glides[key]);
     element.animate = animations[key] as unknown as HTMLElement["animate"];
     list.append(element);
   }
+
+  /** The row shows `shift` px off its layout place, as a running glide moves it. */
+  function showShifted(key: string, shift: number, transform: string) {
+    shifts[key] = shift;
+    list.querySelector<HTMLElement>(`[data-glide="${key}"]`)!.style.setProperty("transform", transform);
+  }
+
+  const matrix = (ty: number) => `matrix(1, 0, 0, 1, 0, ${ty})`;
+  const matrix3d = (ty: number) => `matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, ${ty}, 0, 1)`;
 
   const animated = () => Object.keys(animations).filter((key) => animations[key].mock.calls.length > 0);
 
@@ -488,12 +500,72 @@ describe("useListGlide", () => {
   beforeEach(() => {
     boxes = { a: { top: 0, height: 40 }, b: { top: 40, height: 40 } };
     animations = {};
+    glides = {};
+    shifts = {};
     listBox = { top: 0, height: 400 };
     list = document.createElement("div");
     list.getBoundingClientRect = () => rect(listBox);
     addRow("a");
     addRow("b");
     setToken("--motion-slow", "200ms");
+  });
+
+  describe("while a glide is running", () => {
+    it.each([
+      ["matrix", matrix],
+      ["matrix3d", matrix3d],
+    ])("starts no new glide for a row whose layout did not change (%s transform)", (_, transform) => {
+      const { rerender } = renderList();
+      boxes.b.top = 120;
+      rerender();
+      animations.b.mockClear();
+      showShifted("b", -60, transform(-60));
+
+      rerender();
+
+      expect(animations.b).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["matrix", matrix],
+      ["matrix3d", matrix3d],
+    ])("glides on from where the row shows when it moves again (%s transform)", (_, transform) => {
+      const { rerender } = renderList();
+      boxes.b.top = 120;
+      rerender();
+      const first = glides.b;
+      showShifted("b", -60, transform(-60));
+      boxes.b.top = 200;
+
+      rerender();
+
+      expect(animations.b).toHaveBeenLastCalledWith([{ transform: "translateY(-140px)" }, { transform: "none" }], expect.objectContaining({ duration: 200 }));
+      expect(first.cancel).toHaveBeenCalled();
+    });
+
+    it("does not subtract the offset of a glide that finished", () => {
+      const { rerender } = renderList();
+      boxes.b.top = 120;
+      rerender();
+      glides.b.playState = "finished";
+      showShifted("b", -60, matrix(-60));
+      boxes.b.top = 200;
+
+      rerender();
+
+      expect(animations.b).toHaveBeenLastCalledWith([{ transform: "translateY(-20px)" }, { transform: "none" }], expect.anything());
+    });
+
+    it("reads a row without a transform as not shifted", () => {
+      const { rerender } = renderList();
+      boxes.b.top = 120;
+      rerender();
+      boxes.b.top = 200;
+
+      rerender();
+
+      expect(animations.b).toHaveBeenLastCalledWith([{ transform: "translateY(-80px)" }, { transform: "none" }], expect.anything());
+    });
   });
 
   it("glides a row from its old place to its new one when the same rows show", () => {

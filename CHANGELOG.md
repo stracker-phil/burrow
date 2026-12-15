@@ -7,9 +7,13 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: `askedConfirmation()`, `askedPrompt()` and `shownMenu()`, the open question or menu for an
+  app's debug hooks.
+
 ### Behavior changes
 
-None yet.
+- `useListGlide`: a list that re-renders mid-glide no longer kicks rows back; a row that stays finishes its
+  glide, one that moves again glides on from where it shows. Check: reorder a list twice in quick succession.
 
 ### Migration
 

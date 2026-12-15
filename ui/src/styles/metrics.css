@@ -1,6 +1,7 @@
 /* Sizes of the shared controls, in multiples of `--px`, as px at the default 14px text. Every size in Burrow's
    stylesheets reads `--px` except hairlines and focus rings. An app overrides a token to keep its own look (a
-   mockup's taller buttons); an app whose chrome scales with its text size sets `--px: calc(1rem / 14)` once. */
+   mockup's taller buttons); an app whose chrome scales with its text size sets `--px` once to
+   `calc(1rem / <its base size>)` (`calc(1rem / 14)` for a 14px root). */
 @layer burrow {
   :root {
     --px: 1px;

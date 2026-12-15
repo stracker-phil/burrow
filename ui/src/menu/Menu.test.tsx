@@ -11,9 +11,11 @@ import {
   openMenu,
   openOverlays,
   resetOverlays,
+  shownMenu,
   useMenuOpenOn,
   type MenuAt,
   type MenuEntry,
+  type MenuItem,
   type MenuHostProps,
   type MenuOptions,
 } from "../index";
@@ -1282,5 +1284,34 @@ describe("Menu", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
     });
+  });
+});
+
+describe("shownMenu", () => {
+  it("is null while no menu is open", () => {
+    expect(shownMenu()).toBeNull();
+  });
+
+  it("returns the open menu's entries", () => {
+    show([{ text: "Archive" }, "separator", { text: "Delete" }], { x: 20, y: 30 }, "Actions");
+
+    expect(shownMenu()).toMatchObject({ entries: [{ text: "Archive" }, "separator", { text: "Delete" }], label: "Actions" });
+  });
+
+  it("runs a row through its entry", () => {
+    const run = vi.fn();
+    show([{ text: "Archive", run }]);
+
+    act(() => (shownMenu()!.entries[0] as MenuItem).run!());
+
+    expect(run).toHaveBeenCalled();
+  });
+
+  it("returns null after the menu is closed", () => {
+    show([{ text: "Archive" }]);
+
+    act(() => closeMenu());
+
+    expect(shownMenu()).toBeNull();
   });
 });

@@ -58,10 +58,10 @@ export {
   type RelativeTimeTexts,
   type TimeFromNowTexts,
 } from "./time/relative";
-export { confirm, resetConfirm, type Question } from "./modal/confirm";
+export { askedConfirmation, confirm, resetConfirm, type Confirmation, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
-export { prompt, resetPrompt, type PromptQuestion } from "./modal/prompt";
+export { askedPrompt, prompt, resetPrompt, type OpenPrompt, type PromptQuestion } from "./modal/prompt";
 export { PromptHost, PromptSheet, type PromptSheetProps, type PromptTexts } from "./modal/PromptSheet";
 export { resetFocusFallback, setFocusFallback } from "./overlay/focusFallback";
 export {
@@ -108,11 +108,13 @@ export {
   isMenuOpen,
   openContextMenu,
   openMenu,
+  shownMenu,
   useMenuOpenOn,
   type MenuAt,
   type MenuEntry,
   type MenuItem,
   type MenuOptions,
+  type OpenMenu,
 } from "./menu/menuState";
 export { place, type Box, type Placement } from "./menu/placement";
 export { PopUpButton, type PopUpButtonProps, type PopUpGroup, type PopUpOption } from "./menu/PopUpButton";

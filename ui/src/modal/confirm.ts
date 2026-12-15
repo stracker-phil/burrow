@@ -62,8 +62,11 @@ export function confirm(question: Question): Promise<boolean> {
   });
 }
 
+/** The open question, or null; for an app's debug hooks, which can also answer it. */
+export const askedConfirmation = (): Confirmation | null => asked;
+
 /** The open question, for `ConfirmHost`. */
-export const useConfirmation = (): Confirmation | null => useSyncExternalStore(subscribe, () => asked);
+export const useConfirmation = (): Confirmation | null => useSyncExternalStore(subscribe, askedConfirmation);
 
 /** Answers an open question with false and forgets it; for an app's test setup. */
 export function resetConfirm() {

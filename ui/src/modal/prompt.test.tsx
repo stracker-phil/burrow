@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
+import { askedPrompt, prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
 
 afterEach(() => {
   act(() => resetPrompt());
@@ -300,5 +300,26 @@ describe("prompt", () => {
 
       expect(() => act(() => resetPrompt())).not.toThrow();
     });
+  });
+});
+
+describe("askedPrompt", () => {
+  it("is null while no question is open", () => {
+    expect(askedPrompt()).toBeNull();
+  });
+
+  it("returns the open question's fields", () => {
+    ask();
+
+    expect(askedPrompt()).toMatchObject({ title: "Rename list", value: "Herb bed", action: "Rename" });
+  });
+
+  it("resolves the question with the text given through it, then returns null", async () => {
+    const { answer } = ask();
+
+    act(() => askedPrompt()!.answer("Kitchen herbs"));
+
+    await expect(answer).resolves.toBe("Kitchen herbs");
+    expect(askedPrompt()).toBeNull();
   });
 });

@@ -147,29 +147,59 @@ export interface ListGlideOptions {
   whenRowsChange?: boolean;
 }
 
+/** How far a running animation moves `row` down right now (0 without one). */
+function shiftOf(row: HTMLElement): number {
+  const transform = getComputedStyle(row).transform;
+  const values = /^matrix(3d)?\((.*)\)$/.exec(transform);
+  if (!values) return 0;
+  const numbers = values[2].split(",").map(Number);
+  // The vertical move is `f` of a 2D matrix and `m42` of a 3D one.
+  const shift = values[1] ? numbers[13] : numbers[5];
+  return Number.isFinite(shift) ? shift : 0;
+}
+
+interface MeasuredRow {
+  row: HTMLElement;
+  key: string;
+  /** How far a running glide shows it moved from its place. */
+  shift: number;
+  /** Its place in the list's content, without the shift. */
+  top: number;
+}
+
+function measureRows(list: HTMLElement, glides: WeakMap<HTMLElement, Animation>, anchor: "top" | "bottom"): MeasuredRow[] {
+  const edge = (box: DOMRect) => (anchor === "top" ? box.top : box.bottom);
+  // Content coordinates: a list that is itself the scroller must not read a scroll as every row moving.
+  const origin = edge(list.getBoundingClientRect()) - list.scrollTop;
+  return [...list.querySelectorAll<HTMLElement>("[data-glide]")].map((row) => {
+    const shift = glides.get(row)?.playState === "running" ? shiftOf(row) : 0;
+    return { row, key: row.dataset.glide ?? "", shift, top: edge(row.getBoundingClientRect()) - shift - origin };
+  });
+}
+
 /** Rows inside `list` marked `data-glide="<key>"` glide to a new place, also into another section, instead of
- *  jumping; by default only while the same keys show. */
+ *  jumping; by default only while the same keys show. A row that moves again mid-glide glides on from where it
+ *  is on screen; one that stays finishes its glide. */
 export function useListGlide(list: RefObject<HTMLElement | null>, { anchor = "top", whenRowsChange = false }: ListGlideOptions = {}) {
   const before = useRef<Map<string, number> | null>(null);
+  const glides = useRef(new WeakMap<HTMLElement, Animation>());
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
-    const edge = (box: DOMRect) => (anchor === "top" ? box.top : box.bottom);
-    // Content coordinates: a list that is itself the scroller must not read a scroll as every row moving.
-    const origin = edge(element.getBoundingClientRect()) - element.scrollTop;
-    const rows = [...element.querySelectorAll<HTMLElement>("[data-glide]")].map((row) => ({ row, key: row.dataset.glide ?? "" }));
-    const now = new Map(rows.map(({ row, key }) => [key, edge(row.getBoundingClientRect()) - origin]));
+    const rows = measureRows(element, glides.current, anchor);
+    const now = new Map(rows.map(({ key, top }) => [key, top]));
     const previous = before.current;
     before.current = now;
     const ms = motionMs("--motion-slow");
     const sameKeys = previous !== null && previous.size === now.size && [...now.keys()].every((key) => previous.has(key));
     if (!previous || !(sameKeys || whenRowsChange) || ms === 0) return;
     const easing = easeOut();
-    for (const { row, key } of rows) {
+    for (const { row, key, shift, top } of rows) {
       const was = previous.get(key);
-      const top = now.get(key);
-      if (was === undefined || top === undefined || was === top || typeof row.animate !== "function") continue;
-      row.animate([{ transform: `translateY(${was - top}px)` }, { transform: "none" }], { duration: ms, easing });
+      if (was === undefined || was === top || typeof row.animate !== "function") continue;
+      glides.current.get(row)?.cancel();
+      const from = was + shift - top;
+      glides.current.set(row, row.animate([{ transform: `translateY(${from}px)` }, { transform: "none" }], { duration: ms, easing }));
     }
   });
 }

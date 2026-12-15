@@ -93,10 +93,11 @@ export function closeMenu() {
 
 export const isMenuOpen = (): boolean => menu !== null;
 
-const current = () => menu;
+/** The open menu, or null; for an app's debug hooks, which can run its rows. */
+export const shownMenu = (): OpenMenu | null => menu;
 
 /** The open menu, for `MenuHost`. */
-export const useOpenMenu = (): OpenMenu | null => useSyncExternalStore(subscribe, current);
+export const useOpenMenu = (): OpenMenu | null => useSyncExternalStore(subscribe, shownMenu);
 
 /** True while `element`'s menu is open, for its `aria-expanded`. */
 export function useMenuOpenOn(element: HTMLElement | null): boolean {

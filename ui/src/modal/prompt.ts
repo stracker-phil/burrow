@@ -56,8 +56,11 @@ export function prompt(question: PromptQuestion): Promise<string | null> {
   });
 }
 
+/** The open question, or null; for an app's debug hooks, which can also answer it. */
+export const askedPrompt = (): OpenPrompt | null => asked;
+
 /** The open question, for `PromptHost`. */
-export const useOpenPrompt = (): OpenPrompt | null => useSyncExternalStore(subscribe, () => asked);
+export const useOpenPrompt = (): OpenPrompt | null => useSyncExternalStore(subscribe, askedPrompt);
 
 /** Answers an open question with null and forgets it; for an app's test setup. */
 export function resetPrompt() {

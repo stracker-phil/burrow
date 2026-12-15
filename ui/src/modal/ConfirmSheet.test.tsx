@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost, ConfirmSheet, confirm, resetConfirm, resetOverlays, type Question } from "../index";
+import { ConfirmHost, ConfirmSheet, askedConfirmation, confirm, resetConfirm, resetOverlays, type Question } from "../index";
 
 const question: Question = { title: "Delete the note “Ideas”?", text: "It cannot be restored.", action: "Delete Note" };
 
@@ -600,5 +600,26 @@ describe("ConfirmHost", () => {
         expect(cancelButton()).toBeEnabled();
       });
     });
+  });
+});
+
+describe("askedConfirmation", () => {
+  it("is null while no question is open", () => {
+    expect(askedConfirmation()).toBeNull();
+  });
+
+  it("returns the open question's fields", () => {
+    void ask();
+
+    expect(askedConfirmation()).toMatchObject({ title: question.title, text: question.text, action: question.action });
+  });
+
+  it("resolves the question with the answer given through it, then returns null", async () => {
+    const answer = ask();
+
+    act(() => askedConfirmation()!.answer(true));
+
+    await expect(answer).resolves.toBe(true);
+    expect(askedConfirmation()).toBeNull();
   });
 });
