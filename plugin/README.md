@@ -6,13 +6,14 @@ code is.
 
 | Part | Path | Holds |
 |---|---|---|
-| Skill `burrow:app-blueprint` | `skills/app-blueprint/SKILL.md` | The modes new, align, record, review and question |
+| Skill `burrow:app-blueprint` | `skills/app-blueprint/SKILL.md` | The modes new, align, upgrade, record, review and question |
 | Catalog | `skills/app-blueprint/references/decisions.md` | Every family decision with its slug, why, rejected, options, reference and each app's ADR number |
 | Design language | `skills/app-blueprint/references/ux.md` | The family look |
 | Hardening | `skills/app-blueprint/references/hardening.md` | The rules the code reviews produced |
 | Apps | `skills/app-blueprint/references/apps.md` | The apps, their paths, identity conventions |
 | Templates | `skills/app-blueprint/templates/` | Process files, scripts and config a new app copies |
 | Checks | `skills/app-blueprint/scripts/` | `drift.ts` and `unused-commands.ts`, run with `bun` on an app's folder during `align` |
+| Skill `burrow:change-requests` | `skills/change-requests/SKILL.md` | Works through the owner's list of changes and bug reports in an app: asks once, plans the items as steps, builds and commits them, reports per item |
 
 ## Install
 
