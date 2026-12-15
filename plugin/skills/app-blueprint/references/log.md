@@ -2,10 +2,6 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
-- 2026-12-15: new mode `triage` (`triage.md`, SKILL.md): the owner's list of change requests and bug
-  reports is sorted by where each is fixed (Burrow's shared code, the catalog, the app's plan, a question for
-  the owner); an app never patches shared code locally and hands those items to Burrow through
-  `review.md`. From the owner's lists of changes for most apps.
 - 2026-12-15: new usage-log (Security and network): every app records interaction events (launch, windows,
   views, commands with how they came, overlays, error kinds) without content into monthly JSONL in its log
   folder, with a Settings switch. From the owner, to review usage patterns across the apps.
