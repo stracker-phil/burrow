@@ -15,11 +15,14 @@ workspace = true
 test-util = ["dep:tempfile"]
 # `ts_rs::TS` on the types that cross IPC (`status`), so an app's generated types can name them.
 ts = ["dep:ts-rs"]
+# `watch`: folders watched for changed files, reported in batches.
+watch = ["dep:notify"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 libc = "0.2"
 log = "0.4"
+notify = { version = "8", optional = true }
 security-framework = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

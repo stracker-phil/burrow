@@ -10,6 +10,7 @@ export {
   registerPageCommands,
   setBindingOverrides,
   setMenuKeys,
+  withBinding,
   type BindingOverrides,
   type PageCommand,
 } from "./commands/registry";

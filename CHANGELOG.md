@@ -32,6 +32,10 @@ release collects under **Unreleased**.
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 - `Modal`, `ConfirmSheet`, `PromptSheet` and `Popover` take `leaving` (fading out, from `usePresence`), and
   `usePresentValue(value)` keeps the last value while it fades out.
+- `withBinding(custom, id, binding, from?)`: a Shortcuts page's edit as one change, dropping an override equal to
+  the default (TimeTracker's `bind`/`reassign`, Taskboard's `withBinding`).
+- `burrow-core` `watch` (feature `watch`): `FolderWatch` reports changed files in batches (Daybook's vault watcher,
+  Claude Manager's environment watcher), and `batches` is the batching alone.
 
 ### Behavior changes
 

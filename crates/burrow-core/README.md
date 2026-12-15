@@ -29,4 +29,5 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `task` | `restart_on_panic`: a background loop that starts again after a panic |
 | `log_text` | `sanitize_log_text`: bounds outside text and escapes line breaks before it is logged |
 | `no_network` | `declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`: the check behind an app's network decision |
+| `watch` | `FolderWatch`: folders watched for changed files, reported in batches; behind the `watch` feature |
 | `test_util` | `temp_config_dir()` for tests; in an app behind the `test-util` feature |

@@ -128,6 +128,20 @@ export function bindingHolders(id: string, binding: string, custom: BindingOverr
   );
 }
 
+/** `custom` with `id` on `binding` (no key for null) and each command of `from` left without one, as one change
+ *  for a Shortcuts page. A key equal to a command's default drops its override, so Reset shows only while a key
+ *  differs from the default. */
+export function withBinding(custom: BindingOverrides, id: string, binding: string | null, from: readonly string[] = []): BindingOverrides {
+  return [...from.map((holder) => [holder, null] as const), [id, binding] as const].reduce(withOne, custom);
+}
+
+function withOne(custom: BindingOverrides, [id, binding]: readonly [string, string | null]): BindingOverrides {
+  const owner = keyOwner(id);
+  const { [owner]: _previous, ...rest } = custom;
+  const key = stored(binding);
+  return key === bindingOf(owner, {}) ? rest : { ...rest, [owner]: key };
+}
+
 export function clearRegistry() {
   commands.clear();
   overrides = {};

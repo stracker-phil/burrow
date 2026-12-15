@@ -24,3 +24,5 @@ pub mod status;
 pub mod task;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
+#[cfg(feature = "watch")]
+pub mod watch;

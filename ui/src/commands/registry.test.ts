@@ -8,6 +8,7 @@ import {
   registerPageScope,
   resetPageCommands,
   setBindingOverrides,
+  withBinding,
   type PageCommand,
 } from "../index";
 
@@ -354,6 +355,110 @@ describe("bindingHolders", () => {
         command("view.back", { defaultBinding: "Mod+J" }),
       ]);
       expect(bindingHolders("preview.close", "Mod+J")).toEqual([]);
+    });
+  });
+});
+
+describe("withBinding", () => {
+  it("puts the command on the binding in the stored spelling", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+    expect(withBinding({}, "garden.water", "shift+mod+k")).toEqual({ "garden.water": "Mod+Shift+K" });
+  });
+
+  it("keeps the overrides of other commands", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.prune", { defaultBinding: "Mod+P" })]);
+    expect(withBinding({ "garden.prune": "Mod+L" }, "garden.water", "Mod+K")).toEqual({ "garden.prune": "Mod+L", "garden.water": "Mod+K" });
+  });
+
+  it("replaces an existing override of the command", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+    expect(withBinding({ "garden.water": "Mod+J" }, "garden.water", "Mod+K")).toEqual({ "garden.water": "Mod+K" });
+  });
+
+  it("does not change the overrides it was given", () => {
+    registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+    const custom = { "garden.water": "Mod+J" };
+    withBinding(custom, "garden.water", "Mod+K");
+    expect(custom).toEqual({ "garden.water": "Mod+J" });
+  });
+
+  describe("with the command's default", () => {
+    it.each(["Mod+W", "mod+w", "W+Mod"])("drops the override for %s", (spelling) => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+      expect(withBinding({}, "garden.water", spelling)).toEqual({});
+    });
+
+    it("drops an existing override", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.prune", { defaultBinding: "Mod+P" })]);
+      expect(withBinding({ "garden.water": "Mod+J", "garden.prune": null }, "garden.water", "Mod+W")).toEqual({ "garden.prune": null });
+    });
+  });
+
+  describe("with null", () => {
+    it("gives a command with a default no key", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+      expect(withBinding({}, "garden.water", null)).toEqual({ "garden.water": null });
+    });
+
+    it("drops the override of a command without a default", () => {
+      registerPageCommands([command("garden.water")]);
+      expect(withBinding({ "garden.water": "Mod+J" }, "garden.water", null)).toEqual({});
+    });
+  });
+
+  describe("with holders to take the key from", () => {
+    it("leaves a holder with a default without a key in the same result", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.prune", { defaultBinding: "Mod+P" })]);
+      expect(withBinding({}, "garden.water", "Mod+P", ["garden.prune"])).toEqual({ "garden.water": "Mod+P", "garden.prune": null });
+    });
+
+    it("drops the override of a holder without a default", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.prune")]);
+      expect(withBinding({ "garden.prune": "Mod+K" }, "garden.water", "Mod+K", ["garden.prune"])).toEqual({ "garden.water": "Mod+K" });
+    });
+
+    it("leaves every holder without a key", () => {
+      registerPageCommands([
+        command("garden.water", { defaultBinding: "Mod+W" }),
+        command("garden.prune", { defaultBinding: "Mod+P" }),
+        command("garden.sow", { defaultBinding: "Mod+S" }),
+      ]);
+      expect(withBinding({}, "garden.water", "Mod+K", ["garden.prune", "garden.sow"])).toEqual({
+        "garden.water": "Mod+K",
+        "garden.prune": null,
+        "garden.sow": null,
+      });
+    });
+
+    it("shows the new key on the command and none on the holder", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.prune", { defaultBinding: "Mod+P" })]);
+      const next = withBinding({}, "garden.water", "Mod+P", ["garden.prune"]);
+      expect(bindingOf("garden.water", next)).toBe("Mod+P");
+      expect(bindingOf("garden.prune", next)).toBeNull();
+    });
+  });
+
+  describe("of a fallback", () => {
+    it("writes the override of the command it stands in for", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.water.all", { fallbackFor: "garden.water" })]);
+      expect(withBinding({}, "garden.water.all", "Mod+K")).toEqual({ "garden.water": "Mod+K" });
+    });
+
+    it("drops the override of the command it stands in for on that command's default", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" }), command("garden.water.all", { fallbackFor: "garden.water" })]);
+      expect(withBinding({ "garden.water": "Mod+K" }, "garden.water.all", "Mod+W")).toEqual({});
+    });
+  });
+
+  describe("with an unreadable binding", () => {
+    it("counts as no key for a command with a default", () => {
+      registerPageCommands([command("garden.water", { defaultBinding: "Mod+W" })]);
+      expect(withBinding({}, "garden.water", "Mod+")).toEqual({ "garden.water": null });
+    });
+
+    it("counts as no key for a command without a default", () => {
+      registerPageCommands([command("garden.water")]);
+      expect(withBinding({ "garden.water": "Mod+J" }, "garden.water", "Mod+")).toEqual({});
     });
   });
 });
