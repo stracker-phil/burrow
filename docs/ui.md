@@ -292,6 +292,31 @@ listen("tasks_changed", (event) => invalidateEvent(queryClient, INVALIDATIONS, "
 | `invalidateEvent(client, table, event, payload?)`, `Invalidations<E, P>`, `InvalidationKeys<P>` | A table from event names to the keys they invalidate, each fixed or a function of the event's payload (`({ day }) => [["day", day]]`), and the call for the app's listener. The pattern for every event-driven read |
 | `ReadMeta` | The `meta` of a query: `quiet`, and `failure` (a label for the app's report). Burrow owns TanStack's `Register` declaration. A type, not an interface, so a misspelt key fails to compile; it cannot be augmented |
 
+## Markdown editor (`markdown/`, imported from `@burrow/ui/markdown`)
+
+CodeMirror 6 with Markdown, as in Obsidian's source mode: the syntax stays visible and dimmed. An entry point
+of its own with optional peer dependencies (`@codemirror/autocomplete`, `commands`, `lang-markdown`,
+`language`, `state`, `view`, `@lezer/highlight`), so an app without an editor never loads CodeMirror.
+
+```tsx
+<MarkdownEditor value={text} onChange={setText} label="Comment" placeholder="Write in Markdown…"
+  keys={{ link: "Mod-k" }} mentions={{ items: (query) => people(query) }} cspNonce={nonce} />
+```
+
+| Export | Does | An app passes |
+|---|---|---|
+| `MarkdownEditor` | The editor. A new `value` from outside changes only the differing span, so the cursor and the undo history stay and `onChange` is not called; a new `documentKey` starts a fresh editor and history. Tab and ⇧Tab indent; a click on a todo's box ticks it; block quotes get a bar and a tint; `@` opens the mention list when `mentions` is given (rows look like a Burrow menu) | `value`, `onChange`, `label`; optional `documentKey`, `placeholder`, `onBlur`, `autoFocus`, `keys`, `highlight`, `clickableTasks` (default on), `mentions`, `cspNonce`, `extensions`, `className`, `ref` (`focus()`, `requestMeasure()`) |
+| `MarkdownKeys` | The formatting keys in CodeMirror's notation; null leaves an action without a key. Defaults: bold `Mod-b`, italic `Mod-i`, task `Mod-l`, underline and link none (⌘K is the palette's in every app; an editor that takes it does so knowingly) | `keys={{ underline: "Mod-u" }}` |
+| `MentionSource`, `MentionItem` | `items(query)` returns the rows for the text typed after the trigger (`@` by default, `trigger` to change it), sync or async; a row's `insert` replaces the trigger and the typed text (default `<trigger><label>`), `detail` shows muted at its end | a function reading the app's list |
+| `DEFAULT_HIGHLIGHT` | The highlight: headings, bold, italic, code, quotes and links styled, markers in `--text-muted`; only contract tokens | its own `TagStyle[]` for colored markup, as a module constant (a new array starts a new editor; so does a new `extensions` array) |
+| `toggleWrap`, `toggleTask`, `toggleUnderline`, `toggleLink`, `taskBox`, `textChange`, `Edit` | The formatting as pure edits of text and selection: bold/italic wrap or unwrap; a line becomes a todo, a list item gains a box, a todo is ticked; underline as `<u>…</u>`; a link unwraps to its text, a selected URL becomes `[](url)`, other text `[text]()`; the one change between two texts | for its own commands or tests |
+
+The look is an editor theme, not a stylesheet: CodeMirror injects its styles outside any cascade layer, where
+they would beat `@layer burrow`. It reads the contract's colors and the metrics; the frame around the editor
+(border, padding, height) is the app's, on `.markdown-editor` or its `className`. Under a CSP without
+`'unsafe-inline'` styles, pass the page's nonce as `cspNonce`, or allow `style-src-elem` for the injected
+`<style>` (catalog `untrusted-content`).
+
 ## Shell pieces (`sidebar/`, `splitter/`, `shortcuts/`)
 
 | Export | Does | The app passes |

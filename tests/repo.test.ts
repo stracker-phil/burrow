@@ -104,6 +104,27 @@ describe("repository", () => {
     expect(specifiers.filter((specifier) => /^\.\/query(\/|$)/.test(specifier))).toEqual([]);
   });
 
+  it("keeps the markdown entry out of the main entry: ui/src/index.ts neither imports nor re-exports ./markdown", () => {
+    const specifiers = [...readText("ui/src/index.ts").matchAll(specifierPattern)].map((match) => match[1]);
+    expect(specifiers.length).toBeGreaterThan(0);
+    expect(specifiers.filter((specifier) => /^\.\/markdown(\/|$)/.test(specifier))).toEqual([]);
+  });
+
+  it("keeps CodeMirror and Lezer imports inside ui/src/markdown", () => {
+    const markdownDir = join(root, "ui/src/markdown");
+    const outside = filesUnder(join(root, "ui/src")).filter(
+      (file) => /\.tsx?$/.test(file) && !file.startsWith(markdownDir + "/"),
+    );
+    expect(outside.length).toBeGreaterThan(0);
+    const offenders = outside.flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(specifierPattern)]
+        .map((match) => match[1])
+        .filter((specifier) => specifier.startsWith("@codemirror/") || specifier.startsWith("@lezer/"))
+        .map((specifier) => `${relative(root, file)}: ${specifier}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("keeps the testing entry out of the main entry: ui/src/index.ts neither imports nor re-exports ./testing", () => {
     const specifiers = [...readText("ui/src/index.ts").matchAll(specifierPattern)].map((match) => match[1]);
     expect(specifiers.length).toBeGreaterThan(0);

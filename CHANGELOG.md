@@ -7,6 +7,9 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui/markdown`: `MarkdownEditor`, the CodeMirror 6 Markdown editor from Daybook and Hamster, with keys
+  the app sets, a link toggle, mentions and a CSP nonce; its CodeMirror packages are optional peer dependencies.
+
 ### Behavior changes
 
 None yet.

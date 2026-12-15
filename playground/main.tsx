@@ -23,6 +23,7 @@ import {
   type PaletteSection,
 } from "../ui/src/index";
 import { ExtrasDemo } from "./extras";
+import { MarkdownDemo } from "./markdown";
 import { SettingsDemo } from "./settings";
 import "./palette.css";
 import "../ui/src/styles/index.css";
@@ -334,6 +335,7 @@ function Playground() {
       <Overlays />
       <PaletteDemo />
       <ExtrasDemo />
+      <MarkdownDemo />
       <Section title="Settings">
         <SettingsDemo />
       </Section>
