@@ -55,7 +55,8 @@ Only descriptions, bodies and empty-state text wrap.
 Every palette defines Burrow's token contract (`PALETTE_TOKENS` in `@burrow/ui`; Burrow `docs/ui.md` →
 Styles: Text, Surfaces, Controls, Lines, Accent, Shadows, Type) and the app's own tokens (messages, data hues,
 Settings chrome), the same set in every palette of a kind (`color-palettes`). The text contrast checks: 4.5:1
-body, 3:1 meta and large text. An app using the scheme-per-mode option (`appearance`) also has sidebar tokens
+body, 3:1 meta and large text. Every palette defines `--app-hue`, the app's signature hue, and tints the sidebar and the Settings page
+list toward it (`app-identity`, `apps.md` → Signature hues). An app using the scheme-per-mode option (`appearance`) also has sidebar tokens
 and opacity levels (`--o2` 68%, `--o3` 52%; see Daybook `docs/ux.md` → Surfaces, Opacity levels).
 
 ## Motion

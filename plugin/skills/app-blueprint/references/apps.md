@@ -18,6 +18,21 @@ New apps start from Taskboard's files (the templates here are copies of them) an
 where the catalog's Reference says so. Each app's last whole-app review is `review-<app>.md` beside the
 app folders (not in any repository); its Open table lists what that app still owes.
 
+## Signature hues
+
+Each app's sidebar is tinted with its own hue (`app-identity`), close to its Dock icon. A new app takes one
+no sibling uses (left: green, mint, cyan, indigo, pink).
+
+| App | Hue |
+|---|---|
+| Taskboard | blue |
+| Daybook | purple |
+| TimeTracker | orange |
+| DataBee | yellow |
+| Launcher | teal |
+| Hamster | brown |
+| Claude Manager | red |
+
 ## Shared identity conventions
 
 | Thing | Release | Debug |

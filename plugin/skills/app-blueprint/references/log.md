@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: new app-identity (Look): every app has a signature hue (`--app-hue`, `apps.md` → Signature
+  hues) that tints its sidebar and Settings page list; ux.md → Tokens says so. From the owner: Daybook,
+  Launcher and TimeTracker looked alike at first glance.
 - 2026-12-09: new `scripts/` with `drift.ts` (lists each template file as missing, same or differs in an
   app, names filled in, free text taken as the app's) and `unused-commands.ts` (registered Tauri commands no
   page code names); align.md steps 3 and 4 and SKILL.md → Files run them. From Burrow's roadmap (the

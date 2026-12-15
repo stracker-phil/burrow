@@ -30,7 +30,7 @@ options and recording which. **Optional** capabilities are adopted only when the
    links-navigate-and-prefill, logs-carry-no-content, tools-run-through-one-helper
 4. Build and release: signing, release-versions, test-doubles-behind-test-util
 5. Debug build: debug-build-on-demo-data, debug-secrets-in-memory, debug-hooks
-6. Look: native-look, color-palettes, appearance, overlay-scrollbars, motion-and-stable-controls,
+6. Look: native-look, color-palettes, app-identity, appearance, overlay-scrollbars, motion-and-stable-controls,
    tooltip-host
 7. Interaction: menus-in-the-page, palette-runs-the-menus, menu-bar-updated-in-place, keyboard-first,
    settings-window
@@ -461,6 +461,21 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** A new look is a palette file, not a refactor; a missing dark value fails a test, not a user.
 - **Reference:** `@burrow/ui` `PALETTE_TOKENS`, `contrastRatio`; TB `src/styles/palettes/`, `src/styles/colors.test.ts`,
   `contrast.test.ts`.
+
+### app-identity (Core)
+- **Decision:** Every app has one signature hue, a named Apple system hue no sibling uses (`apps.md` →
+  Signature hues), defined once per palette as the app token `--app-hue`. The sidebar and the Settings
+  window's page list are tinted toward it: `--sidebar-bg` and `--settings-nav-bg` are mixed from the neutral
+  surface and `--app-hue` (`color-mix(in oklch, …)`, about 6% on a light surface and 12% on a dark one). A
+  window without a sidebar carries the tint in its toolbar strip. Nothing else takes the hue: the accent
+  stays the owner's choice and marks interactive things, data hues stay data. The contrast checks run on the
+  tinted surfaces.
+- **Why:** With one layout and one dark sidebar, siblings (Daybook, Launcher, TimeTracker) looked the same at
+  first glance. A tinted sidebar tells them apart across the screen, matches the Dock icon and keeps the
+  family layout.
+- **Rejected:** A colored strip or band (web chrome, not Mac); an accent per app (the accent is the owner's
+  choice); a logo in the sidebar (small, competes with the content).
+- **Reference:** none yet; the first app that adopts it becomes the reference.
 
 ### appearance (Choice)
 - **Decision:** The look that applies is one attribute on `<html>`, `data-scheme` with the app's scheme name,
