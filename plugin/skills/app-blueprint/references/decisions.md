@@ -211,7 +211,9 @@ options and recording which. **Optional** capabilities are adopted only when the
 ### json-stores-repair-on-load (Core)
 - **Decision:** JSON stores go through `JsonStore` over `JsonFile`: atomic writes (a temp file with a random
   name, opened with `create_new`, synced, renamed), 0600, a missing file loads defaults, unknown keys are
-  ignored, an unparsable file is moved aside as `<name>.<timestamp>.corrupt`. Only the app's own process
+  ignored, an unparsable file is moved aside as `<name>.<timestamp>.corrupt`, and one that cannot be moved
+  aside is never saved over (`SaveError::Unreadable`). Where the file holds something the owner set up (a
+  folder, an account), the app says so at launch (`JsonFile::load_reported` → `Loaded::MovedAside`). Only the app's own process
   repairs or moves a file: a CLI, MCP server or helper opens with `open_read_only`, which does neither and refuses
   saves. A read-then-write goes through `update(closure)` inside the store's gate (`update_async` from commands); a save that changes
   nothing is skipped. An index of folders that is lost is rebuilt from the folders, never started empty. One
@@ -297,7 +299,8 @@ options and recording which. **Optional** capabilities are adopted only when the
 - **Why:** The webview renders untrusted content and can call commands.
 - **Rejected:** App Sandbox (breaks Accessibility, sockets and sibling CLIs); notarization; CSP alone.
 - **Options:** Drop `style-src-elem 'self'` (keep `style-src 'unsafe-inline'`) only when a library injects
-  `<style>` elements, e.g. CodeMirror (DY, DB). Under the hardened runtime a missing entitlement fails
+  `<style>` elements, e.g. CodeMirror (`@burrow/ui/markdown`; DY, DB, HA). A nonce does not help there: Tauri's
+  page nonces are its own, so the editor's `cspNonce` is for pages outside Tauri. Under the hardened runtime a missing entitlement fails
   silently (AppleScript error -1743): test every AppleScript/EventKit path in the **release** build.
 - **Reference:** `burrow-tauri` `navigation::guard`, template `tauri.conf.json`; TT `entitlements.plist`.
 
@@ -321,12 +324,13 @@ options and recording which. **Optional** capabilities are adopted only when the
   pauses, stops, runs stored SQL or scripts, or quits. Where one entry point serves both (CLI `open`, MCP
   `open`, a link), a `fromOutside` flag travels to the command that decides, and that command answers
   `confirmation_required` for anything that is not read-only. MCP and other model-facing tools refuse
-  commands marked `writes`.
+  commands marked `writes`. A link with an unknown action is logged by its kind only, never by its text
+  (`logs-carry-no-content`).
 - **Why:** Any page or message can carry a link; the owner's click on it is not consent to its content.
 - **Rejected:** An allowlist that includes writing commands; a token in the link (it ends up in notes and
   histories).
 - **Reference:** TB `links.rs` (`LINKABLE_COMMANDS`, `LINKABLE_FAMILIES`); DB `db_commands.rs`
-  `confirm_writes_from_outside`, `bus/catalog.rs` `CommandDef.writes`.
+  `confirm_writes_from_outside`, `bus/catalog.rs` `CommandDef.writes`; DY `deep_link.rs` `logged_action`.
 
 ### logs-carry-no-content (Core)
 - **Decision:** Log lines carry kinds, ids, counts and lengths: never a title, a name, a path under the home
@@ -722,8 +726,11 @@ options and recording which. **Optional** capabilities are adopted only when the
 
 ### outbound-action-log (Optional)
 - **Decision:** Every action the app performs on the owner's behalf outside itself (a remote write, a
-  sibling command, a status change) is recorded locally as metadata, not content, pruned by age, shown in
-  Settings → Status, exportable (CSV with formula cells defused).
+  sibling command, a status change) is recorded locally as metadata, not content, and pruned by age.
+- **Options:**
+  - **A viewer** (TB): shown in Settings → Status, exportable (CSV with formula cells defused).
+  - **A rotated log file** (DY, ADR 0049): its own file beside the app log (`burrow-tauri`
+    `log::log_builder_routing`), opened from Help → Open Log Folder.
 - **Reference:** TB `diagnostics/sent.rs`; DY `action_log/`.
 
 ## 10. Process (carried by `.claude/` and docs, not ADRs)

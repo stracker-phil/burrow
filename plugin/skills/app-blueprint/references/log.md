@@ -2,6 +2,11 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: from Daybook's 0.8.0 feedback: outbound-action-log gains Options (a viewer, TB; a rotated log
+  file, DY ADR 0049); json-stores-repair-on-load says a file that cannot be moved aside is never saved over
+  and the app tells the owner when a file it set up was moved aside (`load_reported`);
+  links-navigate-and-prefill logs an unknown link action by its kind only; hardened-runtime's CodeMirror
+  option names `@burrow/ui/markdown` and why its nonce does not apply in Tauri.
 - 2026-12-15: new usage-log (Security and network): every app records interaction events (launch, windows,
   views, commands with how they came, overlays, error kinds) without content into monthly JSONL in its log
   folder, with a Settings switch. From the owner, to review usage patterns across the apps.
