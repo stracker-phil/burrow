@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -125,6 +125,49 @@ describe("SegmentedControl", () => {
       render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" onChange={() => {}} />);
 
       expect(screen.getByRole("button", { name: "A" })).toBeEnabled();
+    });
+  });
+
+  describe("keepFocus", () => {
+    it("takes the buttons out of the Tab order and keeps a press from moving the focus", async () => {
+      render(
+        <>
+          <input aria-label="Filter" />
+          <SegmentedControl label="Mode" options={["a", "b"] as const} value="a" keepFocus onChange={() => {}} />
+        </>,
+      );
+      const field = screen.getByRole("textbox", { name: "Filter" });
+      field.focus();
+
+      expect(screen.getByRole("button", { name: "A" })).toHaveAttribute("tabindex", "-1");
+      expect(screen.getByRole("button", { name: "B" })).toHaveAttribute("tabindex", "-1");
+      expect(fireEvent.mouseDown(screen.getByRole("button", { name: "B" }))).toBe(false);
+      await userEvent.click(screen.getByRole("button", { name: "B" }));
+      expect(field).toHaveFocus();
+    });
+
+    it("still hands the clicked option to the app", async () => {
+      function Kept() {
+        const [asked, setAsked] = useState("nothing");
+        return (
+          <>
+            <SegmentedControl label="Mode" options={["a", "b"] as const} value="a" keepFocus onChange={setAsked} />
+            <p>Asked for: {asked}</p>
+          </>
+        );
+      }
+      render(<Kept />);
+
+      await userEvent.click(screen.getByRole("button", { name: "B" }));
+
+      expect(screen.getByText("Asked for: b")).toBeInTheDocument();
+    });
+
+    it("leaves the buttons tabbable and lets a press take the focus without it", () => {
+      render(<SegmentedControl label="Mode" options={["a", "b"] as const} value="a" onChange={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "B" })).not.toHaveAttribute("tabindex");
+      expect(fireEvent.mouseDown(screen.getByRole("button", { name: "B" }))).toBe(true);
     });
   });
 

@@ -1,0 +1,14 @@
+/* The parts of a panel view (PanelInput, PanelList, PanelFooter): drawn with the palette's classes, so every
+   view of a panel window looks like the palette beside it. Only what the palette has no class for is here. */
+@layer burrow {
+  .panel__prompt { padding: var(--space-3) calc(18 * var(--px)) var(--space-1); font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+  .panel__list { margin: 0; list-style: none; outline: none; }
+  /* A lead the row passes keeps its slot, also in a list whose other rows pass none. */
+  .panel__lead { display: inline-flex; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .panel__status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .panel__status--error { color: var(--danger-text); }
+  .panel__hint { display: inline-flex; flex: none; align-items: center; gap: calc(6 * var(--px)); }
+  button.panel__hint { padding: 0; border: 0; background: none; color: inherit; font: inherit; transition: color var(--motion-fast) var(--ease-out); }
+  button.panel__hint:hover:not(:disabled) { color: var(--text); }
+  button.panel__hint:disabled { opacity: 0.45; }
+}

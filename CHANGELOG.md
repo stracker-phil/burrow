@@ -11,7 +11,9 @@ release collects under **Unreleased**.
   `CliLink::NotApplicable` for a debug build and `CliLink::of_build(link, binary, debug)`; `fs::write_new`
   (from Daybook and Claude Manager) and `lock::ClearOnDrop` (from Daybook).
 - `@burrow/ui`: `askedConfirmation()`, `askedPrompt()` and `shownMenu()`, the open question or menu for an
-  app's debug hooks.
+  app's debug hooks; the panel view parts from Daybook (`PanelInput`, `PanelPrompt`, `PanelList`,
+  `PanelOption`, `PanelCaption`, `PanelFooter`, `useTabTrap`), drawn as the palette; `SegmentedControl`
+  takes `keepFocus`.
 
 ### Behavior changes
 

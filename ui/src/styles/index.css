@@ -15,6 +15,7 @@
 @import "../inline/inline.css";
 @import "../alert/alert.css";
 @import "../palette/palette.css";
+@import "../panel/panel.css";
 @import "../splitter/splitter.css";
 @import "../sidebar/sidebar.css";
 @import "../shortcuts/shortcuts.css";

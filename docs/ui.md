@@ -68,7 +68,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 
 | Piece | Use |
 |---|---|
-| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels` (texts or nodes, a key cap in a segment), `titles`, `disabled`, `disabledOptions` (single options greyed out, keeping their slot), `className`, `attributes` (on the group), `optionAttributes` (per option's button) |
+| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels` (texts or nodes, a key cap in a segment), `titles`, `disabled`, `disabledOptions` (single options greyed out, keeping their slot), `className`, `attributes` (on the group), `optionAttributes` (per option's button); `keepFocus` (a press leaves the keyboard where it is and no button takes a Tab stop, for a panel view whose field keeps the keys) |
 | `.btn`, `.btn--primary`, `.btn--danger`, `.btn--quiet` | Push buttons; one filled default button per surface |
 | `.icon-btn`, `.icon-btn--tiny` | Icon buttons (give them an `aria-label` or `title`) |
 | `.link-btn` | An inline text button in the accent |
@@ -242,10 +242,25 @@ them and owns the keys.
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
 | `PaletteTexts` | `label`, `placeholder`, `empty` |
 
+### Panel view parts
+
+The parts of a view in a panel window that is not the palette (a prompt, a picker, a short form), drawn with the
+palette's classes so every view of the window looks like the palette beside it. The view keeps its own keys
+(`useListKeys` for the rows) and is mounted fresh for each opening, so its field starts with the keyboard.
+
+| Export | Does |
+|---|---|
+| `PanelPrompt` | The small question above a view; dragging it moves the window. `children`, `className?`, `attributes?` |
+| `PanelInput` | The field row: `icon?` (the magnifier without one), `leading?` (between icon and field: chips, a segmented control), `attributes?` on the row; every input prop goes on the field, which takes the focus on mount unless `autoFocus={false}` |
+| `PanelList`, `PanelOption`, `PanelCaption` | A listbox of palette rows. `PanelOption`: `selected`, `lead?` (an icon or a key column; a row that passes it, even `null`, keeps the slot), `keepFocus` (default true: a press leaves the keyboard in the field), every `li` prop; children are the row's text (`.palette__title`, `.palette__meta`). `PanelCaption` heads a group |
+| `PanelFooter`, `PanelHintItem`, `PanelHint` | The bottom bar: `status?` at the start, `error?` in its place (an alert), `children` between, `hints?` at the end as `{ keys: string[], label, onClick?, disabled? }` (key caps, then the label; with `onClick` a button that keeps the focus where it is); dragging it moves the window |
+| `useTabTrap(rootRef?)` | Tab and ⇧Tab cycle inside `root` (the page without one) and never leave it: a panel that loses the focus closes. A view that uses Tab itself calls `preventDefault()` first |
+
 Props beyond the example: `footer` (a node, or a function of the highlighted row, for hints and prefix
 buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
 `preventDefault` claims the key, e.g. ⌘↩), `runsModifiedReturn` (↩ with ⌘, ⌥, ⇧ or ⌃ runs the highlighted row through `onRun` too, kept while loading like ↩), `variant="panel"` for a palette that is its own window (drawn in
-place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does),
+place: no scrim, no overlay, no focus return; the field takes focus again whenever the window does; mount it
+fresh for each opening, `key={openings}`, so it starts empty with the field focused),
 `emptyOnBlank` (the empty text also before anything is typed; by default only for a query without hits),
 `overlay` (a node, or a function of the highlighted row, inside the panel after the rows, placed by the app: a
 preview card), `listRef` (the rows' listbox; the highlighted row is its `[aria-selected="true"]` child),

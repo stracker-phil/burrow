@@ -12,9 +12,7 @@ release brought in `CHANGELOG.md`, and what an app changes when it adopts in
 What another app would use as is, not in Burrow yet. Each moves in with the first app that adopts the
 modules around it, or sooner when an app asks for it. Paths are relative to each app's folder.
 
-| Candidate | In | What holds it back |
-|---|---|---|
-| The non-activating panel's page parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | Daybook (`PanelApp`, ADR 0028), Launcher, TimeTracker | Whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested; the window side is `burrow-tauri`'s `panel` |
+None.
 
 ## Plugin
 
