@@ -9,7 +9,8 @@ release collects under **Unreleased**.
 
 ### Behavior changes
 
-None yet.
+- `Toasts`: a toast's shadow no longer falls on the toast below it; every shadow lies under the whole stack.
+  Check: show three toasts at once; the lower ones look as clean as the top one.
 
 ### Migration
 
