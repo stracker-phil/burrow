@@ -16,17 +16,10 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 |---|---|---|
 | A tray from `plan` and `update_from` | Launcher, TimeTracker, Daybook `tray.rs` | A tray changes labels in place (a timer, a status line) and a label change is a rebuild today; needs a label in `ItemChange`, and building or refilling any `Menu`, not only the bar |
 | One menu item shared by several commands; an item that shows another command's key (`Item::key_of`) | DataBee (`MenuSlot::Shares`), TimeTracker (`BORROWED_KEYS`, `SHARED_ACCELERATORS`) | `MenuSpec` has no item several commands share and no borrowed key; decide with the menu work above |
-| The page's menu report: enabled and checked of `page:` items per window, sent on store, focus and query changes; the plan says which `page:` ids it holds | TimeTracker (`menu/sync.rs`, `commands/menu.ts`), every app with `page:` items | Spans both packages and the focused-window targeting; compare with Taskboard's and Daybook's sync first |
 | Page defaults in `KeyEdit`: the page's default keys reach Rust, so an override equal to its default drops there | TimeTracker (`shortcutEdits.ts`), Claude Manager, Taskboard | `KeyDefaults::with` holds Rust's defaults only; needs the page's registry sent over IPC |
 | Window helpers: hide on close, Dock reopen, `page_command` emit; a non-activating panel and its parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | most (Taskboard `window/mod.rs`); Launcher, Daybook (`PanelApp`, ADR 0028), TimeTracker for the panel | Differ by tray and Dock behavior; whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested |
 | A window snapshot for the dev scripts; `eval` that returns its value; computed styles of a selector | Claude Manager, Hamster, Daybook, TimeTracker | Through WKWebView's `takeSnapshot`, so a covered window works; with the dev hooks under Plugin |
-| Fields with a parser and a step: `useDraft`/`TimeField` take `parse(text)` (also async), ↑↓ by a step, and a settled promise a save awaits | TimeTracker (`TimeField`), Taskboard, Daybook (also `DaysField`, `TimeRangeField`, `ColorField`) | Compare the three apps' time and date fields first; a weekday picker and a time range suit any app with routines or work hours |
-| A searchable menu that can create an entry, and a combobox on it | TimeTracker pickers, Taskboard tags, Launcher | `openMenu({ search })` filters only; needs a create row and a field-anchored variant |
-| Deep links: parse, log an unknown action unnamed, hand to the bus | Daybook (`deep_link.rs`) | Compare Taskboard's and Launcher's |
-| The usage log writer (catalog `usage-log`): events from the Rust bus and the page's command runner, navigation and overlays into monthly JSONL | no app yet | The first app builds it on its bus; the page runner then needs to know how a command came (`via`) |
-| Settings fields Daybook adds: `Checkbox`, `FormRow`, `LeadSwitch`, `ColorField`, `AccentDot` | Daybook (`components/settings/`) | One app so far; compare with the fields of Taskboard and TimeTracker when the parser fields above move in |
 | A file watcher that batches changes with a maximum wait | Daybook (vault watcher), Claude Manager (file watching) | Compare the two first: a folder tree against single files |
-| A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
 
 ## Plugin
 
