@@ -20,7 +20,8 @@ export interface DraftFieldProps {
   /** For a `<label htmlFor>` naming it. */
   id?: string;
   "aria-label"?: string;
-  /** Added to the field's wrapper (`settings-field`), for a field placed outside a settings row. */
+  /** Added to the field's wrapper (`settings-field`), for a field placed outside a settings row; to the input
+   *  itself with `bare`. */
   className?: string;
   placeholder?: string;
   /** An empty draft is not saved: the saved value comes back. */
@@ -31,9 +32,15 @@ export interface DraftFieldProps {
   mono?: boolean;
   /** A unit after the field. */
   suffix?: string;
-  /** `time` is a time of day as `HH:MM`, `date` a day as `YYYY-MM-DD`; empty for none. */
-  type?: "text" | "time" | "date";
+  /** `time` is a time of day as `HH:MM`, `date` a day as `YYYY-MM-DD`; empty for none. `number` is a whole
+   *  number from `min` to `max` (each optional); a value outside it is refused with the range below it. */
+  type?: "text" | "time" | "date" | "number";
+  min?: number;
+  max?: number;
   disabled?: boolean;
+  /** Only the input, its suffix and its message, without the wrapper: for a field inside a line of its own. */
+  bare?: boolean;
+  texts?: Partial<FieldTexts>;
 }
 
 interface NumberRange {
@@ -47,7 +54,10 @@ const inRange = (draft: string, { min = -Infinity, max = Infinity }: NumberRange
   return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
 };
 
-function Field({ value, onCommit, id, className: wrapperClass, placeholder, required, wide, mono, suffix, type = "text", disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
+const rangeMessage = (text: FieldTexts, min?: number, max?: number) => (min !== undefined && max !== undefined ? text.range(min, max) : text.whole);
+
+function Field({ value, onCommit, id, className: extraClass, placeholder, required, wide, mono, suffix, type = "text", min, max, disabled, bare, texts, ...input }: DraftFieldProps) {
+  const range: NumberRange | undefined = type === "number" ? { min, max, message: rangeMessage(textsOf(TEXTS, texts), min, max) } : undefined;
   const errorId = useId();
   const draft = useDraft({
     value,
@@ -64,36 +74,49 @@ function Field({ value, onCommit, id, className: wrapperClass, placeholder, requ
     type === "date" && "settings-field__input--date",
     wide && "settings-field__input--wide",
     mono && "input--mono",
+    bare && extraClass,
   ]
     .filter(Boolean)
     .join(" ");
+  const field = (
+    <>
+      <input
+        {...input}
+        id={id}
+        className={className}
+        type={range ? "number" : type}
+        min={range?.min}
+        max={range?.max}
+        placeholder={placeholder}
+        spellCheck={false}
+        disabled={disabled}
+        aria-invalid={draft.error ? true : undefined}
+        aria-describedby={draft.error ? errorId : undefined}
+        value={draft.text}
+        onChange={draft.onChange}
+        onBlur={draft.onBlur}
+        onKeyDown={draft.onKeyDown}
+      />
+      {suffix && <span className="settings-field__suffix">{suffix}</span>}
+    </>
+  );
+  const error = draft.error && (
+    <span id={errorId} className="settings-field__error" role="alert">
+      {draft.error}
+    </span>
+  );
+  if (bare) {
+    return (
+      <>
+        {field}
+        {error}
+      </>
+    );
+  }
   return (
-    <span className={wrapperClass ? `settings-field ${wrapperClass}` : "settings-field"}>
-      <span className="settings-field__line">
-        <input
-          {...input}
-          id={id}
-          className={className}
-          type={range ? "number" : type}
-          min={range?.min}
-          max={range?.max}
-          placeholder={placeholder}
-          spellCheck={false}
-          disabled={disabled}
-          aria-invalid={draft.error ? true : undefined}
-          aria-describedby={draft.error ? errorId : undefined}
-          value={draft.text}
-          onChange={draft.onChange}
-          onBlur={draft.onBlur}
-          onKeyDown={draft.onKeyDown}
-        />
-        {suffix && <span className="settings-field__suffix">{suffix}</span>}
-      </span>
-      {draft.error && (
-        <span id={errorId} className="settings-field__error" role="alert">
-          {draft.error}
-        </span>
-      )}
+    <span className={extraClass ? `settings-field ${extraClass}` : "settings-field"}>
+      <span className="settings-field__line">{field}</span>
+      {error}
     </span>
   );
 }
@@ -169,18 +192,9 @@ export interface NumberFieldProps extends FieldRowProps {
  *  below it and never reaches the app. Arrow-key steps commit after a pause. */
 export function NumberField({ label, description, anchor, stacked, nested, value, onCommit, min, max, suffix, disabled, texts }: NumberFieldProps) {
   const id = useId();
-  const text = textsOf(TEXTS, texts);
-  const message = min !== undefined && max !== undefined ? text.range(min, max) : text.whole;
   return (
     <Row label={label} description={description} anchor={anchor} htmlFor={id} stacked={stacked} nested={nested} disabled={disabled}>
-      <Field
-        id={id}
-        value={String(value)}
-        onCommit={(text) => onCommit(Number(text))}
-        range={{ min, max, message }}
-        suffix={suffix}
-        disabled={disabled}
-      />
+      <Field id={id} type="number" value={String(value)} onCommit={(text) => onCommit(Number(text))} min={min} max={max} texts={texts} suffix={suffix} disabled={disabled} />
     </Row>
   );
 }

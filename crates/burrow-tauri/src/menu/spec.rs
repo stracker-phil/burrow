@@ -16,6 +16,11 @@ impl MenuSpec {
         }
     }
 
+    /// Entries at the top level, without a menu title: a tray icon's menu (`MenuBar::tray`).
+    pub fn flat(entries: impl IntoIterator<Item = Entry>) -> Self {
+        Self::new("", entries)
+    }
+
     /// A menu from groups of entries, with a separator between each two groups.
     pub fn grouped<G>(title: impl Into<String>, groups: impl IntoIterator<Item = G>) -> Self
     where
@@ -89,6 +94,10 @@ pub struct Item {
     pub takes_key: bool,
     /// The command whose key the item shows and carries, the owner's binding included (`key_of`).
     pub key_of: Option<String>,
+    /// Whether the item can be clicked, as the app's data gives it; `None` asks the bus.
+    pub enabled: Option<bool>,
+    /// An item the app handles itself (`Item::action`), not a bus command.
+    pub action: bool,
 }
 
 impl Item {
@@ -102,7 +111,24 @@ impl Item {
             checked: None,
             takes_key: true,
             key_of: None,
+            enabled: None,
+            action: false,
         }
+    }
+
+    /// A row the app handles on its own menu event under `id` (a tray's status line), not a bus command: it
+    /// stays in the plan whatever the bus knows, takes no key and has no palette row.
+    pub fn action(label: impl Into<String>, id: impl Into<String>) -> Self {
+        Self {
+            takes_key: false,
+            action: true,
+            ..Self::new(label, id)
+        }
+    }
+
+    pub fn enabled(mut self, on: bool) -> Self {
+        self.enabled = Some(on);
+        self
     }
 
     /// Sets the default key binding; the owner's binding for the command replaces it.
@@ -132,7 +158,8 @@ impl Item {
 
     /// Shows and carries the key of the command `lender`, whatever the owner gives it: for a command that
     /// stands in for another while that one is off (their scopes never apply together), so macOS sends the key
-    /// to whichever item is enabled. The item has no key of its own and is not offered for one.
+    /// to whichever item is enabled. The item has no key of its own and is not offered for one. A lender with
+    /// no item on the menu (a page command) has no default key there: the item's `key(…)` stands in for it.
     pub fn key_of(mut self, lender: impl Into<String>) -> Self {
         self.key_of = Some(lender.into());
         self
@@ -292,6 +319,25 @@ mod tests {
     }
 
     #[test]
+    fn a_flat_menu_has_an_empty_title_and_its_entries_in_order() {
+        let menu = MenuSpec::flat([
+            Entry::from(Item::new("New", "app:new")),
+            Entry::Separator,
+            Entry::from(Native::Quit),
+        ]);
+
+        assert_eq!(menu.title, "");
+        assert_eq!(
+            menu.entries,
+            vec![
+                Entry::from(Item::new("New", "app:new")),
+                Entry::Separator,
+                Entry::from(Native::Quit),
+            ]
+        );
+    }
+
+    #[test]
     fn item_builders_set_key_and_check() {
         let item = Item::new("Grid", "app:grid").key("Mod+G").check();
 
@@ -305,8 +351,25 @@ mod tests {
                 checked: None,
                 takes_key: true,
                 key_of: None,
+                enabled: None,
+                action: false,
             }
         );
+    }
+
+    #[test]
+    fn an_action_item_takes_no_key_and_is_marked_as_an_action() {
+        let item = Item::action("Status", "tray:status");
+
+        assert_eq!(
+            item,
+            Item {
+                takes_key: false,
+                action: true,
+                ..Item::new("Status", "tray:status")
+            }
+        );
+        assert_eq!(item.enabled(false).enabled, Some(false));
     }
 
     #[test]

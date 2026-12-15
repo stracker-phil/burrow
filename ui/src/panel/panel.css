@@ -5,6 +5,10 @@
   .panel__list { margin: 0; list-style: none; outline: none; }
   /* A lead the row passes keeps its slot, also in a list whose other rows pass none. */
   .panel__lead { display: inline-flex; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .panel__lead[data-tone="secondary"] { color: var(--text-secondary); }
+  .panel__keys { flex: none; width: calc(32 * var(--px)); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .panel__keys--narrow { width: calc(20 * var(--px)); }
+  .palette__row[aria-selected="true"] .panel__keys { color: var(--palette-highlight-muted); }
   .panel__status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .panel__status--error { color: var(--danger-text); }
   .panel__hint { display: inline-flex; flex: none; align-items: center; gap: calc(6 * var(--px)); }

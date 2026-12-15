@@ -88,8 +88,18 @@ where
         path: impl Into<PathBuf>,
         repair: impl FnOnce(serde_json::Value) -> (T, bool),
     ) -> Self {
+        Self::open_keeping_dropped_reported(path, repair).0
+    }
+
+    /// [`open_keeping_dropped`](Self::open_keeping_dropped) that also says how the file loaded, so the app
+    /// can tell the owner a broken file was moved aside ([`Loaded::MovedAside`] names the copy).
+    pub fn open_keeping_dropped_reported(
+        path: impl Into<PathBuf>,
+        repair: impl FnOnce(serde_json::Value) -> (T, bool),
+    ) -> (Self, Loaded) {
         let file = JsonFile::new(path);
-        let (value, dropped) = file.load_existing().map(repair).unwrap_or_default();
+        let (raw, loaded) = file.load_reported();
+        let (value, dropped) = raw.map(repair).unwrap_or_default();
         if dropped
             && file.keep_copy()
             && let Err(e) = file.save(&value)
@@ -100,7 +110,7 @@ where
                 e.kind()
             );
         }
-        Self::new(Some(file), value)
+        (Self::new(Some(file), value), loaded)
     }
 
     /// A store that never touches the disk, starting at `value`: for an app's own tests and for a
@@ -877,6 +887,81 @@ mod tests {
 
         assert_eq!(current(&store), Doc::default());
         assert!(folder_listing(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn open_keeping_dropped_reported_on_a_good_file_says_read_and_makes_no_copy() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let raw = r#"{"items":["a"],"extra":1}"#;
+        fs::write(&path, raw).unwrap();
+
+        let (store, loaded) =
+            JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| (doc(&["a"]), false));
+
+        assert_eq!(loaded, Loaded::Read);
+        assert_eq!(current(&store), doc(&["a"]));
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn open_keeping_dropped_reported_with_a_loss_says_read_keeps_the_original_and_saves_the_repair()
+    {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let original = r#"{"items":["a"],"bogus":1}"#;
+        fs::write(&path, original).unwrap();
+
+        let (store, loaded) = JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| {
+            (doc(&["a", "fixed"]), true)
+        });
+
+        assert_eq!(loaded, Loaded::Read);
+        assert_eq!(current(&store), doc(&["a", "fixed"]));
+        let copies = dropped_copies(dir.path());
+        assert_eq!(copies.len(), 1);
+        assert_eq!(
+            fs::read_to_string(dir.path().join(&copies[0])).unwrap(),
+            original
+        );
+        assert_eq!(
+            serde_json::from_slice::<Doc>(&fs::read(&path).unwrap()).unwrap(),
+            doc(&["a", "fixed"])
+        );
+    }
+
+    #[test]
+    fn open_keeping_dropped_reported_on_a_missing_file_says_missing_and_creates_nothing() {
+        let dir = temp_config_dir();
+
+        let (store, loaded) =
+            JsonStore::<Doc>::open_keeping_dropped_reported(dir.path().join("doc.json"), |_| {
+                unreachable!("there is nothing to repair")
+            });
+
+        assert_eq!(loaded, Loaded::Missing);
+        assert_eq!(current(&store), Doc::default());
+        assert!(folder_listing(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn open_keeping_dropped_reported_on_a_file_that_is_no_json_names_the_moved_copy() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        let (store, loaded) = JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| {
+            unreachable!("there is no JSON to repair")
+        });
+
+        let Loaded::MovedAside { to } = loaded else {
+            panic!("expected MovedAside, got {loaded:?}");
+        };
+        assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");
+        assert_eq!(current(&store), Doc::default());
+        assert!(!path.exists());
+        assert!(dropped_copies(dir.path()).is_empty());
     }
 
     #[derive(Serialize, Deserialize, Clone, Default, PartialEq, Debug)]

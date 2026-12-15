@@ -58,7 +58,7 @@ function PanelView() {
       <PanelList aria-label="Plans">
         <PanelCaption>{scope === "today" ? "Today" : "This week"}</PanelCaption>
         {rows.map((plan, at) => (
-          <PanelOption key={plan.id} selected={at === highlighted} lead={plan.icon} onMouseMove={() => setActive(at)} onClick={() => setPicked(plan.title)}>
+          <PanelOption key={plan.id} selected={at === highlighted} keys={at < 9 ? `⌘${at + 1}` : ""} lead={plan.icon} onMouseMove={() => setActive(at)} onClick={() => setPicked(plan.title)}>
             <span className="palette__title">{plan.title}</span>
           </PanelOption>
         ))}

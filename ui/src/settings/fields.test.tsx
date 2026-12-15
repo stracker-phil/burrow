@@ -50,6 +50,96 @@ describe("DraftField", () => {
 
     expect(screen.getByText("seconds")).toBeInTheDocument();
   });
+
+  describe("type number", () => {
+    const retype = async (user: ReturnType<typeof userEvent.setup>, typed: string) => {
+      const input = screen.getByRole("spinbutton", { name: "Retries" });
+      await user.clear(input);
+      await user.type(input, typed);
+      await user.keyboard("{Enter}");
+    };
+
+    it.each([
+      ["above the range", "12"],
+      ["not a whole number", "2.5"],
+    ])("refuses a value %s on Return with the range message", async (_name, typed) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<DraftField aria-label="Retries" type="number" min={1} max={9} value="3" onCommit={onCommit} />);
+
+      await retype(user, typed);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 9.");
+      expect(onCommit).not.toHaveBeenCalledWith(typed);
+    });
+
+    it("commits a whole number in range as text", async () => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<DraftField aria-label="Retries" type="number" min={1} max={9} value="3" onCommit={onCommit} />);
+
+      await retype(user, "5");
+
+      expect(onCommit).toHaveBeenCalledWith("5");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("asks only for a whole number without both ends", async () => {
+      const user = userEvent.setup();
+      render(<DraftField aria-label="Retries" type="number" min={1} value="3" onCommit={() => undefined} />);
+
+      await retype(user, "2.5");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number.");
+    });
+
+    it("shows the app's own range text", async () => {
+      const user = userEvent.setup();
+      render(
+        <DraftField
+          aria-label="Retries"
+          type="number"
+          min={1}
+          max={9}
+          value="3"
+          onCommit={() => undefined}
+          texts={{ range: (min, max) => `Zwischen ${min} und ${max}.` }}
+        />,
+      );
+
+      await retype(user, "12");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Zwischen 1 und 9.");
+    });
+  });
+
+  describe("bare", () => {
+    it("renders the input without the settings-field wrapper", () => {
+      render(<DraftField bare aria-label="Server" value="example.com" onCommit={() => undefined} />);
+
+      const input = screen.getByRole("textbox", { name: "Server" });
+      expect(input).toHaveValue("example.com");
+      expect(input.closest(".settings-field")).toBeNull();
+    });
+
+    it("puts the app's class on the input", () => {
+      render(<DraftField bare className="server-input" aria-label="Server" value="example.com" onCommit={() => undefined} />);
+
+      expect(screen.getByRole("textbox", { name: "Server" })).toHaveClass("server-input");
+    });
+
+    it("still shows the message for a refused value", async () => {
+      const user = userEvent.setup();
+      render(<DraftField bare type="number" min={1} max={9} aria-label="Retries" value="3" onCommit={() => undefined} />);
+
+      const input = screen.getByRole("spinbutton", { name: "Retries" });
+      await user.clear(input);
+      await user.type(input, "12");
+      await user.keyboard("{Enter}");
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 9.");
+    });
+  });
 });
 
 describe("TextField", () => {

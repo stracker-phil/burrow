@@ -181,6 +181,25 @@ async fn the_family_with_the_longest_matching_prefix_runs() {
 }
 
 #[test]
+fn registered_id_names_the_command_or_the_family_without_its_argument() {
+    let (mut bus, _) = bus();
+    bus.add(noting("app:ping", "Ping"));
+    bus.add_family(family_noting("mode:"));
+    bus.add_family(family_noting("app:"));
+    bus.add_family(family_noting("app:settings:"));
+
+    for (id, expected) in [
+        ("app:ping", Some("app:ping")),
+        ("mode:Research", Some("mode")),
+        ("app:other", Some("app")),
+        ("app:settings:keys", Some("app:settings")),
+        ("nope", None),
+    ] {
+        assert_eq!(bus.registered_id(id), expected, "{id}");
+    }
+}
+
+#[test]
 fn a_family_is_found_by_its_exact_prefix_only() {
     let (mut bus, _) = bus();
     bus.add_family(family_noting("app:settings:"));

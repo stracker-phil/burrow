@@ -166,7 +166,8 @@
   .settings-status__copy { display: none; color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
   .settings-status:is(:hover, :focus-visible) .settings-status__copy { display: block; }
   .settings-status:is(:hover, :focus-visible) .settings-status__tone { display: none; }
-  /* The label keeps its width and the value gives way. */
+  /* The value takes its width while it fits; past that the label keeps at least half the row, its detail
+     wraps, and the value is cut. */
   .settings-row__control:has(.settings-status) { flex: 0 1 auto; min-width: 0; margin-left: auto; }
-  .settings-row:has(.settings-status) .settings-row__text { flex: none; }
+  .settings-row:has(.settings-status) .settings-row__text { flex: 1 1 0; min-width: 50%; }
 }

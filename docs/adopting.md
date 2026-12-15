@@ -25,8 +25,7 @@ Then copy ../burrow/plugin/skills/app-blueprint/templates/.claude/rules/plan.md 
 .claude/rules/ (if it has none) and write the plan into docs/plan/ as that rule lays it out, in phases
 (docs/adopting.md → The plan): step 1 pins <tag>; then hardening, process files and the ADR rule, modules
 (one step per Burrow module, each naming the app files it deletes or reduces to a wrapper and the tests
-that change), look (variations recorded), docs; last the hand checks from the template
-docs/plan/hand-checks.md. Show me the plan before changing code.
+that change), look (variations recorded), docs; last a step that checks the changes in the running debug app. Show me the plan before changing code.
 
 Rules: follow this app's own process (CLAUDE.md, ship-step, tests through the agents, one commit per step,
 never push). Work through the steps in order, in this session or a later one. Replace the app's copy with
@@ -52,9 +51,7 @@ hardening rules, process files, the look). The plan's phases, in order:
    ADR or its `docs/ux.md`.
 6. **Docs:** the app's pages that name a replaced module, and the alignment date in `docs/adapting.md` →
    Family catalog set to the audit's date.
-7. **Hand checks:** `docs/plan/hand-checks.md`, started from the catalog's
-   `templates/docs/plan/hand-checks.md`: both appearance modes, hover and pressed states, native menu
-   greying and keys, a tray open while it ticks, release-only paths, links, a window covered by another.
+7. **Check:** each behavior change in the running debug app.
 
 A module that does not fit stops its step and goes into `docs/plan/review.md` as a change for a Burrow
 session; the release that carries the change is taken by a later upgrade.
@@ -249,4 +246,4 @@ The plugin's `upgrade` mode (`burrow:app-blueprint upgrade`) writes the plan, in
    update -p burrow-core -p burrow-tauri`, and applies the migration steps the build needs: "Update Burrow
    to X.Y.Z".
 4. The remaining migration steps and the audit's gaps follow in their phases; the last step checks each
-   behavior change and the hand checks in the debug app and moves the alignment date.
+   behavior change in the debug app and moves the alignment date.

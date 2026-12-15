@@ -37,6 +37,30 @@ describe("PanelList", () => {
     expect(list).toHaveClass("mine");
     expect(list.className).not.toBe("mine");
   });
+
+  describe("highlight", () => {
+    it("sets the palette highlight on the list", () => {
+      render(<PanelList aria-label="Projects" highlight="var(--demo-tint)" />);
+
+      expect(screen.getByRole("listbox", { name: "Projects" }).style.getPropertyValue("--palette-highlight")).toBe("var(--demo-tint)");
+    });
+
+    it("keeps a style the app passes beside the highlight", () => {
+      render(<PanelList aria-label="Projects" highlight="var(--demo-tint)" style={{ maxHeight: "120px" }} />);
+
+      const list = screen.getByRole("listbox", { name: "Projects" });
+      expect(list.style.maxHeight).toBe("120px");
+      expect(list.style.getPropertyValue("--palette-highlight")).toBe("var(--demo-tint)");
+    });
+
+    it("sets no highlight without one and keeps the passed style", () => {
+      render(<PanelList aria-label="Projects" style={{ maxHeight: "120px" }} />);
+
+      const list = screen.getByRole("listbox", { name: "Projects" });
+      expect(list.style.getPropertyValue("--palette-highlight")).toBe("");
+      expect(list.style.maxHeight).toBe("120px");
+    });
+  });
 });
 
 describe("PanelOption", () => {
@@ -154,6 +178,76 @@ describe("PanelOption", () => {
       );
 
       expect(screen.getByRole("option").children).toHaveLength(0);
+    });
+
+    it("marks the lead as muted by default and as secondary on request", () => {
+      render(
+        <PanelList>
+          <PanelOption selected lead="Done">
+            Garden shed
+          </PanelOption>
+          <PanelOption selected={false} lead="Open" leadTone="secondary">
+            Boat repair
+          </PanelOption>
+        </PanelList>,
+      );
+
+      expect(screen.getByText("Done")).toHaveAttribute("data-tone", "muted");
+      expect(screen.getByText("Open")).toHaveAttribute("data-tone", "secondary");
+    });
+  });
+
+  describe("keys", () => {
+    it("renders the key text before the lead and the children", () => {
+      render(
+        <PanelList>
+          <PanelOption selected keys="⌘1" lead="●">
+            Garden shed
+          </PanelOption>
+        </PanelList>,
+      );
+
+      expect(screen.getByRole("option").textContent).toBe("⌘1●Garden shed");
+    });
+
+    it("keeps an empty key column for an empty string", () => {
+      render(
+        <PanelList>
+          <PanelOption selected keys="">
+            Garden shed
+          </PanelOption>
+        </PanelList>,
+      );
+
+      const option = screen.getByRole("option");
+      expect(option.children).toHaveLength(1);
+      expect(option.children[0]).toBeEmptyDOMElement();
+    });
+
+    it("renders no key column without keys", () => {
+      render(
+        <PanelList>
+          <PanelOption selected>Garden shed</PanelOption>
+        </PanelList>,
+      );
+
+      expect(screen.getByRole("option").children).toHaveLength(0);
+    });
+
+    it("gives the column a narrow variant with narrowKeys", () => {
+      render(
+        <PanelList>
+          <PanelOption selected keys="1" narrowKeys>
+            Garden shed
+          </PanelOption>
+          <PanelOption selected={false} keys="2">
+            Boat repair
+          </PanelOption>
+        </PanelList>,
+      );
+
+      expect(screen.getByText("1")).toHaveClass("panel__keys--narrow");
+      expect(screen.getByText("2")).not.toHaveClass("panel__keys--narrow");
     });
   });
 });

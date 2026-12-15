@@ -7,13 +7,30 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-core`: `VERSION`; `CommandBus::registered_id(id)`; `UsageLog::name_commands_by(f)`;
+  `JsonStore::open_keeping_dropped_reported` (from Launcher).
+- `burrow-tauri`: `menu::about_metadata()`; `Item::action(label, id)` and `Item::enabled(on)` for a tray's own
+  rows (from TimeTracker); `MenuSpec::flat(entries)` puts its entries at the top level, for a flat tray menu
+  (from Daybook).
+- `@burrow/ui`: `PanelList.highlight`, `PanelOption.keys`/`narrowKeys`/`leadTone` (from Daybook);
+  `DraftField` takes `type="number"` with `min`/`max`, `texts` and `bare` (from Daybook).
+
 ### Behavior changes
 
-None yet.
+- The About panel reads `Version <app version> (Burrow <version>)`. Check: open About in the app.
+- `usage_id` drops a second segment that holds a path: `switch:/demo/site` is recorded as `switch`.
+- `Item::key_of(lender)` for a lender with no item on the menu now carries the item's own `key`, where it
+  had none. Check: the item shows its key in the menu.
+- A Status row with a long detail keeps its value: the label takes at least half the row and wraps, the
+  value is cut past that. Check: Settings → Status with a long description.
 
 ### Migration
 
-None yet.
+- A struct literal of `menu::Item` or `menu::PlannedItem` (in an app's tests) adds `enabled: None, action:
+  false` or `action: false`; building through `Item::new` and the plan needs nothing.
+- An app that named its usage log's commands itself (Daybook's `command_id`, Claude Manager's own cut) calls
+  `log.name_commands_by(|id| bus.registered_id(id).map(Into::into))` once the bus is managed and drops its
+  own naming.
 
 ## 0.12.0 (2026-12-15)
 

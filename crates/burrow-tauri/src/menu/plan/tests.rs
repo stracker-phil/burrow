@@ -63,6 +63,7 @@ fn planned_item_of(label: &str, command: &str) -> PlannedItem {
         takes_key: true,
         default_key: None,
         key: None,
+        action: false,
     }
 }
 
@@ -142,6 +143,25 @@ fn a_group_of_only_unknown_commands_leaves_no_doubled_separator() {
 
     assert_eq!(
         planned_menu.menus[0].entries,
+        vec![
+            planned("A", "app:a"),
+            PlannedEntry::Separator,
+            planned("B", "app:b")
+        ]
+    );
+}
+
+#[test]
+fn a_flat_menu_plans_with_an_empty_title_and_its_items() {
+    let status = Fake::knowing(&["app:a", "app:b"]);
+    let menu = MenuSpec::flat([item("A", "app:a"), Entry::Separator, item("B", "app:b")]);
+
+    let result = plan_of(&[menu], &status);
+
+    assert_eq!(result.menus.len(), 1);
+    assert_eq!(result.menus[0].title, "");
+    assert_eq!(
+        result.menus[0].entries,
         vec![
             planned("A", "app:a"),
             PlannedEntry::Separator,
@@ -1279,6 +1299,124 @@ fn a_borrowing_item_of_a_lender_the_table_lacks_has_the_owners_binding_or_none()
         (bound.accelerator.as_deref(), bound.key.as_deref()),
         (Some("CmdOrCtrl+L"), Some("Mod+L"))
     );
+}
+
+#[test]
+fn a_borrowing_item_with_a_lender_off_the_menu_defaults_to_its_own_key() {
+    let menus = [MenuSpec::new(
+        "Edit",
+        [Entry::Item(
+            Item::new("Stop Timer", "app:stop")
+                .key("Mod+Shift+K")
+                .key_of("app:page"),
+        )],
+    )];
+
+    let by_default = borrower_of(&menus, &KeyOverrides::new(), false);
+    let owner_bound = borrower_of(&menus, &with_override("app:page", Some("Mod+L")), false);
+    let owner_cleared = borrower_of(&menus, &with_override("app:page", None), false);
+
+    assert_eq!(
+        by_default,
+        PlannedItem {
+            accelerator: Some("CmdOrCtrl+Shift+K".into()),
+            takes_key: false,
+            key: Some("Mod+Shift+K".into()),
+            ..planned_item_of("Stop Timer", "app:stop")
+        }
+    );
+    assert_eq!(
+        (
+            owner_bound.accelerator.as_deref(),
+            owner_bound.key.as_deref()
+        ),
+        (Some("CmdOrCtrl+L"), Some("Mod+L"))
+    );
+    assert_eq!((owner_cleared.accelerator, owner_cleared.key), (None, None));
+}
+
+#[test]
+fn a_borrowing_item_prefers_the_key_of_a_lender_on_the_menu_to_its_own() {
+    let mut menus = lending_table();
+    menus[1].entries = vec![Entry::Item(
+        Item::new("Stop Timer", "app:stop")
+            .key("Mod+J")
+            .key_of("app:start"),
+    )];
+
+    let planned = borrower_of(&menus, &KeyOverrides::new(), false);
+
+    assert_eq!(planned.key.as_deref(), Some("Mod+Shift+K"));
+}
+
+fn status_line_table(item: Item) -> [MenuSpec; 1] {
+    [MenuSpec::new("Tray", [item.into(), item_entry_known()])]
+}
+
+fn item_entry_known() -> Entry {
+    Entry::Item(Item::new("Known", "app:a").key("Mod+K"))
+}
+
+#[test]
+fn an_action_item_stays_in_the_plan_though_the_bus_does_not_know_it() {
+    let menus = status_line_table(Item::action("Status: idle", "tray:status"));
+
+    let shown = plan_of(&menus, &Fake::knowing(&["app:a"]));
+
+    assert_eq!(
+        shown.item("tray:status"),
+        Some(&PlannedItem {
+            takes_key: false,
+            action: true,
+            ..planned_item_of("Status: idle", "tray:status")
+        })
+    );
+}
+
+#[test]
+fn an_action_item_is_enabled_unless_told_otherwise() {
+    for (item, expected) in [
+        (Item::action("Status", "tray:status"), true),
+        (Item::action("Status", "tray:status").enabled(true), true),
+        (Item::action("Status", "tray:status").enabled(false), false),
+    ] {
+        let menus = status_line_table(item);
+
+        let shown = plan_of(&menus, &Fake::knowing(&["app:a"]));
+
+        assert_eq!(shown.item("tray:status").unwrap().enabled, expected);
+    }
+}
+
+#[test]
+fn an_action_item_is_no_command_row_and_takes_no_key() {
+    let menus = status_line_table(Item::action("Status", "tray:status"));
+    let shown = plan_of(&menus, &Fake::knowing(&["app:a"]));
+
+    let listed: Vec<_> = shown.items().map(|(_, i)| i.command.as_str()).collect();
+    let keyed: Vec<_> = shown.shortcuts().into_iter().map(|s| s.command).collect();
+
+    assert_eq!(listed, vec!["app:a"]);
+    assert_eq!(keyed, vec!["app:a"]);
+    assert_eq!(shown.item("tray:status").unwrap().accelerator, None);
+}
+
+#[test]
+fn an_item_told_its_enabled_state_ignores_the_bus() {
+    let status = Fake::knowing(&["app:a", "app:off"]).disabling("app:off");
+
+    for (command, item, expected) in [
+        ("app:a", Item::new("A", "app:a"), true),
+        ("app:a", Item::new("A", "app:a").enabled(false), false),
+        ("app:off", Item::new("Off", "app:off"), false),
+        ("app:off", Item::new("Off", "app:off").enabled(true), true),
+    ] {
+        let menus = [MenuSpec::new("Menu", [Entry::Item(item)])];
+
+        let shown = plan_of(&menus, &status);
+
+        assert_eq!(shown.item(command).unwrap().enabled, expected, "{command}");
+    }
 }
 
 #[test]

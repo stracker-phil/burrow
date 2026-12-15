@@ -45,11 +45,17 @@ pub(super) fn apply_changes<R: Runtime>(
     Ok(())
 }
 
-/// A new bar for the plan.
+/// A new bar for the plan; a menu without a title (`MenuSpec::flat`) puts its entries at the top level.
 pub(super) fn build<R: Runtime>(app: &AppHandle<R>, plan: &Plan) -> tauri::Result<Menu<R>> {
     let mut bar = MenuBuilder::new(app);
     for menu in &plan.menus {
-        bar = bar.item(&build_menu(app, &menu.title, &menu.entries)?);
+        if menu.title.is_empty() {
+            for entry in &menu.entries {
+                bar = bar.item(&build_entry(app, entry)?);
+            }
+        } else {
+            bar = bar.item(&build_menu(app, &menu.title, &menu.entries)?);
+        }
     }
     bar.build()
 }
@@ -160,13 +166,22 @@ fn build_item<R: Runtime>(
     Ok(MenuItemKind::MenuItem(builder.build(app)?))
 }
 
+/// The About panel reads "Version 1.4.0 (Burrow 0.12.0)": the app's version from its bundle, then the Burrow
+/// release it is built on.
+pub fn about_metadata() -> AboutMetadata<'static> {
+    AboutMetadata {
+        short_version: Some(format!("Burrow {}", burrow_core::VERSION)),
+        ..AboutMetadata::default()
+    }
+}
+
 fn build_native<R: Runtime>(
     app: &AppHandle<R>,
     native: Native,
     text: Option<&str>,
 ) -> tauri::Result<PredefinedMenuItem<R>> {
     match native {
-        Native::About => PredefinedMenuItem::about(app, text, Some(AboutMetadata::default())),
+        Native::About => PredefinedMenuItem::about(app, text, Some(about_metadata())),
         Native::Services => PredefinedMenuItem::services(app, text),
         Native::Hide => PredefinedMenuItem::hide(app, text),
         Native::HideOthers => PredefinedMenuItem::hide_others(app, text),
@@ -183,5 +198,21 @@ fn build_native<R: Runtime>(
         Native::Fullscreen => PredefinedMenuItem::fullscreen(app, text),
         Native::BringAllToFront => PredefinedMenuItem::bring_all_to_front(app, text),
         Native::CloseWindow => PredefinedMenuItem::close_window(app, text),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_about_panel_names_the_burrow_release_and_leaves_the_apps_version_to_its_bundle() {
+        let metadata = about_metadata();
+
+        assert_eq!(
+            metadata.short_version,
+            Some(format!("Burrow {}", burrow_core::VERSION))
+        );
+        assert_eq!(metadata.version, None);
     }
 }

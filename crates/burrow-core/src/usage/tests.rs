@@ -193,6 +193,8 @@ fn usage_id_keeps_id_characters_and_drops_the_family_argument() {
         ("issue:open:NW-1", "issue:open"),
         ("issue:open", "issue:open"),
         ("issue", "issue"),
+        ("switch:/demo/site", "switch"),
+        ("a:b/c:d", "a"),
         ("a.b_c-d/e:f", "a.b_c-d/e:f"),
         ("issue:open NW 1:x", "issue:openNW1"),
         ("<b>hi</b>", "bhi/b"),
@@ -294,6 +296,76 @@ fn events_from_the_page_record_the_rest_cleaned() {
     assert_eq!(written[1]["route"], json!("settings/shortcutsx1"));
     assert_eq!(written[2]["kind"], json!("popover"));
     assert_eq!(written[3]["kind"], json!("invalidinput"));
+}
+
+fn naming_modes_as_a_family() -> impl Fn(&str) -> Option<String> + Send + Sync + 'static {
+    |id| match id {
+        "mode:Research" => Some("mode".to_string()),
+        "mode:b@d id" => Some("mode:b@d id".to_string()),
+        "ping" => Some("ping".to_string()),
+        _ => None,
+    }
+}
+
+#[test]
+fn a_command_is_recorded_under_the_id_its_namer_returns() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(naming_modes_as_a_family());
+    log.record(command("mode:Research"));
+    log.record(command("mode:b@d id"));
+    log.close();
+    assert_eq!(ids(dir.path()), [json!("mode"), json!("mode:bdid")]);
+}
+
+#[test]
+fn a_command_its_namer_refuses_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(naming_modes_as_a_family());
+    log.record(command("unregistered:thing"));
+    log.record(command("ping"));
+    log.close();
+    assert_eq!(ids(dir.path()), [json!("ping")]);
+}
+
+#[test]
+fn naming_commands_leaves_other_events_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(|_| None);
+    log.record(UsageEvent::Quit);
+    log.record(UsageEvent::View {
+        route: "list/board".into(),
+    });
+    log.close();
+    let events: Vec<_> = lines(dir.path())
+        .iter()
+        .map(|line| line["event"].clone())
+        .collect();
+    assert_eq!(events, [json!("quit"), json!("view")]);
+}
+
+#[test]
+fn a_second_namer_is_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(|_| Some("first".to_string()));
+    log.name_commands_by(|_| Some("second".to_string()));
+    log.record(command("any"));
+    log.close();
+    assert_eq!(ids(dir.path()), [json!("first")]);
+}
+
+#[test]
+fn events_from_the_page_go_through_the_namer_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(naming_modes_as_a_family());
+    log.record_from_page(command("mode:Research"));
+    log.record_from_page(command("unregistered:thing"));
+    log.close();
+    assert_eq!(ids(dir.path()), [json!("mode")]);
 }
 
 #[test]

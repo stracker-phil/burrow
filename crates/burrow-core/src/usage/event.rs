@@ -122,12 +122,17 @@ fn clean_text(text: &str) -> String {
 }
 
 /// A command id as the usage log keeps it: id characters only, without the argument of a family
-/// (`issue:open:NW-1` is `issue:open`).
+/// (`issue:open:NW-1` is `issue:open`) and without a second segment that holds a path
+/// (`switch:/demo/site` is `switch`).
 pub fn usage_id(id: &str) -> String {
     let id = clean_text(id);
-    match id.match_indices(':').nth(1) {
-        Some((cut, _)) => id[..cut].to_string(),
-        None => id,
+    let id = match id.match_indices(':').nth(1) {
+        Some((cut, _)) => &id[..cut],
+        None => &id,
+    };
+    match id.split_once(':') {
+        Some((first, rest)) if rest.contains('/') => first.to_string(),
+        _ => id.to_string(),
     }
 }
 

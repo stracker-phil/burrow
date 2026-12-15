@@ -166,6 +166,13 @@ where
         self.find(id).is_some()
     }
 
+    /// The id `id` is registered under: a command's own id, or its family's prefix without the argument
+    /// and a trailing `:` (`mode:Research` is `mode`); `None` for an unknown id. What a usage log records.
+    pub fn registered_id<'a>(&self, id: &'a str) -> Option<&'a str> {
+        self.find(id)
+            .map(|found| id[..found.argument].trim_end_matches(':'))
+    }
+
     /// The title, help and flags of the command or family `id` belongs to.
     pub fn info(&self, id: &str) -> Option<&Info<H, T>> {
         self.find(id).map(|found| found.info)

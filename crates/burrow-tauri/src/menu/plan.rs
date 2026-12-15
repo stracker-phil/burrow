@@ -68,6 +68,8 @@ pub struct PlannedItem {
     pub default_key: Option<String>,
     /// The key the command has now, in the stored form, whether or not the menu can carry it.
     pub key: Option<String>,
+    /// The app handles the click itself (`Item::action`); the item is no bus command.
+    pub action: bool,
 }
 
 impl PlannedItem {
@@ -179,7 +181,7 @@ impl Resolver<'_> {
         let mut planned: Vec<PlannedEntry> = Vec::new();
         for entry in entries {
             match entry {
-                Entry::Item(item) if self.commands.knows(&item.command) => {
+                Entry::Item(item) if item.action || self.commands.knows(&item.command) => {
                     planned.push(PlannedEntry::Item(self.item(item)));
                 }
                 Entry::Item(_) => {}
@@ -219,7 +221,11 @@ impl Resolver<'_> {
     fn item(&self, item: &Item) -> PlannedItem {
         let binding = match &item.key_of {
             Some(lender) => {
-                let default = self.default_keys.get(lender.as_str()).copied();
+                let default = self
+                    .default_keys
+                    .get(lender.as_str())
+                    .copied()
+                    .or(item.key.as_deref());
                 effective_binding(lender, default, self.overrides)
             }
             None => item
@@ -241,32 +247,39 @@ impl Resolver<'_> {
             label: item.label.clone(),
             accelerator: on_menu.filter(|_| !self.options.keys_paused),
             check: item.check,
-            enabled: self.commands.is_enabled(&item.command),
+            enabled: item
+                .enabled
+                .unwrap_or_else(|| item.action || self.commands.is_enabled(&item.command)),
             checked: item.check && checked,
             key_hint,
             takes_key: own_key,
             default_key: item.key.as_deref().filter(|_| own_key).and_then(normalize),
             key: binding.and_then(normalize),
+            action: item.action,
         }
     }
 }
 
 impl Plan {
     /// Every command item in menu order, those of submenus included, with its menu's title: the palette's
-    /// list of the menus.
+    /// list of the menus. The app's own actions are left out.
     pub fn items(&self) -> impl Iterator<Item = (&str, &PlannedItem)> {
+        self.all_items().filter(|(_, item)| !item.action)
+    }
+
+    /// The first item that runs `command`, an action included.
+    pub fn item(&self, command: &str) -> Option<&PlannedItem> {
+        self.all_items()
+            .map(|(_, item)| item)
+            .find(|item| item.command == command)
+    }
+
+    fn all_items(&self) -> impl Iterator<Item = (&str, &PlannedItem)> {
         self.menus.iter().flat_map(|menu| {
             let mut found = Vec::new();
             collect_items(&menu.entries, &mut found);
             found.into_iter().map(|item| (menu.title.as_str(), item))
         })
-    }
-
-    /// The first item that runs `command`.
-    pub fn item(&self, command: &str) -> Option<&PlannedItem> {
-        self.items()
-            .map(|(_, item)| item)
-            .find(|item| item.command == command)
     }
 }
 

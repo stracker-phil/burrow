@@ -77,7 +77,7 @@ export {
 export { Palette, type PaletteProps, type PaletteTexts } from "./palette/Palette";
 export { PanelInput, type PanelInputProps } from "./panel/PanelInput";
 export { PanelPrompt, type PanelPromptProps } from "./panel/PanelPrompt";
-export { PanelCaption, PanelList, PanelOption, type PanelOptionProps } from "./panel/PanelList";
+export { PanelCaption, PanelList, PanelOption, type PanelListProps, type PanelOptionProps } from "./panel/PanelList";
 export { PanelFooter, PanelHintItem, type PanelFooterProps, type PanelHint } from "./panel/PanelFooter";
 export { useTabTrap } from "./panel/useTabTrap";
 export type { PaletteRow, PaletteRunEvent, PaletteSection } from "./palette/rows";

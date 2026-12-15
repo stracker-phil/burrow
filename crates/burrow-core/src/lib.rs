@@ -18,6 +18,9 @@ macro_rules! ts_from_burrow_ui {
     )*};
 }
 
+/// Burrow's version, the release tag the app pins without its `v`: shown in the About panel.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod bus;
 pub mod error;
 pub mod fs;
