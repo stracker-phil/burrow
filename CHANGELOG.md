@@ -8,7 +8,8 @@ release collects under **Unreleased**.
 ## Unreleased
 
 - `burrow-core`: `paths::tilde_in`, every home path in a text shown from `~` (from Launcher);
-  `CliLink::NotApplicable` for a debug build and `CliLink::of_build(link, binary, debug)`.
+  `CliLink::NotApplicable` for a debug build and `CliLink::of_build(link, binary, debug)`; `fs::write_new`
+  (from Daybook and Claude Manager) and `lock::ClearOnDrop` (from Daybook).
 - `@burrow/ui`: `askedConfirmation()`, `askedPrompt()` and `shownMenu()`, the open question or menu for an
   app's debug hooks.
 

@@ -2,9 +2,20 @@
 //! poisons the lock, and an `unwrap()` on every later access would turn one failed command into a broken
 //! app. Use these for values that are updated in a single call and so stay consistent after such a panic.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{
     Condvar, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard,
 };
+
+/// Clears a busy flag ("syncing", "starting") when dropped, so a step that returns early or panics never
+/// leaves it set: `let _busy = ClearOnDrop(&self.syncing);` right after setting it.
+pub struct ClearOnDrop<'a>(pub &'a AtomicBool);
+
+impl Drop for ClearOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
 
 pub trait MutexExt<T> {
     fn lock_unpoisoned(&self) -> MutexGuard<'_, T>;
@@ -177,6 +188,49 @@ mod tests {
         let guard = flag.1.wait_while_unpoisoned(guard, |raised| !*raised);
 
         assert!(*guard);
+    }
+
+    #[test]
+    fn a_busy_flag_is_cleared_when_its_task_panics() {
+        let busy = AtomicBool::new(true);
+
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _busy = ClearOnDrop(&busy);
+            panic!("task failed");
+        }));
+
+        assert!(outcome.is_err());
+        assert!(!busy.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_busy_flag_is_cleared_when_its_function_returns_early() {
+        fn sync(busy: &AtomicBool, fail: bool) -> Result<(), &'static str> {
+            busy.store(true, Ordering::SeqCst);
+            let _busy = ClearOnDrop(busy);
+            if fail {
+                return Err("offline");
+            }
+            Ok(())
+        }
+        let busy = AtomicBool::new(false);
+
+        assert_eq!(sync(&busy, true), Err("offline"));
+        assert!(!busy.load(Ordering::SeqCst));
+
+        assert_eq!(sync(&busy, false), Ok(()));
+        assert!(!busy.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn a_busy_flag_stays_set_while_its_guard_lives() {
+        let busy = AtomicBool::new(true);
+
+        let guard = ClearOnDrop(&busy);
+
+        assert!(busy.load(Ordering::SeqCst));
+        drop(guard);
+        assert!(!busy.load(Ordering::SeqCst));
     }
 
     #[test]

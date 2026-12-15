@@ -42,6 +42,12 @@ pub fn write_atomic_keeping_mode(
     replace(path, bytes, mode, replaced)
 }
 
+/// Creates `path`, which must not exist yet (a link there is refused, never followed), with `bytes` and
+/// exactly `mode` whatever the umask says, synced: a file that must not replace another.
+pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    write_synced(path, bytes, mode, Some(mode))
+}
+
 /// `exact_mode` is set on the written file whatever the umask says.
 fn replace(path: &Path, bytes: &[u8], mode: u32, exact_mode: Option<u32>) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
@@ -278,5 +284,70 @@ mod tests {
         write_atomic(&path, b"new", 0o600).unwrap();
 
         assert_eq!(fs::read(&neighbour).unwrap(), b"someone else's file");
+    }
+
+    #[test]
+    fn write_new_creates_a_file_with_the_bytes() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("entry.md");
+
+        write_new(&path, b"first entry", 0o600).unwrap();
+
+        assert_eq!(fs::read(&path).unwrap(), b"first entry");
+        assert_eq!(names_in(dir.path()), ["entry.md"]);
+    }
+
+    #[test]
+    fn write_new_gives_the_file_exactly_the_mode_whatever_the_umask() {
+        for mode in [0o600, 0o640, 0o664] {
+            let dir = temp_config_dir();
+            let path = dir.path().join("entry.md");
+
+            write_new(&path, b"x", mode).unwrap();
+
+            assert_eq!(mode_of(&path), mode, "{mode:o}");
+        }
+    }
+
+    #[test]
+    fn write_new_refuses_an_existing_file_and_keeps_its_content() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("entry.md");
+        fs::write(&path, b"original").unwrap();
+
+        let err = write_new(&path, b"replacement", 0o600).unwrap_err();
+
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&path).unwrap(), b"original");
+        assert_eq!(names_in(dir.path()), ["entry.md"]);
+    }
+
+    #[test]
+    fn write_new_refuses_a_link_and_leaves_its_target_untouched() {
+        let dir = temp_config_dir();
+        let target = dir.path().join("target.md");
+        let link = dir.path().join("link.md");
+        fs::write(&target, b"target").unwrap();
+        chmod(&target, 0o644);
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        let err = write_new(&link, b"new", 0o600).unwrap_err();
+
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert!(link.is_symlink());
+        assert_eq!(fs::read(&target).unwrap(), b"target");
+        assert_eq!(mode_of(&target), 0o644);
+    }
+
+    #[test]
+    fn write_new_refuses_a_link_to_a_missing_target_without_creating_it() {
+        let dir = temp_config_dir();
+        let target = dir.path().join("missing.md");
+        let link = dir.path().join("link.md");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        assert!(write_new(&link, b"new", 0o600).is_err());
+
+        assert!(!target.exists());
     }
 }
