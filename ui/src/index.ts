@@ -168,6 +168,7 @@ export {
 } from "./settings/AboutPage";
 export { LaunchAtLoginRow, type LaunchAtLoginRowProps, type LaunchAtLoginTexts } from "./settings/LaunchAtLoginRow";
 export { DiagnosticsGroups, type DiagnosticGroup, type DiagnosticRow, type DiagnosticsGroupsProps } from "./settings/DiagnosticsGroups";
+export type { StatusGroup, StatusRow } from "./settings/statusRows";
 export { PALETTE_TOKENS, type PaletteToken } from "./styles/contract";
 export { contrastRatio, hexToRgb, over, type Rgb } from "./styles/contrast";
 export { scrollRuleProblems } from "./styles/scrollRules";

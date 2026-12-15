@@ -170,6 +170,7 @@ const pages: SettingsPage[] = [
 | `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description) |
 | `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
 | `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, rows }`, a row `{ label, description?, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
+| `StatusGroup`, `StatusRow` (types) | A Status page as `burrow_core::status` sends it (`command`, `commandLabel`, `anchor`); an app's generated types name them through the `ts` feature. The page maps each row's `command` to its `action` button for `DiagnosticsGroups` |
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return

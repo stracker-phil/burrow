@@ -54,6 +54,20 @@ impl From<std::io::Error> for SaveError {
     }
 }
 
+/// What [`JsonFile::load_reported`] found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Loaded {
+    /// The file was read.
+    Read,
+    /// There is no file yet.
+    Missing,
+    /// The file was broken and is now at `to`; the app starts from a default.
+    MovedAside { to: PathBuf },
+    /// The file is broken and stays where it is (read-only, or it could not be moved); it is never saved
+    /// over.
+    Broken,
+}
+
 /// A private JSON document on disk. Missing files load as `T::default()`; a file that cannot
 /// be read or parsed is moved aside to `<name>.<timestamp>.corrupt` so user data is never
 /// silently lost.
@@ -97,9 +111,15 @@ impl JsonFile {
     /// and was moved aside as [`load`](Self::load) does. For a caller that tells "no file" from a
     /// default value, or reads the raw `serde_json::Value` to repair it field by field.
     pub fn load_existing<T: DeserializeOwned>(&self) -> Option<T> {
+        self.load_reported().0
+    }
+
+    /// [`load_existing`](Self::load_existing) and what happened to the file, so an app can tell the owner
+    /// that a broken file was moved aside (settings that held a folder, say).
+    pub fn load_reported<T: DeserializeOwned>(&self) -> (Option<T>, Loaded) {
         let reason = match fs::read(&self.path) {
             Ok(raw) => match serde_json::from_slice(&raw) {
-                Ok(value) => return Some(value),
+                Ok(value) => return (Some(value), Loaded::Read),
                 Err(e) => format!(
                     "invalid JSON ({:?} at line {}, column {})",
                     e.classify(),
@@ -107,15 +127,18 @@ impl JsonFile {
                     e.column()
                 ),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (None, Loaded::Missing),
             Err(e) => format!("unreadable ({:?})", e.kind()),
         };
         if self.read_only {
             log::warn!("{} is {reason}; left as it is", self.name());
-        } else {
-            self.quarantine(&reason);
+            return (None, Loaded::Broken);
         }
-        None
+        let outcome = match self.quarantine(&reason) {
+            Some(to) => Loaded::MovedAside { to },
+            None => Loaded::Broken,
+        };
+        (None, outcome)
     }
 
     /// Copies the file aside as `<name>.<UTC stamp>.dropped` (0600, never over an existing file or
@@ -174,14 +197,18 @@ impl JsonFile {
         }
     }
 
-    fn quarantine(&self, reason: &str) {
+    /// Moves a broken file aside; the backup's path, or `None` when it stays (and is never saved over).
+    fn quarantine(&self, reason: &str) -> Option<PathBuf> {
         let backup = self.backup_path();
         match fs::rename(&self.path, &backup) {
-            Ok(()) => log::warn!(
-                "{} is {reason}; moved to {}",
-                self.name(),
-                file_name(&backup)
-            ),
+            Ok(()) => {
+                log::warn!(
+                    "{} is {reason}; moved to {}",
+                    self.name(),
+                    file_name(&backup)
+                );
+                Some(backup)
+            }
             Err(e) => {
                 log::error!(
                     "{} is {reason} and cannot be moved aside ({:?}); it will not be saved over",
@@ -189,6 +216,7 @@ impl JsonFile {
                     e.kind()
                 );
                 self.poisoned.store(true, Ordering::Relaxed);
+                None
             }
         }
     }
@@ -611,6 +639,77 @@ mod tests {
 
         assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
         assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn load_reported_says_read_for_a_good_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, r#"{"items":["a"]}"#).unwrap();
+
+        assert_eq!(
+            JsonFile::new(&path).load_reported::<Doc>(),
+            (Some(doc("a")), Loaded::Read)
+        );
+    }
+
+    #[test]
+    fn load_reported_says_missing_when_there_is_no_file() {
+        let dir = temp_config_dir();
+
+        assert_eq!(
+            JsonFile::new(dir.path().join("doc.json")).load_reported::<Doc>(),
+            (None, Loaded::Missing)
+        );
+        assert!(folder_listing(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn load_reported_names_where_a_broken_file_was_moved() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        let (value, loaded) = JsonFile::new(&path).load_reported::<Doc>();
+
+        assert_eq!(value, None);
+        let Loaded::MovedAside { to } = loaded else {
+            panic!("expected MovedAside, got {loaded:?}");
+        };
+        assert_eq!(backups(dir.path()), [to.clone()]);
+        assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn load_reported_says_broken_for_a_read_only_file_and_leaves_it() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        assert_eq!(
+            JsonFile::read_only(&path).load_reported::<Doc>(),
+            (None, Loaded::Broken)
+        );
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn load_reported_says_broken_for_a_file_that_cannot_be_moved_aside() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::write(&path, r#"{"items":["old"]}"#).unwrap();
+        chmod(&path, 0o000);
+        chmod(dir.path(), 0o500);
+
+        let reported = JsonFile::new(&path).load_reported::<Doc>();
+
+        chmod(dir.path(), 0o700);
+        chmod(&path, 0o600);
+        assert_eq!(reported, (None, Loaded::Broken));
+        assert_eq!(fs::read_to_string(&path).unwrap(), r#"{"items":["old"]}"#);
     }
 
     #[test]

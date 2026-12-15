@@ -12,6 +12,10 @@ release collects under **Unreleased**.
 - `useDebounced` takes `{ maxWaitMs }`; `shownBindingOf` (and the tooltips) fall back to the menu key of a page
   command's `page:<id>` item; `AccentRow` is generic over the app's accent type; `SettingsPage.attributes` go
   on the page's nav item; `DraftField` takes `className`.
+- `burrow-core`: `lock::CondvarExt` (`wait_unpoisoned`, `wait_while_unpoisoned`); `JsonFile::load_reported` says
+  whether a broken file was moved aside (`Loaded`); `StatusRow::anchored(id)`. `@burrow/ui` exports the
+  `StatusGroup` and `StatusRow` types.
+
 ### Behavior changes
 
 - `Popover` with `at`: where it does not fit below the point, it opens above its `anchor` (or the point)
@@ -25,7 +29,12 @@ release collects under **Unreleased**.
 
 ### Migration
 
-None yet.
+- The `ts` feature (`burrow-core`, `burrow-tauri`): `StatusGroup`, `StatusRow`, `StatusTone` and `MenuShortcut`
+  no longer derive `ts_rs::TS`; they name their `@burrow/ui` declarations (`import("@burrow/ui").StatusGroup`)
+  and export no file. After upgrading, regenerate the app's types, delete the stray `StatusGroup.ts`,
+  `StatusRow.ts`, `StatusTone.ts` and `MenuShortcut.ts` at the export root, and drop workarounds that named
+  `@burrow/ui`'s types by `#[ts(type = …)]` (Launcher) or kept the feature off (Claude Manager). A page that
+  read `StatusRow` from the generated file now gets `@burrow/ui`'s `StatusRow`, the same shape plus `anchor`.
 
 ## 0.9.2 (2026-12-15)
 

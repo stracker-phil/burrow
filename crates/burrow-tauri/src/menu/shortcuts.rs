@@ -12,10 +12,9 @@ use super::plan::Plan;
 
 /// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`). Crosses IPC in
 /// camelCase, the shape of `@burrow/ui`'s `MenuShortcut`; with the `ts` feature an app's generated types
-/// can name it.
+/// name it as `import("@burrow/ui").MenuShortcut`, so no file of Burrow's lands in the app's export folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct MenuShortcut {
     /// The title of the bar's menu that holds the item, also for an item of a submenu.
     pub menu: String,
@@ -25,6 +24,18 @@ pub struct MenuShortcut {
     pub default_key: Option<String>,
     /// The key the command has now: the owner's, which may be none, else the default.
     pub key: Option<String>,
+}
+
+#[cfg(feature = "ts")]
+impl ts_rs::TS for MenuShortcut {
+    type WithoutGenerics = Self;
+    type OptionInnerType = Self;
+    fn name(_: &ts_rs::Config) -> String {
+        r#"import("@burrow/ui").MenuShortcut"#.to_string()
+    }
+    fn inline(cfg: &ts_rs::Config) -> String {
+        Self::name(cfg)
+    }
 }
 
 /// Why a key cannot go on a command's menu item.
@@ -115,10 +126,32 @@ mod tests {
 
     #[cfg(feature = "ts")]
     #[test]
-    fn the_typescript_declaration_names_default_key_in_camel_case() {
+    fn the_typescript_type_is_named_by_its_burrow_ui_declaration() {
         use ts_rs::TS;
 
-        let decl = MenuShortcut::decl(&ts_rs::Config::default());
-        assert!(decl.contains("defaultKey: string | null"), "{decl}");
+        assert_eq!(
+            MenuShortcut::name(&ts_rs::Config::default()),
+            r#"import("@burrow/ui").MenuShortcut"#
+        );
+    }
+
+    #[cfg(feature = "ts")]
+    #[test]
+    fn an_app_type_holding_shortcuts_names_them_and_exports_no_burrow_file() {
+        use ts_rs::TS;
+
+        #[derive(TS)]
+        #[allow(dead_code)]
+        struct Page {
+            shortcuts: Vec<MenuShortcut>,
+        }
+
+        let cfg = ts_rs::Config::default();
+        let decl = Page::decl(&cfg);
+        assert!(
+            decl.contains(r#"import("@burrow/ui").MenuShortcut"#),
+            "{decl}"
+        );
+        assert!(Page::dependencies(&cfg).is_empty());
     }
 }

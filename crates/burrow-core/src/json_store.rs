@@ -126,7 +126,8 @@ where
 
     /// [`update`](Self::update) for a change that may be refused: when `f` returns an error, nothing
     /// is saved and the value in memory stays as it was, whatever `f` did to its copy before failing.
-    /// `E` is the caller's error, which also carries a failed save.
+    /// `E` is the caller's error, which also carries a failed save. When `f` only uses `?` on it and the
+    /// caller's `?` converts again, name it: `store.try_update::<_, AppError>(|v| …)`.
     pub fn try_update<R, E: From<SaveError>>(
         &self,
         f: impl FnOnce(&mut T) -> Result<R, E>,

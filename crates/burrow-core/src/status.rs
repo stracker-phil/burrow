@@ -10,7 +10,6 @@ use crate::paths::tilde;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum StatusTone {
     Ok,
     Warning,
@@ -20,26 +19,24 @@ pub enum StatusTone {
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct StatusRow {
     pub label: String,
     /// Under the label: what the value is for.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub description: Option<String>,
     pub value: String,
     pub tone: StatusTone,
     /// A bus command the page offers as a button beside the value.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub command: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub command_label: Option<String>,
     /// What a click copies when it differs from `value`: the full path behind a shortened one.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub copy_text: Option<String>,
+    /// Its id in the Settings page's search index, so the search reveals the row itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
 }
 
 impl StatusRow {
@@ -52,6 +49,7 @@ impl StatusRow {
             command: None,
             command_label: None,
             copy_text: None,
+            anchor: None,
         }
     }
 
@@ -73,6 +71,12 @@ impl StatusRow {
         self
     }
 
+    /// Gives the row its id in the page's search index (`DiagnosticRow.anchor`).
+    pub fn anchored(mut self, id: impl Into<String>) -> Self {
+        self.anchor = Some(id.into());
+        self
+    }
+
     /// Copies `text` on a click instead of the value; nothing changes when they are the same.
     pub fn copying(mut self, text: &str) -> Self {
         self.copy_text = (text != self.value).then(|| text.to_string());
@@ -82,7 +86,6 @@ impl StatusRow {
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct StatusGroup {
     pub title: String,
     pub rows: Vec<StatusRow>,
@@ -96,6 +99,27 @@ impl StatusGroup {
         }
     }
 }
+
+/// With the `ts` feature an app's generated types name these by their `@burrow/ui` declarations
+/// (`import("@burrow/ui").StatusGroup`), so no file of Burrow's lands in the app's export folder.
+#[cfg(feature = "ts")]
+macro_rules! ts_from_burrow_ui {
+    ($($ty:ty => $name:literal),* $(,)?) => {$(
+        impl ts_rs::TS for $ty {
+            type WithoutGenerics = Self;
+            type OptionInnerType = Self;
+            fn name(_: &ts_rs::Config) -> String {
+                concat!(r#"import("@burrow/ui")."#, $name).to_string()
+            }
+            fn inline(cfg: &ts_rs::Config) -> String {
+                Self::name(cfg)
+            }
+        }
+    )*};
+}
+
+#[cfg(feature = "ts")]
+ts_from_burrow_ui!(StatusTone => "StatusTone", StatusRow => "StatusRow", StatusGroup => "StatusGroup");
 
 /// Where the command-line tool's link stands, for its status row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -194,20 +218,64 @@ mod tests {
         );
     }
 
+    #[test]
+    fn an_anchored_row_serializes_its_anchor() {
+        let row = StatusRow::new("CLI", "Installed", StatusTone::Ok).anchored("status-cli");
+        assert_eq!(
+            serde_json::to_value(&row).unwrap(),
+            json!({
+                "label": "CLI",
+                "value": "Installed",
+                "tone": "ok",
+                "anchor": "status-cli",
+            })
+        );
+    }
+
+    #[test]
+    fn a_row_without_an_anchor_leaves_the_key_out() {
+        let row = StatusRow::new("CLI", "Installed", StatusTone::Ok);
+        assert!(
+            !serde_json::to_value(&row)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .contains_key("anchor")
+        );
+    }
+
     #[cfg(feature = "ts")]
     #[test]
-    fn the_typescript_declarations_name_the_fields_the_page_reads() {
+    fn the_typescript_types_are_named_by_their_burrow_ui_declarations() {
         use ts_rs::TS;
 
         let cfg = ts_rs::Config::default();
-        let group = StatusGroup::decl(&cfg);
-        let row = StatusRow::decl(&cfg);
-        for field in ["title:", "rows:"] {
-            assert!(group.contains(field), "{field} in {group}");
+        assert_eq!(
+            StatusGroup::name(&cfg),
+            r#"import("@burrow/ui").StatusGroup"#
+        );
+        assert_eq!(StatusRow::name(&cfg), r#"import("@burrow/ui").StatusRow"#);
+        assert_eq!(StatusTone::name(&cfg), r#"import("@burrow/ui").StatusTone"#);
+    }
+
+    #[cfg(feature = "ts")]
+    #[test]
+    fn an_app_type_holding_groups_names_them_and_exports_no_burrow_file() {
+        use ts_rs::TS;
+
+        #[derive(TS)]
+        #[allow(dead_code)]
+        struct Page {
+            groups: Vec<StatusGroup>,
         }
-        for field in ["label:", "copyText?: string", "description?: string"] {
-            assert!(row.contains(field), "{field} in {row}");
-        }
+
+        let cfg = ts_rs::Config::default();
+        let decl = Page::decl(&cfg);
+        assert!(
+            decl.contains(r#"import("@burrow/ui").StatusGroup"#),
+            "{decl}"
+        );
+        assert!(Page::dependencies(&cfg).is_empty());
     }
 
     #[test]
