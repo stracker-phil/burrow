@@ -23,12 +23,14 @@ export interface PromptSheetProps {
   /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
   dismissOnScrim?: boolean;
   attributes?: DataAttributes;
+  cancelAttributes?: DataAttributes;
+  actionAttributes?: DataAttributes;
   texts?: Partial<PromptTexts>;
 }
 
 /** A sheet that asks for one line of text: the focus starts in the field, Return sends it, Escape or a press on the scrim cancels. The
  *  action button is off while the text is blank. */
-export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, dismissOnScrim, attributes, texts }: PromptSheetProps) {
+export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, dismissOnScrim, attributes, cancelAttributes, actionAttributes, texts }: PromptSheetProps) {
   const id = useId();
   const { cancel } = textsOf(TEXTS, texts);
   const [text, setText] = useState(value);
@@ -45,10 +47,10 @@ export function PromptSheet({ title, label, value = "", action, onCancel, onSubm
       >
         <input className="input" autoFocus aria-label={label ?? title} placeholder={label} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="sheet__actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <button type="button" className="btn" onClick={onCancel} {...cancelAttributes}>
             {cancel}
           </button>
-          <button type="submit" className="btn btn--primary" disabled={!trimmed}>
+          <button type="submit" className="btn btn--primary" disabled={!trimmed} {...actionAttributes}>
             {action}
           </button>
         </div>
@@ -70,6 +72,8 @@ export function PromptHost({ texts }: { texts?: Partial<PromptTexts> }) {
       action={open.action}
       dismissOnScrim={open.dismissOnScrim}
       attributes={open.attributes}
+      cancelAttributes={open.cancelAttributes}
+      actionAttributes={open.actionAttributes}
       onCancel={() => open.answer(null)}
       onSubmit={(text) => open.answer(text)}
       texts={texts}

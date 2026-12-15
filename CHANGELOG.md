@@ -20,6 +20,8 @@ release collects under **Unreleased**.
 - `menu`: `Plan::check_key` refuses a key macOS's own item in the table holds (⌘H, ⌘M, ⌃⌘F …) with
   `KeyRefusal::Reserved`, also while the keys rest; `Native::key()` and `Native::name()`.
 - `acceptsGlobal`, `SYSTEM_SHORTCUTS` and `findTakenShortcut` for a system-wide shortcut's row.
+- `confirm({ run })` keeps the sheet open while its action runs and shows a failure in place; `confirm` and
+  `prompt` take `cancelAttributes` and `actionAttributes`.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 

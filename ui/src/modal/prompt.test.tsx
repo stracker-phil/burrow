@@ -77,6 +77,17 @@ describe("prompt", () => {
     });
   });
 
+  describe("data attributes on the buttons", () => {
+    it("lands the cancel attributes on Cancel and the action attributes on the action", () => {
+      render(<PromptHost />);
+
+      ask({ ...RENAME, cancelAttributes: { "data-anchor": "dialog:cancel" }, actionAttributes: { "data-anchor": "dialog:action" } });
+
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute("data-anchor", "dialog:cancel");
+      expect(action()).toHaveAttribute("data-anchor", "dialog:action");
+    });
+  });
+
   describe("answering", () => {
     it("resolves to the trimmed text on the action and closes", async () => {
       render(<PromptHost />);

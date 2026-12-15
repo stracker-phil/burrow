@@ -14,6 +14,9 @@ export interface PromptQuestion {
   dismissOnScrim?: boolean;
   /** On the sheet; its field and buttons are found inside it. */
   attributes?: DataAttributes;
+  /** On the Cancel button and on the action button, for automation anchors. */
+  cancelAttributes?: DataAttributes;
+  actionAttributes?: DataAttributes;
 }
 
 export interface OpenPrompt extends PromptQuestion {

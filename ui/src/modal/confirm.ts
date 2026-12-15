@@ -20,6 +20,13 @@ export interface Question {
   dismissOnScrim?: boolean;
   /** On the sheet; its buttons are found inside it. */
   attributes?: DataAttributes;
+  /** On the Cancel button and on the action button, for automation anchors. */
+  cancelAttributes?: DataAttributes;
+  actionAttributes?: DataAttributes;
+  /** The action itself: the sheet stays open while it runs (its buttons off, Escape and the scrim ignored)
+   *  and closes once it succeeds; a failure shows its message in the sheet, which stays open to try again or
+   *  cancel. `confirm` resolves true only after it succeeded. */
+  run?: () => Promise<void>;
 }
 
 export interface Confirmation extends Question {

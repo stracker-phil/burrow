@@ -27,6 +27,7 @@
     flex-shrink: 1; min-height: calc(40 * var(--px)); max-height: calc(160 * var(--px)); margin: 0; padding: 0 0 0 var(--space-4);
     line-height: 1.45; color: var(--text); user-select: text; -webkit-user-select: text;
   }
+  .sheet p.sheet__error { color: var(--danger-text); user-select: text; -webkit-user-select: text; animation: fade-in var(--motion-fast) var(--ease-out); }
   .sheet__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
   .sheet__actions .btn { min-width: calc(76 * var(--px)); }
 }

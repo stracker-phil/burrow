@@ -137,7 +137,72 @@ describe("ConfirmSheet", () => {
     expect(screen.getByRole("button", { name: "Abbrechen" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
   });
+
+  it("puts the data attributes it is given on the Cancel and the action button", () => {
+    render(
+      <ConfirmSheet
+        {...question}
+        cancelAttributes={{ "data-anchor": "dialog:cancel" }}
+        actionAttributes={{ "data-anchor": "dialog:action" }}
+        onCancel={() => {}}
+        onConfirm={() => {}}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute("data-anchor", "dialog:cancel");
+    expect(screen.getByRole("button", { name: "Delete Note" })).toHaveAttribute("data-anchor", "dialog:action");
+  });
+
+  describe("while busy", () => {
+    it("disables both buttons", () => {
+      render(<ConfirmSheet {...question} busy onCancel={() => {}} onConfirm={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Delete Note" })).toBeDisabled();
+    });
+
+    it("ignores Escape", async () => {
+      const onCancel = vi.fn();
+      render(<ConfirmSheet {...question} busy onCancel={onCancel} onConfirm={() => {}} />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    });
+
+    it("keeps both buttons enabled when it is not busy", () => {
+      render(<ConfirmSheet {...question} onCancel={() => {}} onConfirm={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Delete Note" })).toBeEnabled();
+    });
+  });
+
+  describe("with an error", () => {
+    it("shows it in an alert", () => {
+      render(<ConfirmSheet {...question} error="Disk full" onCancel={() => {}} onConfirm={() => {}} />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Disk full");
+    });
+
+    it("shows no alert without one", () => {
+      render(<ConfirmSheet {...question} onCancel={() => {}} onConfirm={() => {}} />);
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
 });
+
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
 
 describe("ConfirmHost", () => {
   it("shows nothing while no question is open", () => {
@@ -293,5 +358,177 @@ describe("ConfirmHost", () => {
 
     await expect(answer).resolves.toBe(false);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("puts the question's data attributes on the Cancel and the action button", () => {
+    render(<ConfirmHost />);
+
+    void ask({ ...question, cancelAttributes: { "data-anchor": "dialog:cancel" }, actionAttributes: { "data-anchor": "dialog:action" } });
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute("data-anchor", "dialog:cancel");
+    expect(screen.getByRole("button", { name: "Delete Note" })).toHaveAttribute("data-anchor", "dialog:action");
+  });
+
+  describe("with a run", () => {
+    function askToRun(run: () => Promise<void>) {
+      const settled = { done: false };
+      const answer = ask({ ...question, run });
+      void answer.then(() => {
+        settled.done = true;
+      });
+      return { answer, settled };
+    }
+    const actionButton = () => screen.getByRole("button", { name: "Delete Note" });
+    const cancelButton = () => screen.getByRole("button", { name: "Cancel" });
+
+    it("resolves true at once without a run", async () => {
+      render(<ConfirmHost />);
+      const answer = ask();
+
+      await userEvent.click(actionButton());
+
+      await expect(answer).resolves.toBe(true);
+    });
+
+    it("runs the action when the action button is pressed", async () => {
+      render(<ConfirmHost />);
+      const run = vi.fn(() => deferred().promise);
+      askToRun(run);
+
+      await userEvent.click(actionButton());
+
+      expect(run).toHaveBeenCalled();
+    });
+
+    describe("while it is pending", () => {
+      it("disables both buttons", async () => {
+        render(<ConfirmHost />);
+        askToRun(() => deferred().promise);
+
+        await userEvent.click(actionButton());
+
+        expect(cancelButton()).toBeDisabled();
+        expect(actionButton()).toBeDisabled();
+      });
+
+      it("keeps the sheet and the question open on Escape", async () => {
+        render(<ConfirmHost />);
+        const { settled } = askToRun(() => deferred().promise);
+        await userEvent.click(actionButton());
+
+        await userEvent.keyboard("{Escape}");
+
+        expect(screen.getByRole("alertdialog", { name: question.title })).toBeInTheDocument();
+        expect(settled.done).toBe(false);
+      });
+
+      it("keeps the sheet and the question open when the scrim is pressed", async () => {
+        render(<ConfirmHost />);
+        const { settled } = askToRun(() => deferred().promise);
+        await userEvent.click(actionButton());
+
+        await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
+
+        expect(screen.getByRole("alertdialog", { name: question.title })).toBeInTheDocument();
+        expect(settled.done).toBe(false);
+      });
+    });
+
+    it("closes the sheet and resolves true when the run succeeds", async () => {
+      render(<ConfirmHost />);
+      const pending = deferred();
+      const { answer } = askToRun(() => pending.promise);
+      await userEvent.click(actionButton());
+
+      await act(async () => pending.resolve());
+
+      await expect(answer).resolves.toBe(true);
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    describe("when it fails", () => {
+      it("keeps the sheet, shows the message in an alert and enables the buttons again", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        const { settled } = askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+
+        await act(async () => pending.reject(new Error("Disk full")));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Disk full");
+        expect(screen.getByRole("alertdialog", { name: question.title })).toBeInTheDocument();
+        expect(cancelButton()).toBeEnabled();
+        expect(actionButton()).toBeEnabled();
+        expect(settled.done).toBe(false);
+      });
+
+      it("retries when the action is pressed again, and resolves true once it succeeds", async () => {
+        render(<ConfirmHost />);
+        const first = deferred();
+        const second = deferred();
+        const attempts = [first, second];
+        const { answer } = askToRun(() => attempts.shift()!.promise);
+        await userEvent.click(actionButton());
+        await act(async () => first.reject(new Error("Disk full")));
+
+        await userEvent.click(actionButton());
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(actionButton()).toBeDisabled();
+        await act(async () => second.resolve());
+
+        await expect(answer).resolves.toBe(true);
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+
+      it("resolves false on Cancel", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        const { answer } = askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+        await act(async () => pending.reject(new Error("Disk full")));
+
+        await userEvent.click(cancelButton());
+
+        await expect(answer).resolves.toBe(false);
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+
+      it("shows the failed text when the rejection is not an Error", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+
+        await act(async () => pending.reject("nope"));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("That didn't work.");
+      });
+
+      it("shows the app's failed text when the rejection is not an Error", async () => {
+        render(<ConfirmHost texts={{ failed: "Das hat nicht geklappt." }} />);
+        const pending = deferred();
+        askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+
+        await act(async () => pending.reject("nope"));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Das hat nicht geklappt.");
+      });
+
+      it("starts a following question without the old error", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        const { answer } = askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+        await act(async () => pending.reject(new Error("Disk full")));
+
+        void ask({ ...question, title: "Delete the note “Plans”?" });
+
+        await expect(answer).resolves.toBe(false);
+        expect(screen.getByRole("alertdialog", { name: "Delete the note “Plans”?" })).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(cancelButton()).toBeEnabled();
+      });
+    });
   });
 });
