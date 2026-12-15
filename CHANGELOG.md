@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.11.0 (2026-12-15)
+
 - `burrow-core`: `paths::tilde_in`, every home path in a text shown from `~` (from Launcher);
   `CliLink::NotApplicable` for a debug build and `CliLink::of_build(link, binary, debug)`; `fs::write_new`
   (from Daybook and Claude Manager) and `lock::ClearOnDrop` (from Daybook).
