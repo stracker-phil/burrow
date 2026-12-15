@@ -6,6 +6,8 @@ pub mod dev;
 pub mod log;
 pub mod menu;
 pub mod navigation;
+#[cfg(feature = "panel")]
+pub mod panel;
 pub mod settings_window;
 pub mod task;
 pub mod window;

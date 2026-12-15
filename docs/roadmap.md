@@ -14,8 +14,7 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 
 | Candidate | In | What holds it back |
 |---|---|---|
-| A non-activating panel (an `NSPanel` subclass that takes keys without activating the app) and its parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | Launcher (`window/native.rs`), Daybook (`window/panel/native.rs`, `PanelApp`, ADR 0028), TimeTracker (`timers/panel.rs`) | Class name, level and behavior flags differ; whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested |
-| A window snapshot for the dev scripts; `eval` that returns its value; computed styles of a selector | Claude Manager, Hamster, Daybook, TimeTracker | Through WKWebView's `takeSnapshot`, so a covered window works; with the dev hooks under Plugin |
+| The non-activating panel's page parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | Daybook (`PanelApp`, ADR 0028), Launcher, TimeTracker | Whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested; the window side is `burrow-tauri`'s `panel` |
 
 ## Plugin
 

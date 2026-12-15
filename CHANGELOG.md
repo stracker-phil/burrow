@@ -7,6 +7,9 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `burrow-tauri`: `panel` (feature `panel`), a window as a non-activating `NSPanel` from Launcher, Daybook and
+  TimeTracker; `dev::webkit` (feature `webkit`, debug builds), a window's `snapshot` from Claude Manager,
+  `eval_value` that returns a script's value, and `keep_painting`.
 - Plugin: the `clean-up-code` skill moved in as `burrow:clean-up-code`; the blueprint's templates no longer
   carry a copy, and their `ship-step` and `commits.md` call the plugin's.
 - `@burrow/ui/markdown`: `MarkdownEditor`, the CodeMirror 6 Markdown editor from Daybook and Hamster, with keys

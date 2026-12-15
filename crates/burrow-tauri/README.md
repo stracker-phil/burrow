@@ -11,7 +11,8 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
 | `settings_window` | `SettingsWindow`: built on first use, hidden instead of closed, opened at a page |
 | `window` | `MainWindow`: shown, hidden instead of closed, asked to run a page command; the window in front |
+| `panel` | Feature `panel`: a window as a non-activating `NSPanel` that takes the keys without activating the app |
 | `autostart` | Launch at login through a LaunchAgent, release builds only |
-| `dev` | Debug builds: window frame and background launch from the environment, JS evaluation in a window |
+| `dev` | Debug builds: window frame and background launch from the environment, JS evaluation in a window; with feature `webkit`, a window's snapshot and a script's value |
 
 How an app uses each module: [docs/crates.md](../../docs/crates.md).

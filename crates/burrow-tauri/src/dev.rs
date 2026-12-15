@@ -3,6 +3,9 @@
 //! and every call site carry `#[cfg(debug_assertions)]`. The environment variables are named after the
 //! app's prefix, which comes in as an argument (`TASKS` for `TASKS_WINDOW_FRAME`).
 
+#[cfg(feature = "webkit")]
+pub mod webkit;
+
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, WebviewWindow};
 
 /// Where a window goes, in logical points.

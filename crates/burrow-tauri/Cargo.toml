@@ -15,10 +15,19 @@ workspace = true
 ts = ["dep:ts-rs", "burrow-core/ts"]
 # `MenuBar::tray`: a tray icon's menu kept like the bar.
 tray = ["tauri/tray-icon"]
+# `panel`: a window as a non-activating `NSPanel`.
+panel = ["dep:objc2"]
+# `dev::webkit` (debug builds): a window's snapshot and a script's value, through WebKit.
+webkit = ["dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-web-kit", "dep:block2"]
 
 [dependencies]
 burrow-core = { path = "../burrow-core" }
+block2 = { version = "0.6", optional = true }
 log = "0.4"
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-core-foundation", "NSAffineTransform", "NSBezierPath", "NSBitmapImageRep", "NSButton", "NSControl", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSAffineTransform", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSString"] }
+objc2-web-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-app-kit", "block2", "WKContentWorld", "WKFrameInfo", "WKWebView", "WKSnapshotConfiguration"] }
 serde = { version = "1", features = ["derive"] }
 tauri = "2"
 tauri-plugin-autostart = "2"
@@ -29,3 +38,4 @@ url = "2"
 [dev-dependencies]
 serde_json = "1"
 tauri = { version = "2", features = ["test"] }
+tempfile = "3"
