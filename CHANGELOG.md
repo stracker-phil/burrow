@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.10.0 (2026-12-15)
+
 - `burrow-tauri`: `panel` (feature `panel`), a window as a non-activating `NSPanel` from Launcher, Daybook and
   TimeTracker; `dev::webkit` (feature `webkit`, debug builds), a window's `snapshot` from Claude Manager,
   `eval_value` that returns a script's value, and `keep_painting`.
