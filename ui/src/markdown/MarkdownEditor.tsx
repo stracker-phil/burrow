@@ -61,7 +61,8 @@ export interface MarkdownEditorProps {
   /** A click on a todo's box ticks it. On by default. */
   clickableTasks?: boolean;
   mentions?: MentionSource;
-  /** The page's CSP nonce, for the styles CodeMirror injects (`style-src` without `'unsafe-inline'`). */
+  /** A CSP nonce for the styles CodeMirror injects, where the page's server hands one out (Tauri does not: there
+   *  the CSP allows the injected styles instead). */
   cspNonce?: string;
   /** The app's own CodeMirror extensions (a line marker, more keys). A module constant, as `highlight`. */
   extensions?: readonly Extension[];

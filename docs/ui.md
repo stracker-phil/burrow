@@ -313,9 +313,10 @@ of its own with optional peer dependencies (`@codemirror/autocomplete`, `command
 
 The look is an editor theme, not a stylesheet: CodeMirror injects its styles outside any cascade layer, where
 they would beat `@layer burrow`. It reads the contract's colors and the metrics; the frame around the editor
-(border, padding, height) is the app's, on `.markdown-editor` or its `className`. Under a CSP without
-`'unsafe-inline'` styles, pass the page's nonce as `cspNonce`, or allow `style-src-elem` for the injected
-`<style>` (catalog `untrusted-content`).
+(border, padding, height) is the app's, on `.markdown-editor` or its `className`. CodeMirror injects
+`<style>` elements: a Tauri app drops `style-src-elem 'self'` from its CSP and keeps `style-src
+'unsafe-inline'` (catalog `hardened-runtime`, Options); `cspNonce` is for a page whose server hands it a
+nonce, which Tauri does not.
 
 ## Shell pieces (`sidebar/`, `splitter/`, `shortcuts/`)
 
