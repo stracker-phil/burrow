@@ -1,7 +1,7 @@
 ---
 name: app-blueprint
-description: The owner's blueprint for macOS desktop apps (Tauri 2 + Rust + React 19 + TypeScript, bun) shared by Taskboard, Daybook, TimeTracker, DataBee, Launcher, Hamster and Claude Manager - the single catalog of their architecture, UX, security, release and process decisions plus templates for every process file, script and config. Use it to set up a new app of this family, to align or modernize an existing app to the family decisions (writes a modernization plan), to upgrade an app to a newer Burrow release, to answer "how do our apps handle X" or "what did we decide about Y", to compare an app with its siblings, and to propose recording a new decision in the catalog (only with the owner's explicit approval). Use it whenever the owner starts a new desktop app, mentions the blueprint or catalog, asks to bring an app up to date with the others, or asks how a sibling app does something.
-argument-hint: "new | align [app] | upgrade [tag] | review [app] | record [decision] | <question>"
+description: The owner's blueprint for macOS desktop apps (Tauri 2 + Rust + React 19 + TypeScript, bun) shared by Taskboard, Daybook, TimeTracker, DataBee, Launcher, Hamster and Claude Manager - the single catalog of their architecture, UX, security, release and process decisions plus templates for every process file, script and config. Use it to set up a new app of this family, to align or modernize an existing app to the family decisions (writes a modernization plan), to upgrade an app to a newer Burrow release, to answer "how do our apps handle X" or "what did we decide about Y", to compare an app with its siblings, to triage a list of change requests or bug reports (sorting each into Burrow's shared code, the catalog or the app's own plan), and to propose recording a new decision in the catalog (only with the owner's explicit approval). Use it whenever the owner starts a new desktop app, mentions the blueprint or catalog, asks to bring an app up to date with the others, asks how a sibling app does something, or hands over a list of change requests or bug reports.
+argument-hint: "new | align [app] | upgrade [tag] | review [app] | triage [list] | record [decision] | <question>"
 ---
 
 # App blueprint
@@ -21,6 +21,7 @@ latest state and older apps can be brought up to date.
 | `references/new-app.md` | Procedure: set up a new app | Mode `new` |
 | `references/align.md` | Procedure: audit an app and write a modernization plan | Mode `align` |
 | `references/upgrade.md` | Procedure: move an app to a newer Burrow tag | Mode `upgrade` |
+| `references/triage.md` | Procedure: route the owner's change requests and bug reports | Mode `triage` |
 | `references/record.md` | Who changes the catalog and how | Mode `record`, or any wish to change this skill |
 | `references/log.md` | Every approved catalog change, newest first | Mode `record`; when asked how a decision came about |
 | `templates/` | Process files, scripts and config with placeholders (table in `references/new-app.md` → Copy the templates) | Mode `new`; `align` diffs against it |
@@ -36,6 +37,9 @@ Pick the mode from the request; ask only when it is unclear.
 - **upgrade**: move the app to a newer Burrow tag (or adopt Burrow for the first time): the align audit
   first, then the changelog's Migration and Behavior changes, in one phased plan. Follow
   `references/upgrade.md`.
+- **triage**: sort the owner's list of change requests and bug reports by where each is fixed (Burrow's
+  shared code, the catalog, the app's plan, a question) and act where the session runs. Follow
+  `references/triage.md`.
 - **record**: propose a change to the catalog, `ux.md`, `apps.md` or the templates. Follow
   `references/record.md`.
 - **review**: review an app for security, bugs, performance and architecture, fix what is clear, and write
