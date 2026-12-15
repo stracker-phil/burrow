@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: the `clean-up-code` skill left the templates for the plugin (`burrow:clean-up-code`); the
+  ship-step and commits templates and the process entry's Skills line call it there. Six apps carried the
+  same copy.
 - 2026-12-15: from Daybook's 0.8.0 feedback: outbound-action-log gains Options (a viewer, TB; a rotated log
   file, DY ADR 0049); json-stores-repair-on-load says a file that cannot be moved aside is never saved over
   and the app tells the owner when a file it set up was moved aside (`load_reported`);

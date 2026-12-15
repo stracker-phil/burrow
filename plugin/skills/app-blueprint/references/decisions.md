@@ -752,7 +752,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   `types.gen.ts`), and neither starts while an edit is in flight. Tests pin behavior through public
   interfaces only; no log assertions or call counts. A comment is not a spec: a finding that contradicts a
   test goes to the owner.
-- **Skills:** `clean-up-code` before every commit; `ship-step` at the end of every step (clean up, review,
+- **Skills:** `burrow:clean-up-code` before every commit; `ship-step` at the end of every step (clean up, review,
   fmt, ci, build + launch + drive + e2e + quit the debug app, docs + ADR + demo-data check, commit,
   versioned release, report).
 - **Debug app:** whoever launches the debug app for a check (`scripts/dev/launch.sh`) quits it fully when

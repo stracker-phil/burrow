@@ -13,6 +13,7 @@ code is.
 | Apps | `skills/app-blueprint/references/apps.md` | The apps, their paths, identity conventions |
 | Templates | `skills/app-blueprint/templates/` | Process files, scripts and config a new app copies |
 | Checks | `skills/app-blueprint/scripts/` | `drift.ts` and `unused-commands.ts`, run with `bun` on an app's folder during `align` |
+| Skill `burrow:clean-up-code` | `skills/clean-up-code/SKILL.md` | Makes a scope of code self-explanatory before a commit: names, comments, clever code |
 | Skill `burrow:change-requests` | `skills/change-requests/SKILL.md` | Works through the owner's list of changes and bug reports in an app: asks once, plans the items as steps, builds and commits them, reports per item |
 
 ## Install
