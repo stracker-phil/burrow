@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: rust-owns-the-logic: what the page needs on hover comes computed with the data it renders
+  (TimeTracker's hover links, computed in the page to avoid per-hover IPC).
+
 - 2026-12-15: the `clean-up-code` skill left the templates for the plugin (`burrow:clean-up-code`); the
   ship-step and commits templates and the process entry's Skills line call it there. Six apps carried the
   same copy.

@@ -45,7 +45,9 @@ options and recording which. **Optional** capabilities are adopted only when the
 
 ### rust-owns-the-logic (Core)
 - **Decision:** Every rule lives in Rust: storage, validation, settings sanitizing, ordering, filtering,
-  grouping, date math, matching, the text the app shows. The page asks, renders and forwards intent.
+  grouping, date math, matching, the text the app shows. The page asks, renders and forwards intent. What
+  the page needs on hover (which spans overlap the one under the pointer) comes computed with the data it
+  renders, so a hover asks nothing over IPC and computes no rule in the page.
 - **Why:** One copy of each rule, unit-tested without a DOM.
 - **Rejected:** Splitting logic between Rust and the page; the rule ends up duplicated or untested.
 - **Reference:** any feature folder in TB `src-tauri/src/`; `docs/architecture.md` → Design rules.
