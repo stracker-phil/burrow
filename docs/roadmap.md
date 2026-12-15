@@ -39,6 +39,9 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | Deep links: parse, log an unknown action unnamed, hand to the bus | Daybook (`deep_link.rs`) | Compare Taskboard's and Launcher's |
 | Zoom commands (⌘=, ⌘-, ⌘0) over `applyTextSize` | Daybook | Check that every app with a text size wants the same three |
 | The usage log writer (catalog `usage-log`): events from the Rust bus and the page's command runner, navigation and overlays into monthly JSONL | no app yet | The first app builds it on its bus; the page runner then needs to know how a command came (`via`) |
+| Settings fields Daybook adds: `Checkbox`, `FormRow`, `LeadSwitch`, `ColorField`, `AccentDot` | Daybook (`components/settings/`) | One app so far; compare with the fields of Taskboard and TimeTracker when the parser fields above move in |
+| A file watcher that batches changes with a maximum wait | Daybook (vault watcher), Claude Manager (file watching) | Compare the two first: a folder tree against single files |
+| Global-shortcut notation (`shift+cmd+k`) to and from Burrow's `Mod+Shift+K` | Daybook (converts at the recorder) | Check Launcher's global shortcut first; then a converter, or `ShortcutsPage` storing a group in the plugin's form |
 | A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
 
 ## Plugin
