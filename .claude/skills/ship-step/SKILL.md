@@ -22,8 +22,8 @@ description: Finish a step in Burrow - clean up and review the code, check the p
    README; its roadmap row goes and what an app checks on adoption goes into `docs/adoption-notes.md`. Add an ADR for a new decision about Burrow itself (and its
    line in `docs/adr/README.md`). Check that no real data
    slipped in (`.claude/rules/demo-data.md`).
-7. A change under `plugin/skills/app-blueprint/` happens only with the owner's yes to the exact text
-   (`.claude/rules/catalog.md`) and is committed on its own.
+7. A change under `plugin/skills/app-blueprint/` needs no approval: make it, add its line to
+   `references/log.md`, commit it on its own and list it in the report (`.claude/rules/catalog.md`).
 8. Stage the step's files by path (check `git status` for stray files), then commit following
    `.claude/rules/commits.md`. Never push.
 9. When the change is something an app should adopt now, say so and offer `scripts/release.sh`
