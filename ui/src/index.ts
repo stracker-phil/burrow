@@ -24,6 +24,7 @@ export {
 export { activePageScopes, getPageScope, registerPageScope, type PageScope } from "./commands/scopes";
 export { ErrorBoundary, type ErrorBoundaryProps, type ErrorBoundaryTexts } from "./error/ErrorBoundary";
 export { chordLabel, chordOfEvent, formatBinding, matchesBinding, parseBinding, type Chord, type KeyLike } from "./keys/chord";
+export { acceptsGlobal, findTakenShortcut, SYSTEM_SHORTCUTS, type TakenShortcut } from "./keys/global";
 export { menuCanCarry } from "./keys/menuKey";
 export {
   activatesControl,
