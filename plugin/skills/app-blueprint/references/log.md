@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: hardening.md: the busy-flag drop guard's reference is `burrow-core` `lock::ClearOnDrop`, moved
+  in from Daybook.
+
 - 2026-12-15: rust-owns-the-logic: what the page needs on hover comes computed with the data it renders
   (TimeTracker's hover links, computed in the page to avoid per-hover IPC).
 
