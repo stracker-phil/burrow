@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
+import { usePresentValue } from "../motion/motion";
 import { Modal } from "./Modal";
 import { useOpenPrompt } from "./prompt";
 
@@ -22,6 +23,8 @@ export interface PromptSheetProps {
   onSubmit: (text: string) => void;
   /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
   dismissOnScrim?: boolean;
+  /** Fading out after it was answered (`usePresence`); it takes no keys or presses. */
+  leaving?: boolean;
   attributes?: DataAttributes;
   cancelAttributes?: DataAttributes;
   actionAttributes?: DataAttributes;
@@ -30,13 +33,13 @@ export interface PromptSheetProps {
 
 /** A sheet that asks for one line of text: the focus starts in the field, Return sends it, Escape or a press on the scrim cancels. The
  *  action button is off while the text is blank. */
-export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, dismissOnScrim, attributes, cancelAttributes, actionAttributes, texts }: PromptSheetProps) {
+export function PromptSheet({ title, label, value = "", action, onCancel, onSubmit, dismissOnScrim, leaving, attributes, cancelAttributes, actionAttributes, texts }: PromptSheetProps) {
   const id = useId();
   const { cancel } = textsOf(TEXTS, texts);
   const [text, setText] = useState(value);
   const trimmed = text.trim();
   return (
-    <Modal className="sheet--narrow" labelledBy={`${id}-title`} dismissOnScrim={dismissOnScrim} attributes={attributes} onClose={onCancel}>
+    <Modal className="sheet--narrow" labelledBy={`${id}-title`} dismissOnScrim={dismissOnScrim} leaving={leaving} attributes={attributes} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <form
         className="sheet__form"
@@ -59,9 +62,9 @@ export function PromptSheet({ title, label, value = "", action, onCancel, onSubm
   );
 }
 
-/** Shows the question `prompt()` asked, in whichever window mounts it. */
+/** Shows the question `prompt()` asked, in whichever window mounts it; an answered one fades out. */
 export function PromptHost({ texts }: { texts?: Partial<PromptTexts> }) {
-  const open = useOpenPrompt();
+  const { value: open, leaving } = usePresentValue(useOpenPrompt());
   if (!open) return null;
   return (
     <PromptSheet
@@ -71,6 +74,7 @@ export function PromptHost({ texts }: { texts?: Partial<PromptTexts> }) {
       value={open.value}
       action={open.action}
       dismissOnScrim={open.dismissOnScrim}
+      leaving={leaving}
       attributes={open.attributes}
       cancelAttributes={open.cancelAttributes}
       actionAttributes={open.actionAttributes}

@@ -95,6 +95,7 @@ export {
   useHeightGlide,
   useListGlide,
   usePresence,
+  usePresentValue,
   type ListGlideOptions,
   type MotionToken,
   type Presence,

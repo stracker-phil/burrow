@@ -5,6 +5,7 @@
     position: fixed; inset: 0; z-index: 50; display: grid; place-items: var(--sheet-place); padding: var(--sheet-inset);
     background: var(--scrim); animation: fade-in var(--motion-base) var(--ease-out);
   }
+  .overlay[data-leaving] { animation: fade-out var(--motion-base) var(--ease-out) forwards; }
   /* The strip where the title bar is still drags the window. */
   .overlay__drag { position: absolute; inset: 0 0 auto; height: var(--sheet-drag-height); }
   .sheet {

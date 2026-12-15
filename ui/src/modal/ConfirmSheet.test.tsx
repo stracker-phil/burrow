@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmHost, ConfirmSheet, confirm, resetConfirm, resetOverlays, type Question } from "../index";
 
 const question: Question = { title: "Delete the note “Ideas”?", text: "It cannot be restored.", action: "Delete Note" };
@@ -367,6 +367,76 @@ describe("ConfirmHost", () => {
 
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute("data-anchor", "dialog:cancel");
     expect(screen.getByRole("button", { name: "Delete Note" })).toHaveAttribute("data-anchor", "dialog:action");
+  });
+
+  describe("with a motion time", () => {
+    const sheet = () => screen.getByRole("alertdialog", { name: question.title, hidden: true });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      document.documentElement.style.setProperty("--motion-base", "150ms");
+    });
+
+    afterEach(() => {
+      document.documentElement.style.removeProperty("--motion-base");
+      vi.useRealTimers();
+    });
+
+    it("keeps an answered sheet marked leaving and inert until the time has passed, then removes it", async () => {
+      render(<ConfirmHost />);
+      void ask();
+
+      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+
+      expect(sheet().parentElement).toHaveAttribute("data-leaving");
+      expect(sheet().parentElement).toHaveAttribute("inert");
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(sheet()).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.queryByRole("alertdialog", { hidden: true })).not.toBeInTheDocument();
+    });
+
+    it("resolves the answer when it is given, not after the fade", async () => {
+      render(<ConfirmHost />);
+      const answer = ask();
+
+      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+
+      await expect(answer).resolves.toBe(true);
+      expect(sheet()).toBeInTheDocument();
+    });
+
+    it("fades out a cancelled sheet too, with false as the answer", async () => {
+      render(<ConfirmHost />);
+      const answer = ask();
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      await expect(answer).resolves.toBe(false);
+      expect(sheet().parentElement).toHaveAttribute("data-leaving");
+    });
+
+    it("shows a question asked during the fade as a fresh sheet, not leaving", async () => {
+      render(<ConfirmHost />);
+      void ask();
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      void ask({ title: "Delete the note “Plans”?", text: "Gone.", action: "Delete Plan" });
+
+      const next = screen.getByRole("alertdialog", { name: "Delete the note “Plans”?" });
+      expect(next.parentElement).not.toHaveAttribute("data-leaving");
+      expect(next.parentElement).not.toHaveAttribute("inert");
+    });
+
+    it("removes the sheet at once when the stylesheet sets no motion time", async () => {
+      document.documentElement.style.removeProperty("--motion-base");
+      render(<ConfirmHost />);
+      void ask();
+
+      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+
+      expect(screen.queryByRole("alertdialog", { hidden: true })).not.toBeInTheDocument();
+    });
   });
 
   describe("with a run", () => {

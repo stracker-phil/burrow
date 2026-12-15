@@ -5,6 +5,7 @@
     border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel-bg); box-shadow: var(--shadow-popover); color: var(--text);
     font-size: var(--fs-body); transform-origin: top center; animation: rise-in var(--motion-slow) var(--ease-out);
   }
+  .popover[data-leaving] { animation: fade-out var(--motion-base) var(--ease-out) forwards; }
   /* Clipped to its radius, unless it is a scroller, which leaves overflow to `.scroller`. */
   .popover:not(.scroller) { overflow: clip; }
   /* Placed at a point (`at`) instead of under a button. */

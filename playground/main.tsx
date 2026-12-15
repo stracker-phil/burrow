@@ -21,6 +21,7 @@ import {
   trackWindowFocus,
   type PaletteRow,
   type PaletteSection,
+  usePresence,
 } from "../ui/src/index";
 import { ExtrasDemo } from "./extras";
 import { MarkdownDemo } from "./markdown";
@@ -128,6 +129,7 @@ function Bomb(): ReactNode {
 function Overlays() {
   const [sheet, setSheet] = useState<"sheet" | "panel" | "bare" | null>(null);
   const [popover, setPopover] = useState(false);
+  const popoverPresence = usePresence(popover);
   const [crash, setCrash] = useState(false);
   const [answer, setAnswer] = useState("");
   const anchor = useRef<HTMLButtonElement>(null);
@@ -155,8 +157,8 @@ function Overlays() {
           <button ref={anchor} className="btn" aria-expanded={popover} onClick={() => setPopover((open) => !open)}>
             Popover
           </button>
-          {popover && (
-            <Popover label="Filter" anchor={anchor} onClose={() => setPopover(false)}>
+          {popoverPresence.mounted && (
+            <Popover label="Filter" anchor={anchor} leaving={popoverPresence.state === "leaving"} onClose={() => setPopover(false)}>
               <div className="popover__header">
                 <span className="popover__title">Filter</span>
               </div>

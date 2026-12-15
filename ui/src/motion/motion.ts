@@ -34,6 +34,16 @@ export function usePresence(shown: boolean, token: MotionToken = "--motion-base"
   return { mounted: shown || leaving, state: shown ? "open" : "leaving" };
 }
 
+/** `usePresence` for something shown while a value is set (an open question, a menu): the last value stays
+ *  while it fades out, null once it is gone. */
+export function usePresentValue<T>(value: T | null | undefined, token: MotionToken = "--motion-base"): { value: T | null; leaving: boolean } {
+  const [last, setLast] = useState<T | null>(value ?? null);
+  if (value != null && value !== last) setLast(value);
+  const { mounted, state } = usePresence(value != null, token);
+  if (!mounted) return { value: null, leaving: false };
+  return { value: value ?? last, leaving: state === "leaving" };
+}
+
 /** Where a row of controls had each control, and how wide it was then. */
 interface Places {
   width: number;

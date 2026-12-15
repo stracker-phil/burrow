@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
 
 afterEach(() => {
@@ -223,6 +223,64 @@ describe("prompt", () => {
       await userEvent.click(action("Create"));
 
       await expect(second.answer).resolves.toBe("Salads");
+    });
+  });
+
+  describe("with a motion time", () => {
+    const sheet = () => screen.getByRole("dialog", { name: "Rename list", hidden: true });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      document.documentElement.style.setProperty("--motion-base", "150ms");
+    });
+
+    afterEach(() => {
+      document.documentElement.style.removeProperty("--motion-base");
+      vi.useRealTimers();
+    });
+
+    it("keeps an answered sheet marked leaving and inert until the time has passed, then removes it", async () => {
+      render(<PromptHost />);
+      ask();
+
+      await userEvent.click(action());
+
+      expect(sheet().parentElement).toHaveAttribute("data-leaving");
+      expect(sheet().parentElement).toHaveAttribute("inert");
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(sheet()).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
+    });
+
+    it("resolves the text when it is sent, not after the fade", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.click(action());
+
+      await expect(answer).resolves.toBe("Herb bed");
+      expect(sheet()).toBeInTheDocument();
+    });
+
+    it("fades out a cancelled sheet too, with null as the answer", async () => {
+      render(<PromptHost />);
+      const { answer } = ask();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect(answer).resolves.toBeNull();
+      expect(sheet().parentElement).toHaveAttribute("data-leaving");
+    });
+
+    it("removes the sheet at once when the stylesheet sets no motion time", async () => {
+      document.documentElement.style.removeProperty("--motion-base");
+      render(<PromptHost />);
+      ask();
+
+      await userEvent.click(action());
+
+      expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
     });
   });
 

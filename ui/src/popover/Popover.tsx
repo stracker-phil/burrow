@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { DataAttributes } from "../attributes";
-import { returnFocus } from "../overlay/focusFallback";
+import { returnFocusIfLost } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
 
 export interface PopoverProps {
@@ -17,6 +17,8 @@ export interface PopoverProps {
   style?: CSSProperties;
   /** The area the popover stays inside, as a selector for an ancestor (a content panel); the window without it. */
   boundary?: string;
+  /** Fading out after it closed (`usePresence`): it takes no keys or presses and the focus has gone back. */
+  leaving?: boolean;
   attributes?: DataAttributes;
   children: ReactNode;
 }
@@ -44,9 +46,9 @@ const isRecording = (target: EventTarget | null) => target instanceof Element &&
 /** A panel under its button, or at a point. Escape and a press outside close it; focus moves in and goes back to the button
  *  when it closes. A popover that would reach past its boundary opens toward the other side of its button
  *  instead, before it is drawn. While a menu or another popover is open above it, those close first. */
-export function Popover({ label, anchor, at, onClose, className, style, boundary, attributes, children }: PopoverProps) {
+export function Popover({ label, anchor, at, onClose, className, style, boundary, leaving = false, attributes, children }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useOverlay("popover", ref);
+  useOverlay("popover", ref, !leaving);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -84,14 +86,15 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
   useEffect(() => {
     const panel = ref.current;
     panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    return () => {
-      const active = document.activeElement;
-      const focusLost = !active || active === document.body || !!panel?.contains(active);
-      if (focusLost) returnFocus(opener);
-    };
+    return () => returnFocusIfLost(opener, panel);
   }, [opener]);
 
   useEffect(() => {
+    if (leaving) returnFocusIfLost(opener, ref.current);
+  }, [leaving, opener]);
+
+  useEffect(() => {
+    if (leaving) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || isRecording(e.target) || !isTopOverlay(ref.current)) return;
       e.stopPropagation();
@@ -108,10 +111,19 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
       window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("mousedown", onPress, true);
     };
-  }, [anchor]);
+  }, [anchor, leaving]);
 
   return (
-    <div {...attributes} ref={ref} className={["popover", at && "popover--at", className].filter(Boolean).join(" ")} style={style} role="dialog" aria-label={label}>
+    <div
+      {...attributes}
+      ref={ref}
+      className={["popover", at && "popover--at", className].filter(Boolean).join(" ")}
+      style={style}
+      role="dialog"
+      aria-label={label}
+      data-leaving={leaving || undefined}
+      inert={leaving}
+    >
       {children}
     </div>
   );

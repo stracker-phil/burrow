@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openOverlays, Popover, resetOverlays, useOverlay, type DataAttributes } from "../index";
+import { Modal, openOverlays, Popover, resetOverlays, useOverlay, type DataAttributes } from "../index";
 
 /** Another popover-kind overlay an app might draw: a context menu, a date picker. */
 function OtherLayer({ onDone }: { onDone: () => void }) {
@@ -222,6 +222,102 @@ describe("Popover", () => {
       expect(onClose).toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("Popover leaving", () => {
+  function Leaving({ leaving, onClose, open = true, children }: { leaving: boolean; onClose: () => void; open?: boolean; children?: ReactNode }) {
+    const anchor = useRef<HTMLButtonElement>(null);
+    return (
+      <>
+        <button ref={anchor} type="button">
+          Columns
+        </button>
+        <button type="button">Elsewhere</button>
+        {children}
+        {open && (
+          <Popover label="Columns for this view" anchor={anchor} leaving={leaving} onClose={onClose}>
+            <button type="button">First choice</button>
+          </Popover>
+        )}
+      </>
+    );
+  }
+
+  const panel = () => screen.getByRole("dialog", { name: "Columns for this view", hidden: true });
+
+  it("is not marked while it is open", () => {
+    render(<Leaving leaving={false} onClose={() => {}} />);
+
+    expect(panel()).not.toHaveAttribute("data-leaving");
+    expect(panel()).not.toHaveAttribute("inert");
+  });
+
+  it("marks the panel as leaving and inert", () => {
+    const { rerender } = render(<Leaving leaving={false} onClose={() => {}} />);
+
+    rerender(<Leaving leaving onClose={() => {}} />);
+
+    expect(panel()).toHaveAttribute("data-leaving");
+    expect(panel()).toHaveAttribute("inert");
+  });
+
+  it("does not close on Escape", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Leaving leaving={false} onClose={onClose} />);
+    rerender(<Leaving leaving onClose={onClose} />);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("does not close on a press outside", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Leaving leaving={false} onClose={onClose} />);
+    rerender(<Leaving leaving onClose={onClose} />);
+
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Elsewhere" }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape again when it stops leaving", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Leaving leaving onClose={onClose} />);
+    rerender(<Leaving leaving={false} onClose={onClose} />);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("returns the focus to the anchor as soon as it starts leaving", () => {
+    const { rerender } = render(<Leaving leaving={false} onClose={() => {}} open={false} />);
+    screen.getByRole("button", { name: "Columns" }).focus();
+    rerender(<Leaving leaving={false} onClose={() => {}} />);
+    expect(screen.getByRole("button", { name: "First choice" })).toHaveFocus();
+
+    rerender(<Leaving leaving onClose={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Columns" })).toHaveFocus();
+  });
+
+  it("lets the sheet under it answer Escape", async () => {
+    const onCloseSheet = vi.fn();
+    const onClose = vi.fn();
+    const below = (
+      <Modal label="Settings" onClose={onCloseSheet}>
+        <p>Underneath</p>
+      </Modal>
+    );
+    const { rerender } = render(<Leaving leaving={false} onClose={onClose}>{below}</Leaving>);
+    rerender(<Leaving leaving onClose={onClose}>{below}</Leaving>);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onCloseSheet).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

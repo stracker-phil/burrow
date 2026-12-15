@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { motionMs, useFlash, useGlide, useHeightGlide, useListGlide, usePresence } from "../index";
+import { motionMs, useFlash, useGlide, useHeightGlide, useListGlide, usePresence, usePresentValue } from "../index";
 
 type Token = "--motion-fast" | "--motion-base" | "--motion-slow" | "--motion-highlight";
 
@@ -109,6 +109,91 @@ describe("usePresence", () => {
     rerender({ shown: false });
 
     expect(result.current.mounted).toBe(false);
+  });
+});
+
+describe("usePresentValue", () => {
+  type Question = { title: string } | null | undefined;
+
+  const render = (value: Question, token?: Token) =>
+    renderHook(({ value }: { value: Question }) => usePresentValue(value, token), { initialProps: { value } });
+
+  const ideas = { title: "Delete Ideas?" };
+  const plans = { title: "Delete Plans?" };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setToken("--motion-base", "150ms");
+  });
+
+  it("returns the value, not leaving, while one is set", () => {
+    expect(render(ideas).result.current).toEqual({ value: ideas, leaving: false });
+  });
+
+  it.each([[null], [undefined]])("returns null when it starts with %s", (empty) => {
+    expect(render(empty).result.current).toEqual({ value: null, leaving: false });
+  });
+
+  it.each([[null], [undefined]])("keeps the last value as leaving for the token's time after it turns %s, then gives null", async (empty) => {
+    const { result, rerender } = render(ideas);
+
+    rerender({ value: empty });
+
+    expect(result.current).toEqual({ value: ideas, leaving: true });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(result.current).toEqual({ value: ideas, leaving: true });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(result.current).toEqual({ value: null, leaving: false });
+  });
+
+  it("waits for the given token instead of the base one", async () => {
+    setToken("--motion-slow", "400ms");
+    const { result, rerender } = render(ideas, "--motion-slow");
+
+    rerender({ value: null });
+
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(result.current.value).toBe(ideas);
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(result.current.value).toBeNull();
+  });
+
+  it("shows a new value during the exit, not leaving", async () => {
+    const { result, rerender } = render(ideas);
+    rerender({ value: null });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+
+    rerender({ value: plans });
+
+    expect(result.current).toEqual({ value: plans, leaving: false });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(result.current).toEqual({ value: plans, leaving: false });
+  });
+
+  it("shows a replacing value at once while one is set", () => {
+    const { result, rerender } = render(ideas);
+
+    rerender({ value: plans });
+
+    expect(result.current).toEqual({ value: plans, leaving: false });
+  });
+
+  it("gives null at once when the motion time is 0", () => {
+    setToken("--motion-base", "0ms");
+    const { result, rerender } = render(ideas);
+
+    rerender({ value: null });
+
+    expect(result.current).toEqual({ value: null, leaving: false });
+  });
+
+  it("gives null at once when no stylesheet sets the token", () => {
+    document.documentElement.style.removeProperty("--motion-base");
+    const { result, rerender } = render(ideas);
+
+    rerender({ value: null });
+
+    expect(result.current).toEqual({ value: null, leaving: false });
   });
 });
 

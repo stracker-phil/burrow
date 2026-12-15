@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type MouseEvent } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   closeMenu,
   isMenuOpen,
@@ -1157,6 +1157,76 @@ describe("Menu", () => {
 
       expect(screen.getByText("First closed")).toBeInTheDocument();
       expect(screen.getByText("Second open")).toBeInTheDocument();
+    });
+  });
+
+  describe("with a motion time", () => {
+    const panel = () => screen.getByRole("menu", { name: "Actions", hidden: true });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      document.documentElement.style.setProperty("--motion-base", "150ms");
+    });
+
+    afterEach(() => {
+      document.documentElement.style.removeProperty("--motion-base");
+      vi.useRealTimers();
+    });
+
+    it("keeps a closed menu marked leaving and inert until the time has passed, then removes it", async () => {
+      render(<Harness />);
+      await userEvent.click(opener());
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(panel().parentElement).toHaveAttribute("data-leaving");
+      expect(panel().parentElement).toHaveAttribute("inert");
+      expect(isMenuOpen()).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(panel()).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument();
+    });
+
+    it("runs a chosen row at once and fades the menu out", async () => {
+      render(<Harness />);
+      await userEvent.click(opener());
+
+      await userEvent.click(row("Export"));
+
+      expect(screen.getByText("Chose Export")).toBeInTheDocument();
+      expect(panel().parentElement).toHaveAttribute("data-leaving");
+    });
+
+    it("returns the focus to the opener when the menu starts to fade", async () => {
+      render(<Harness />);
+      await userEvent.click(opener());
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(opener()).toHaveFocus();
+    });
+
+    it("shows a menu opened during the fade as a fresh one, not leaving", () => {
+      render(<MenuHost />);
+      show([{ text: "Rename" }], { x: 10, y: 10 }, "First");
+      act(() => closeMenu());
+
+      show([{ text: "Duplicate" }], { x: 30, y: 30 }, "Second");
+
+      const next = screen.getByRole("menu", { name: "Second" });
+      expect(next.parentElement).not.toHaveAttribute("data-leaving");
+      expect(next.parentElement).not.toHaveAttribute("inert");
+    });
+
+    it("removes the menu at once when the stylesheet sets no motion time", async () => {
+      document.documentElement.style.removeProperty("--motion-base");
+      render(<Harness />);
+      await userEvent.click(opener());
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument();
     });
   });
 

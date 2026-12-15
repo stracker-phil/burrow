@@ -30,9 +30,14 @@ release collects under **Unreleased**.
   listening) and `secrets::serialize_exposed_option`.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
+- `Modal`, `ConfirmSheet`, `PromptSheet` and `Popover` take `leaving` (fading out, from `usePresence`), and
+  `usePresentValue(value)` keeps the last value while it fades out.
 
 ### Behavior changes
 
+- `ConfirmHost`, `PromptHost` and `MenuHost` fade an answered question or a closed menu out instead of dropping it;
+  it takes no keys or presses meanwhile and the focus is back at once. Check: a test that waits for a sheet to go
+  runs without the stylesheet (no motion), as before.
 - `DiagnosticsGroups` leaves out a group without rows unless it has `empty` or `action` (it drew an empty card).
   Check: a Status group that can be empty shows its `empty` text or goes.
 - `hexToRgb` reads `#rgb` and throws on text that is no hex color (it returned `NaN`s).

@@ -31,6 +31,11 @@
     from { opacity: 0; }
   }
 
+  /* What closes fades out while `usePresence` keeps it ("leaving"). */
+  @keyframes fade-out {
+    to { opacity: 0; }
+  }
+
   /* Spinners and turning icons. */
   @keyframes spin {
     to { transform: rotate(360deg); }

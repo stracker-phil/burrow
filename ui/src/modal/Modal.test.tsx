@@ -337,6 +337,106 @@ describe("Modal", () => {
     });
   });
 
+  describe("leaving", () => {
+    function Leaving({ open, leaving, onClose, onCloseBelow }: { open: boolean; leaving: boolean; onClose: () => void; onCloseBelow?: () => void }) {
+      return (
+        <>
+          <button type="button">Open</button>
+          {onCloseBelow && (
+            <Modal label="Below" onClose={onCloseBelow}>
+              <p>Underneath</p>
+            </Modal>
+          )}
+          {open && (
+            <Modal label="Fading" leaving={leaving} onClose={onClose}>
+              <button type="button">First</button>
+            </Modal>
+          )}
+        </>
+      );
+    }
+
+    const fading = () => screen.getByRole("dialog", { name: "Fading", hidden: true });
+
+    it("is not marked while it is open", () => {
+      render(<Leaving open leaving={false} onClose={() => {}} />);
+
+      expect(fading().parentElement).not.toHaveAttribute("data-leaving");
+      expect(fading().parentElement).not.toHaveAttribute("inert");
+    });
+
+    it("marks its root as leaving and inert", () => {
+      const { rerender } = render(<Leaving open leaving={false} onClose={() => {}} />);
+
+      rerender(<Leaving open leaving onClose={() => {}} />);
+
+      expect(fading().parentElement).toHaveAttribute("data-leaving");
+      expect(fading().parentElement).toHaveAttribute("inert");
+    });
+
+    it("does not close on Escape", async () => {
+      const onClose = vi.fn();
+      const { rerender } = render(<Leaving open leaving={false} onClose={onClose} />);
+      rerender(<Leaving open leaving onClose={onClose} />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("does not close when the scrim is pressed", () => {
+      const onClose = vi.fn();
+      const { rerender } = render(<Leaving open leaving={false} onClose={onClose} />);
+      rerender(<Leaving open leaving onClose={onClose} />);
+
+      fireEvent.mouseDown(fading().parentElement!);
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("closes again on Escape when it stops leaving", async () => {
+      const onClose = vi.fn();
+      const { rerender } = render(<Leaving open leaving onClose={onClose} />);
+      rerender(<Leaving open leaving={false} onClose={onClose} />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("returns the focus to the element that had it before it opened as soon as it starts leaving", () => {
+      const { rerender } = render(<Leaving open={false} leaving={false} onClose={() => {}} />);
+      screen.getByRole("button", { name: "Open" }).focus();
+      rerender(<Leaving open leaving={false} onClose={() => {}} />);
+      expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
+
+      rerender(<Leaving open leaving onClose={() => {}} />);
+
+      expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+    });
+
+    it("lets the sheet under it answer Escape", async () => {
+      const onClose = vi.fn();
+      const onCloseBelow = vi.fn();
+      const { rerender } = render(<Leaving open leaving={false} onClose={onClose} onCloseBelow={onCloseBelow} />);
+      rerender(<Leaving open leaving onClose={onClose} onCloseBelow={onCloseBelow} />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onCloseBelow).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("leaves the overlay stack while it fades", () => {
+      const { rerender } = render(<Leaving open leaving={false} onClose={() => {}} />);
+      expect(openOverlays()).toHaveLength(1);
+
+      rerender(<Leaving open leaving onClose={() => {}} />);
+
+      expect(openOverlays()).toHaveLength(0);
+    });
+  });
+
   describe("overlay registry", () => {
     it("registers a sheet overlay while open and none after it unmounts", () => {
       const onClose = vi.fn();

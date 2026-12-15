@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
+import { usePresentValue } from "../motion/motion";
 import { useConfirmation, type Confirmation } from "./confirm";
 import { Modal } from "./Modal";
 
@@ -31,6 +32,8 @@ export interface ConfirmSheetProps {
   busy?: boolean;
   /** Why the action failed, under the text. */
   error?: string;
+  /** Fading out after it was answered (`usePresence`); it takes no keys or presses. */
+  leaving?: boolean;
   attributes?: DataAttributes;
   cancelAttributes?: DataAttributes;
   actionAttributes?: DataAttributes;
@@ -39,11 +42,11 @@ export interface ConfirmSheetProps {
 
 /** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts
  *  unless `defaultButton` is "action") and the red action button, or a primary one when nothing is lost. */
-export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, busy = false, error, attributes, cancelAttributes, actionAttributes, texts }: ConfirmSheetProps) {
+export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, busy = false, error, leaving, attributes, cancelAttributes, actionAttributes, texts }: ConfirmSheetProps) {
   const id = useId();
   const cancelLabel = cancel ?? textsOf(TEXTS, texts).cancel;
   return (
-    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} attributes={attributes} onClose={() => !busy && onCancel()}>
+    <Modal role="alertdialog" className="sheet--narrow" labelledBy={`${id}-title`} describedBy={`${id}-text`} dismissOnScrim={dismissOnScrim} leaving={leaving} attributes={attributes} onClose={() => !busy && onCancel()}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
       {items && items.length > 0 && (
@@ -70,11 +73,11 @@ export function ConfirmSheet({ title, text, action, cancel, defaultButton = "can
   );
 }
 
-/** Shows the question `confirm()` asked, in whichever window mounts it. */
+/** Shows the question `confirm()` asked, in whichever window mounts it; an answered one fades out. */
 export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
-  const confirmation = useConfirmation();
+  const { value: confirmation, leaving } = usePresentValue(useConfirmation());
   if (!confirmation) return null;
-  return <OpenConfirmation key={keyOf(confirmation)} confirmation={confirmation} texts={texts} />;
+  return <OpenConfirmation key={keyOf(confirmation)} confirmation={confirmation} leaving={leaving} texts={texts} />;
 }
 
 const keys = new WeakMap<Confirmation, number>();
@@ -90,7 +93,7 @@ function keyOf(confirmation: Confirmation): number {
   return key;
 }
 
-function OpenConfirmation({ confirmation, texts }: { confirmation: Confirmation; texts?: Partial<ConfirmTexts> }) {
+function OpenConfirmation({ confirmation, leaving, texts }: { confirmation: Confirmation; leaving: boolean; texts?: Partial<ConfirmTexts> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const { run } = confirmation;
@@ -118,6 +121,7 @@ function OpenConfirmation({ confirmation, texts }: { confirmation: Confirmation;
       dismissOnScrim={confirmation.dismissOnScrim}
       busy={busy}
       error={error}
+      leaving={leaving}
       attributes={confirmation.attributes}
       cancelAttributes={confirmation.cancelAttributes}
       actionAttributes={confirmation.actionAttributes}
