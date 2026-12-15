@@ -146,12 +146,16 @@ mod tests {
 
     #[test]
     fn a_stream_that_never_goes_quiet_is_cut_at_max_wait() {
-        let seen = collect_batches(Duration::from_millis(150), Duration::from_millis(300), |tx| {
-            for item in 0..30 {
-                tx.send(item).unwrap();
-                thread::sleep(Duration::from_millis(20));
-            }
-        });
+        let seen = collect_batches(
+            Duration::from_millis(150),
+            Duration::from_millis(300),
+            |tx| {
+                for item in 0..30 {
+                    tx.send(item).unwrap();
+                    thread::sleep(Duration::from_millis(20));
+                }
+            },
+        );
         assert!(seen.len() >= 2, "{seen:?}");
         assert!(seen[0].len() < 30, "{seen:?}");
         let all: Vec<i32> = seen.into_iter().flatten().collect();

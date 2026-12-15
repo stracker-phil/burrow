@@ -10,6 +10,7 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`), with data-driven submenus and the Shortcuts listing |
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
 | `settings_window` | `SettingsWindow`: built on first use, hidden instead of closed, opened at a page |
+| `window` | `MainWindow`: shown, hidden instead of closed, asked to run a page command; the window in front |
 | `autostart` | Launch at login through a LaunchAgent, release builds only |
 | `dev` | Debug builds: window frame and background launch from the environment, JS evaluation in a window |
 

@@ -8,3 +8,4 @@ pub mod menu;
 pub mod navigation;
 pub mod settings_window;
 pub mod task;
+pub mod window;

@@ -36,6 +36,9 @@ release collects under **Unreleased**.
   the default (TimeTracker's `bind`/`reassign`, Taskboard's `withBinding`).
 - `burrow-core` `watch` (feature `watch`): `FolderWatch` reports changed files in batches (Daybook's vault watcher,
   Claude Manager's environment watcher), and `batches` is the batching alone.
+- `burrow-tauri` `window`: `MainWindow` (show, show in the background with `window_opened`, hide, run a page
+  command) and the window in front (`focused_label`, `close_focused`), as Taskboard, Claude Manager, Launcher and
+  TimeTracker each wrote them.
 
 ### Behavior changes
 
