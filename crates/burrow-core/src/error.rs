@@ -242,6 +242,13 @@ mod tests {
                 RunError::TimedOut {
                     program: "demo-tool".into(),
                     timeout: std::time::Duration::from_secs(1),
+                    output: Box::new(crate::process::Output {
+                        success: false,
+                        code: None,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        combined: String::new(),
+                    }),
                 },
                 ErrorClass::Unavailable,
             ),

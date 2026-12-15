@@ -15,6 +15,8 @@ release collects under **Unreleased**.
 - `burrow-core`: `lock::CondvarExt` (`wait_unpoisoned`, `wait_while_unpoisoned`); `JsonFile::load_reported` says
   whether a broken file was moved aside (`Loaded`); `StatusRow::anchored(id)`. `@burrow/ui` exports the
   `StatusGroup` and `StatusRow` types.
+- `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
+  (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 
 ### Behavior changes
 
@@ -35,6 +37,8 @@ release collects under **Unreleased**.
   `StatusRow.ts`, `StatusTone.ts` and `MenuShortcut.ts` at the export root, and drop workarounds that named
   `@burrow/ui`'s types by `#[ts(type = …)]` (Launcher) or kept the feature off (Claude Manager). A page that
   read `StatusRow` from the generated file now gets `@burrow/ui`'s `StatusRow`, the same shape plus `anchor`.
+- `process::Output` has a new field `combined`, and `RunError::TimedOut` a new field `output`: an app that
+  builds an `Output` (a fake runner) adds `combined`; a `TimedOut { program, timeout }` pattern adds `..`.
 
 ## 0.9.2 (2026-12-15)
 

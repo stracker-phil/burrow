@@ -1,18 +1,22 @@
 //! Runs other programs with a time limit, capped output and the usual tool folders on the `PATH`. Each run
 //! gets its own process group, so a timeout stops what the program started too: `SIGTERM`, then `SIGKILL`
-//! after a grace.
+//! after a grace. `Run::start` keeps a program running and hands over its stdout (`running`).
+
+mod running;
+
+pub use running::Running;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
 use std::fmt;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::lock::MutexExt;
-use std::time::{Duration, Instant};
 
 /// An app started from Finder has a bare `PATH`; Homebrew's and the system's folders go ahead of it.
 const EXTRA_PATH: &[&str] = &[
@@ -37,13 +41,26 @@ pub struct Output {
     pub code: Option<i32>,
     pub stdout: String,
     pub stderr: String,
+    /// Both pipes in the order they arrived (the order of two writes close together is the reader's).
+    pub combined: String,
 }
 
 #[derive(Debug)]
 pub enum RunError {
-    Spawn { program: String, source: io::Error },
-    Wait { program: String, source: io::Error },
-    TimedOut { program: String, timeout: Duration },
+    Spawn {
+        program: String,
+        source: io::Error,
+    },
+    Wait {
+        program: String,
+        source: io::Error,
+    },
+    /// `output` is what the program printed until it was stopped.
+    TimedOut {
+        program: String,
+        timeout: Duration,
+        output: Box<Output>,
+    },
 }
 
 impl fmt::Display for RunError {
@@ -51,7 +68,9 @@ impl fmt::Display for RunError {
         match self {
             Self::Spawn { program, source } => write!(f, "Couldn't start {program}: {source}"),
             Self::Wait { program, source } => write!(f, "Couldn't wait for {program}: {source}"),
-            Self::TimedOut { program, timeout } => write!(
+            Self::TimedOut {
+                program, timeout, ..
+            } => write!(
                 f,
                 "{program} didn't finish within {} ms",
                 timeout.as_millis()
@@ -73,6 +92,7 @@ pub struct Run {
     env_cleared: bool,
     timeout: Duration,
     max_output: usize,
+    stdin: Option<Vec<u8>>,
 }
 
 impl Run {
@@ -87,6 +107,7 @@ impl Run {
             env_cleared: false,
             timeout: Duration::from_secs(10),
             max_output: DEFAULT_MAX_OUTPUT,
+            stdin: None,
         }
     }
 
@@ -144,22 +165,25 @@ impl Run {
         self
     }
 
+    /// Writes `bytes` to the program's stdin, then closes it; without it, stdin is closed from the start.
+    pub fn stdin(mut self, bytes: impl Into<Vec<u8>>) -> Self {
+        self.stdin = Some(bytes.into());
+        self
+    }
+
     /// Runs it to its end, or stops it with its process group once the timeout passes.
     pub fn run(&self) -> Result<Output, RunError> {
-        let name = self.program.display().to_string();
-        let mut child = self.spawn().map_err(|source| RunError::Spawn {
-            program: name.clone(),
-            source,
-        })?;
-        let stdout = read_capped(child.stdout.take(), self.max_output);
-        let stderr = read_capped(child.stderr.take(), self.max_output);
+        let name = self.name();
+        let mut child = self.spawn_named(&name)?;
+        let reading = Reading::start(&mut child, self.max_output);
         let status = match exit_by(&mut child, Instant::now() + self.timeout) {
             Ok(Some(status)) => status,
             Ok(None) => {
-                stop_group(&mut child);
+                let status = stop_group(&mut child);
                 return Err(RunError::TimedOut {
                     program: name,
                     timeout: self.timeout,
+                    output: Box::new(reading.finish(status)),
                 });
             }
             Err(source) => {
@@ -170,12 +194,25 @@ impl Run {
                 });
             }
         };
-        Ok(Output {
-            success: status.success(),
-            code: status.code(),
-            stdout: finish_reading(stdout),
-            stderr: finish_reading(stderr),
-        })
+        Ok(reading.finish(Some(status)))
+    }
+
+    fn name(&self) -> String {
+        self.program.display().to_string()
+    }
+
+    fn spawn_named(&self, name: &str) -> Result<Child, RunError> {
+        let mut child = self.spawn().map_err(|source| RunError::Spawn {
+            program: name.to_owned(),
+            source,
+        })?;
+        if let (Some(bytes), Some(mut pipe)) = (self.stdin.clone(), child.stdin.take()) {
+            // A thread writes it, so a program that never reads can't hold up the timeout.
+            thread::spawn(move || {
+                let _ = pipe.write_all(&bytes);
+            });
+        }
+        Ok(child)
     }
 
     fn spawn(&self) -> io::Result<Child> {
@@ -190,7 +227,11 @@ impl Run {
         }
         command
             .args(&self.args)
-            .stdin(Stdio::null())
+            .stdin(if self.stdin.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .process_group(0);
@@ -238,13 +279,46 @@ pub fn is_executable(file: &Path) -> bool {
 
 /// What a pipe printed so far, as bytes: a character can arrive in two reads, so the text is made at the end.
 struct Printed {
-    bytes: Arc<Mutex<Vec<u8>>>,
+    bytes: Bytes,
     reader: thread::JoinHandle<()>,
 }
 
-/// Keeps up to `max` bytes and reads on past that, so a chatty program never blocks on a full pipe.
-fn read_capped(pipe: Option<impl Read + Send + 'static>, max: usize) -> Printed {
-    let bytes = Arc::new(Mutex::new(Vec::new()));
+type Bytes = Arc<Mutex<Vec<u8>>>;
+
+/// The readers of a program's stdout and stderr, each also writing to the combined text.
+struct Reading {
+    stdout: Printed,
+    stderr: Printed,
+    combined: Bytes,
+}
+
+impl Reading {
+    fn start(child: &mut Child, max: usize) -> Self {
+        let combined = Bytes::default();
+        Self {
+            stdout: read_capped(child.stdout.take(), max, combined.clone()),
+            stderr: read_capped(child.stderr.take(), max, combined.clone()),
+            combined,
+        }
+    }
+
+    fn finish(self, status: Option<ExitStatus>) -> Output {
+        let stdout = finish_reading(self.stdout);
+        let stderr = finish_reading(self.stderr);
+        Output {
+            success: status.is_some_and(|status| status.success()),
+            code: status.and_then(|status| status.code()),
+            stdout,
+            stderr,
+            combined: text_of(&self.combined),
+        }
+    }
+}
+
+/// Keeps up to `max` bytes, in its own buffer and in `combined` (which holds up to twice that), and reads
+/// on past that, so a chatty program never blocks on a full pipe.
+fn read_capped(pipe: Option<impl Read + Send + 'static>, max: usize, combined: Bytes) -> Printed {
+    let bytes = Bytes::default();
     let target = bytes.clone();
     let reader = thread::spawn(move || {
         let Some(mut pipe) = pipe else { return };
@@ -256,6 +330,9 @@ fn read_capped(pipe: Option<impl Read + Send + 'static>, max: usize) -> Printed 
             let mut kept = target.lock_unpoisoned();
             let room = max.saturating_sub(kept.len()).min(n);
             kept.extend_from_slice(&buffer[..room]);
+            combined
+                .lock_unpoisoned()
+                .extend_from_slice(&buffer[..room]);
         }
     });
     Printed { bytes, reader }
@@ -267,7 +344,11 @@ fn finish_reading(printed: Printed) -> String {
     while !printed.reader.is_finished() && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(5));
     }
-    let bytes = std::mem::take(&mut *printed.bytes.lock_unpoisoned());
+    text_of(&printed.bytes)
+}
+
+fn text_of(bytes: &Bytes) -> String {
+    let bytes = std::mem::take(&mut *bytes.lock_unpoisoned());
     // A character may be cut at the cap, and not every tool prints UTF-8.
     String::from_utf8_lossy(&bytes).into_owned()
 }
@@ -291,12 +372,14 @@ fn signal_group(child: &Child, signal: libc::c_int) {
     }
 }
 
-fn stop_group(child: &mut Child) {
+/// `SIGTERM` to the group, `SIGKILL` after `STOP_GRACE`; the status it ended with.
+fn stop_group(child: &mut Child) -> Option<ExitStatus> {
     signal_group(child, libc::SIGTERM);
-    if !matches!(exit_by(child, Instant::now() + STOP_GRACE), Ok(Some(_))) {
-        signal_group(child, libc::SIGKILL);
+    if let Ok(Some(status)) = exit_by(child, Instant::now() + STOP_GRACE) {
+        return Some(status);
     }
-    let _ = child.wait();
+    signal_group(child, libc::SIGKILL);
+    child.wait().ok()
 }
 
 #[cfg(test)]
@@ -317,11 +400,35 @@ mod tests {
         file
     }
 
+    fn output(stdout: &str, stderr: &str) -> Output {
+        Output {
+            success: false,
+            code: None,
+            stdout: stdout.into(),
+            stderr: stderr.into(),
+            combined: format!("{stdout}{stderr}"),
+        }
+    }
+
     fn timed_out(result: Result<Output, RunError>) -> (String, Duration) {
+        let (program, timeout, _) = timed_out_with_output(result);
+        (program, timeout)
+    }
+
+    fn timed_out_with_output(result: Result<Output, RunError>) -> (String, Duration, Output) {
         match result {
-            Err(RunError::TimedOut { program, timeout }) => (program, timeout),
+            Err(RunError::TimedOut {
+                program,
+                timeout,
+                output,
+            }) => (program, timeout, *output),
             other => panic!("expected a timeout, got {other:?}"),
         }
+    }
+
+    fn is_alive(pid: libc::pid_t) -> bool {
+        // SAFETY: signal 0 only checks whether the process exists.
+        unsafe { libc::kill(pid, 0) == 0 }
     }
 
     #[test]
@@ -335,6 +442,7 @@ mod tests {
                 code: Some(0),
                 stdout: "hello\n".into(),
                 stderr: String::new(),
+                combined: "hello\n".into(),
             }
         );
     }
@@ -343,15 +451,145 @@ mod tests {
     fn a_failing_program_reports_its_exit_code_and_stderr() {
         let output = sh("echo out; echo oops >&2; exit 3").run().unwrap();
 
-        assert_eq!(
-            output,
-            Output {
-                success: false,
-                code: Some(3),
-                stdout: "out\n".into(),
-                stderr: "oops\n".into(),
-            }
-        );
+        assert!(!output.success);
+        assert_eq!(output.code, Some(3));
+        assert_eq!(output.stdout, "out\n");
+        assert_eq!(output.stderr, "oops\n");
+    }
+
+    #[test]
+    fn combined_holds_stdout_and_stderr_in_the_order_they_arrived() {
+        let output = sh("printf a; sleep 0.1; printf b >&2; sleep 0.1; printf c")
+            .run()
+            .unwrap();
+
+        assert_eq!(output.combined, "abc");
+        assert_eq!(output.stdout, "ac");
+        assert_eq!(output.stderr, "b");
+    }
+
+    #[test]
+    fn a_timed_out_program_carries_what_it_printed_before_the_timeout() {
+        let result = sh("printf started; sleep 5")
+            .timeout(Duration::from_millis(300))
+            .run();
+
+        let (_, _, output) = timed_out_with_output(result);
+        assert!(!output.success);
+        assert_eq!(output.stdout, "started");
+        assert_eq!(output.combined, "started");
+    }
+
+    #[test]
+    fn stdin_bytes_reach_the_program_as_written() {
+        let output = Run::program("/bin/cat")
+            .stdin("héllo wörld ✓\n")
+            .run()
+            .unwrap();
+
+        assert_eq!(output.stdout, "héllo wörld ✓\n");
+    }
+
+    #[test]
+    fn without_stdin_the_program_reads_an_empty_input() {
+        let output = Run::program("/bin/cat").run().unwrap();
+
+        assert!(output.success);
+        assert_eq!(output.stdout, "");
+    }
+
+    #[test]
+    fn a_program_that_never_reads_its_stdin_still_times_out() {
+        let started = Instant::now();
+        let result = sh("sleep 5")
+            .stdin(vec![b'x'; 1024 * 1024])
+            .timeout(Duration::from_millis(200))
+            .run();
+
+        timed_out(result);
+        assert!(started.elapsed() < Duration::from_secs(4));
+    }
+
+    #[test]
+    fn a_started_program_streams_its_stdout_and_finish_stops_it_without_waiting() {
+        use std::io::{BufRead, BufReader};
+
+        let started = Instant::now();
+        let mut running = sh("echo one; echo two; sleep 5").start().unwrap();
+        let lines: Vec<String> = BufReader::new(running.take_stdout().unwrap())
+            .lines()
+            .take(2)
+            .map(Result::unwrap)
+            .collect();
+        let output = running.finish(Duration::from_millis(100));
+
+        assert_eq!(lines, ["one", "two"]);
+        assert!(!output.success);
+        assert!(started.elapsed() < Duration::from_secs(4));
+    }
+
+    #[test]
+    fn stdout_can_be_taken_only_once() {
+        let mut running = sh("sleep 5").start().unwrap();
+
+        assert!(running.take_stdout().is_some());
+        assert!(running.take_stdout().is_none());
+    }
+
+    #[test]
+    fn finishing_a_program_that_ends_on_its_own_returns_its_code_and_stderr() {
+        let running = sh("echo out; echo oops >&2; exit 4").start().unwrap();
+
+        let output = running.finish(Duration::from_secs(5));
+
+        assert!(!output.success);
+        assert_eq!(output.code, Some(4));
+        assert_eq!(output.stdout, "out\n");
+        assert_eq!(output.stderr, "oops\n");
+    }
+
+    #[test]
+    fn dropping_a_running_program_stops_the_processes_it_started() {
+        let folder = tempfile::tempdir().unwrap();
+        let pid_file = folder.path().join("child.pid");
+        let running = Run::program("/bin/sh")
+            .args([
+                "-c",
+                "sleep 30 & echo $! > \"$1\"; wait",
+                "sh",
+                pid_file.to_str().unwrap(),
+            ])
+            .start()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !pid_file.exists() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        thread::sleep(Duration::from_millis(50));
+        let pid: libc::pid_t = fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        assert!(is_alive(pid));
+
+        drop(running);
+
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while is_alive(pid) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(!is_alive(pid), "the child {pid} outlived the Running");
+    }
+
+    #[test]
+    fn a_missing_program_fails_to_start_and_names_it() {
+        let result = Run::program("/nonexistent/demo-tool").start();
+
+        assert!(matches!(
+            result,
+            Err(RunError::Spawn { ref program, .. }) if program == "/nonexistent/demo-tool"
+        ));
     }
 
     #[test]
@@ -656,6 +894,7 @@ mod tests {
                 RunError::TimedOut {
                     program: "demo-tool".into(),
                     timeout: Duration::from_millis(1500),
+                    output: Box::new(output("", "")),
                 },
                 "demo-tool didn't finish within 1500 ms",
             ),
