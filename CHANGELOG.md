@@ -11,6 +11,8 @@ release collects under **Unreleased**.
   text field cleaned to ids on the way in, files 0600 written by a thread, a year kept), `burrow_tauri::usage`
   (`manage`, `record`, `close`; no-ops while no log is managed) and the page's recorder in `@burrow/ui`
   (`setUsageRecorder`, `recordUsage`, `recordCommand`, `runVia`, `useRecordedView`, `useRecordedOverlays`).
+- `burrow-core`: `KeybindingsStore::open_reported`, which says when a broken `keybindings.json` was moved aside.
+- `@burrow/ui`: `copyWithToast(text, done, failed?)`, from Taskboard and Daybook.
 
 ### Behavior changes
 

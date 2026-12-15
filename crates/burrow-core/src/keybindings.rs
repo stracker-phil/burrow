@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::json_file::SaveError;
+use crate::json_file::{Loaded, SaveError};
 use crate::json_store::JsonStore;
 pub use crate::keys::KeyOverrides;
 use crate::keys::{effective_binding, normalize};
@@ -363,10 +363,20 @@ impl KeybindingsStore {
         renamed: &[(&str, &str)],
         knows: impl Fn(&str) -> bool,
     ) -> Self {
-        let store = JsonStore::open_with(path, |stored: Stored| {
+        Self::open_reported(path, renamed, knows).0
+    }
+
+    /// [`open_known`](Self::open_known) that also says how the file loaded, so the app can tell the owner
+    /// that a broken file was moved aside and their keys start over (`Loaded::MovedAside` names the copy).
+    pub fn open_reported(
+        path: impl Into<PathBuf>,
+        renamed: &[(&str, &str)],
+        knows: impl Fn(&str) -> bool,
+    ) -> (Self, Loaded) {
+        let (store, loaded) = JsonStore::open_reported(path, |stored: Stored| {
             Stored(retain_known(repaired(stored.0, renamed), knows))
         });
-        Self { store }
+        (Self { store }, loaded)
     }
 
     /// A store that never touches the disk, starting at `overrides`: for an app's own tests.

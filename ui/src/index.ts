@@ -82,6 +82,7 @@ export { PanelFooter, PanelHintItem, type PanelFooterProps, type PanelHint } fro
 export { useTabTrap } from "./panel/useTabTrap";
 export type { PaletteRow, PaletteRunEvent, PaletteSection } from "./palette/rows";
 export { Popover, type PopoverProps } from "./popover/Popover";
+export { copyWithToast } from "./toasts/copyWithToast";
 export { Toasts, type ToastTexts } from "./toasts/Toasts";
 export {
   dismissToast,

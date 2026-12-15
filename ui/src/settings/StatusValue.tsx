@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleX, Copy, type LucideIcon } from "lucide-react";
 import { textsOf } from "../texts";
-import { toast } from "../toasts/toastStore";
+import { copyWithToast } from "../toasts/copyWithToast";
 
 /** What a status value tells: `info` is a plain value without an icon. */
 export type StatusTone = "ok" | "warning" | "error" | "info";
@@ -43,16 +43,8 @@ export interface StatusValueProps {
 export function StatusValue({ label, value, tone = "info", copyText, texts }: StatusValueProps) {
   const text = textsOf(TEXTS, texts);
   const ToneIcon = TONE_ICONS[tone];
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(copyText ?? value);
-      toast("success", text.copied(label));
-    } catch {
-      toast("error", text.copyFailed);
-    }
-  };
   return (
-    <button type="button" className="settings-status" data-tone={tone} title={text.clickToCopy} onClick={() => void copy()}>
+    <button type="button" className="settings-status" data-tone={tone} title={text.clickToCopy} onClick={() => void copyWithToast(copyText ?? value, text.copied(label), text.copyFailed)}>
       {ToneIcon && tone !== "info" && <ToneIcon className="settings-status__tone" size={14} role="img" aria-label={text[tone]} />}
       <Copy className="settings-status__copy" size={14} aria-hidden="true" />
       <span className="settings-status__value">{value}</span>
