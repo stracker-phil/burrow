@@ -10,4 +10,5 @@ pub mod navigation;
 pub mod panel;
 pub mod settings_window;
 pub mod task;
+pub mod usage;
 pub mod window;

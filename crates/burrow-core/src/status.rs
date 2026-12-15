@@ -100,24 +100,6 @@ impl StatusGroup {
     }
 }
 
-/// With the `ts` feature an app's generated types name these by their `@burrow/ui` declarations
-/// (`import("@burrow/ui").StatusGroup`), so no file of Burrow's lands in the app's export folder.
-#[cfg(feature = "ts")]
-macro_rules! ts_from_burrow_ui {
-    ($($ty:ty => $name:literal),* $(,)?) => {$(
-        impl ts_rs::TS for $ty {
-            type WithoutGenerics = Self;
-            type OptionInnerType = Self;
-            fn name(_: &ts_rs::Config) -> String {
-                concat!(r#"import("@burrow/ui")."#, $name).to_string()
-            }
-            fn inline(cfg: &ts_rs::Config) -> String {
-                Self::name(cfg)
-            }
-        }
-    )*};
-}
-
 #[cfg(feature = "ts")]
 ts_from_burrow_ui!(StatusTone => "StatusTone", StatusRow => "StatusRow", StatusGroup => "StatusGroup");
 

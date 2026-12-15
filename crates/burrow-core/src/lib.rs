@@ -1,5 +1,23 @@
 //! App-agnostic infrastructure for the family's macOS apps that needs no Tauri (`docs/crates.md`).
 
+/// With the `ts` feature an app's generated types name a type that crosses IPC by its `@burrow/ui`
+/// declaration (`import("@burrow/ui").StatusGroup`), so no file of Burrow's lands in the app's export folder.
+#[cfg(feature = "ts")]
+macro_rules! ts_from_burrow_ui {
+    ($($ty:ty => $name:literal),* $(,)?) => {$(
+        impl ts_rs::TS for $ty {
+            type WithoutGenerics = Self;
+            type OptionInnerType = Self;
+            fn name(_: &ts_rs::Config) -> String {
+                concat!(r#"import("@burrow/ui")."#, $name).to_string()
+            }
+            fn inline(cfg: &ts_rs::Config) -> String {
+                Self::name(cfg)
+            }
+        }
+    )*};
+}
+
 pub mod bus;
 pub mod error;
 pub mod fs;
@@ -24,5 +42,6 @@ pub mod status;
 pub mod task;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
+pub mod usage;
 #[cfg(feature = "watch")]
 pub mod watch;

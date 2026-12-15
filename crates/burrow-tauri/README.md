@@ -9,6 +9,7 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | `log` | The log plugin with the family's settings, a private log folder before it starts, the app's level |
 | `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`), with data-driven submenus and the Shortcuts listing |
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
+| `usage` | `manage`, `record`, `close`: the usage log as Tauri state; a no-op while none is managed |
 | `settings_window` | `SettingsWindow`: built on first use, hidden instead of closed, opened at a page |
 | `window` | `MainWindow`: shown, hidden instead of closed, asked to run a page command; the window in front |
 | `panel` | Feature `panel`: a window as a non-activating `NSPanel` that takes the keys without activating the app |

@@ -211,3 +211,16 @@ export { installNativeMenuGuard } from "./window/nativeMenu";
 export { useDocumentVisible } from "./window/useDocumentVisible";
 export { useWindowErrors } from "./window/useWindowErrors";
 export { trackWindowFocus } from "./window/windowFocus";
+export {
+  recordCommand,
+  recordUsage,
+  runVia,
+  setUsageRecorder,
+  useRecordedOverlays,
+  useRecordedView,
+  type UsageEvent,
+  type UsageLaunchHow,
+  type UsageOverlayAction,
+  type UsageVia,
+  type UsageWindowAction,
+} from "./usage/usage";

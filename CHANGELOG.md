@@ -7,6 +7,11 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- The usage log (catalog `usage-log`), from Taskboard: `burrow_core::usage` (`UsageLog`, `UsageEvent`; every
+  text field cleaned to ids on the way in, files 0600 written by a thread, a year kept), `burrow_tauri::usage`
+  (`manage`, `record`, `close`; no-ops while no log is managed) and the page's recorder in `@burrow/ui`
+  (`setUsageRecorder`, `recordUsage`, `recordCommand`, `runVia`, `useRecordedView`, `useRecordedOverlays`).
+
 ### Behavior changes
 
 None yet.

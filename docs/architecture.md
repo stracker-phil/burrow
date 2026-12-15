@@ -59,8 +59,8 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 | `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |
 | `ui/src/texts.ts` | `textsOf`: a component's texts over its English defaults (internal) |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
-| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `json_store`, `bus`, `instance`, `ipc`, `keys`, `keybindings`, `lenient`, `pending`, `launch`, `paths`, `log_dir`, `log_text`, `no_network`, `task`, `watch` (feature `watch`), `test_util` (feature `test-util`) ([crates.md](crates.md)) |
-| `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation`, `menu`, `log`, `settings_window`, `window`, `panel`, `autostart`, `task`, `dev` |
+| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `json_store`, `bus`, `instance`, `ipc`, `keys`, `keybindings`, `lenient`, `pending`, `launch`, `paths`, `log_dir`, `log_text`, `no_network`, `task`, `usage`, `watch` (feature `watch`), `test_util` (feature `test-util`) ([crates.md](crates.md)) |
+| `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation`, `menu`, `log`, `settings_window`, `window`, `panel`, `autostart`, `task`, `usage`, `dev` |
 | `playground/` | A Vite page that shows every component in both schemes, on its own palette (`palette.css`); `check/` clicks it through in headless Chrome |
 | `tests/` | Repository checks: `repo.test.ts` (one version, manifests, package boundary, no home paths), `styles.test.ts` (no color literal, only known tokens, a complete playground palette) |
 | `scripts/release.sh` | Sets the version everywhere, closes the changelog entry, commits and tags |
