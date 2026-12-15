@@ -101,8 +101,8 @@ Read in <reference app>: <files>.
 ```
 
 Inside a Burrow adoption or upgrade the plan takes that plan's phases instead (`upgrade.md` step 4):
-hardening, process files and the ADR rule, modules, look (variations recorded), docs, then the hand checks
-(`templates/docs/plan/hand-checks.md`). Every plan's docs step moves the date in `docs/adapting.md` →
+hardening, process files and the ADR rule, modules, look (variations recorded), docs, then a last step that checks the
+changes in the running debug app. Every plan's docs step moves the date in `docs/adapting.md` →
 Family catalog to the audit's date.
 
 A Core decision the app breaks without a record, where fixing it changes behavior the owner sees, gets its

@@ -21,7 +21,7 @@ app folders (not in any repository); its Open table lists what that app still ow
 ## Signature hues
 
 Each app's sidebar is tinted with its own hue (`app-identity`), close to its Dock icon. A new app takes one
-no sibling uses (left: green, mint, cyan, indigo, pink).
+no sibling uses (left: green, mint, cyan, indigo, red).
 
 | App | Hue |
 |---|---|
@@ -31,7 +31,7 @@ no sibling uses (left: green, mint, cyan, indigo, pink).
 | DataBee | yellow |
 | Launcher | teal |
 | Hamster | brown |
-| Claude Manager | red |
+| Claude Manager | pink |
 
 ## Shared identity conventions
 

@@ -2,6 +2,17 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: hand checks removed: the `hand-checks.md` template is gone, and plan.md, upgrade.md, align.md, the
+  process entry, the ship-step template and the change-requests skill no longer keep or report a list of
+  checks by hand or of what tests alone covered. Each plan's last step checks the changes in the running debug
+  app. From the owner: the file went unread and added noise.
+- 2026-12-15: app-identity: the tint keeps the surface's lightness (`oklch(from var(--app-hue) L calc(c * p)
+  h)`) instead of `color-mix`, which lifted the dark sidebar and dropped indigo below 3:1; the reference is
+  Daybook (DY ADR 0060). apps.md: Claude Manager's hue is pink.
+- 2026-12-15: usage-log: a command is recorded by the id the bus registered it under
+  (`CommandBus::registered_id`, `UsageLog::name_commands_by`); Daybook's `mode:<context>` and Claude
+  Manager's `switch:<path>` carried the owner's words in the second segment.
+
 - 2026-12-15: usage-log: the reference is Burrow's writer, moved in from Taskboard; `overlay` records the
   kind opening or closing (the overlay registry knows no name or way of closing); recording cleans every
   text field itself; a call is a no-op while no log is managed. The debug build's own folder is its log

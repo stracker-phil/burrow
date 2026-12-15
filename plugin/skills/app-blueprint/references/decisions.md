@@ -364,8 +364,10 @@ options and recording which. **Optional** capabilities are adopted only when the
   outside text). The writer sits where every action already passes, the Rust command bus
   (`commands-in-rust`) and the page's command runner, navigation and overlay registry, so a new command is
   recorded without code of its own. Recording cleans every text field to id characters and cuts a command
-  family's argument (`issue:open:NW-1` is `issue:open`), so a call site cannot leak content; a link or CLI
-  request is recorded by its kind, or by the command it runs. Writes are buffered off the main thread; a
+  family's argument (`issue:open:NW-1` is `issue:open`), so a call site cannot leak content; a command is
+  recorded by the id the bus registered it under (`CommandBus::registered_id`, so `mode:<context>` is `mode`),
+  an id the bus doesn't know not at all unless it is a page command the app names; a link or CLI request is
+  recorded by its kind, or by the command it runs. Writes are buffered off the main thread; a
   failed write is dropped, never shown. Files older than 12 months go at launch. Settings → Privacy & Data
   has "Record usage" (on by default) and "Show Usage Log"; the debug build records into its own log folder.
   Every call is a no-op while no log is managed, so turning the log off for good is one line.
@@ -499,8 +501,9 @@ options and recording which. **Optional** capabilities are adopted only when the
 ### app-identity (Core)
 - **Decision:** Every app has one signature hue, a named Apple system hue no sibling uses (`apps.md` →
   Signature hues), defined once per palette as the app token `--app-hue`. The sidebar and the Settings
-  window's page list are tinted toward it: `--sidebar-bg` and `--settings-nav-bg` are mixed from the neutral
-  surface and `--app-hue` (`color-mix(in oklch, …)`, about 6% on a light surface and 12% on a dark one). A
+  window's page list are tinted toward it at the neutral surface's own lightness:
+  `oklch(from var(--app-hue) <surface L> calc(c * 0.06) h)` on a light surface, `calc(c * 0.12)` on a dark
+  one, so the surface keeps its lightness and only takes the hue's chroma. A
   window without a sidebar carries the tint in its toolbar strip. Nothing else takes the hue: the accent
   stays the owner's choice and marks interactive things, data hues stay data. The contrast checks run on the
   tinted surfaces.
@@ -508,8 +511,9 @@ options and recording which. **Optional** capabilities are adopted only when the
   first glance. A tinted sidebar tells them apart across the screen, matches the Dock icon and keeps the
   family layout.
 - **Rejected:** A colored strip or band (web chrome, not Mac); an accent per app (the accent is the owner's
-  choice); a logo in the sidebar (small, competes with the content).
-- **Reference:** none yet; the first app that adopts it becomes the reference.
+  choice); a logo in the sidebar (small, competes with the content); `color-mix(in oklch, surface, hue)`
+  (it pulls the surface toward the hue's lightness: a dark sidebar lifts, and indigo text fell below 3:1).
+- **Reference:** DY `src/styles/palettes/sidebar-*.css`, `content-*.css` (DY ADR 0060).
 
 ### appearance (Choice)
 - **Decision:** The look that applies is one attribute on `<html>`, `data-scheme` with the app's scheme name,
@@ -774,8 +778,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   signing: `git config --local commit.gpgsign false` and `git config --local user.signingkey ""`.
   `.git/config` isn't committed, so each fresh clone or `git init` needs both lines again.
 - **Plan:** `docs/plan/` (gitignored) holds only what is still to do: `README.md` with the steps and their
-  status (PENDING → WORKING → DONE), one file per open step, `review.md` for the owner, `hand-checks.md` for
-  what only a hand in the running app can check, `input/` for specs and mockups; a DONE step's file is deleted (`.claude/rules/plan.md`). Each step stands on its own so any
+  status (PENDING → WORKING → DONE), one file per open step, `review.md` for the owner, `input/` for specs and mockups; a DONE step's file is deleted (`.claude/rules/plan.md`). Each step stands on its own so any
   session can pick it up, and one session may do several in a row.
 - **Reviews:** a whole-app review follows `hardening.md` → Mode: review and writes `../review-<app>.md`
   with pattern tags; a pattern seen in a second app, or with a severe outcome, becomes a hardening rule.

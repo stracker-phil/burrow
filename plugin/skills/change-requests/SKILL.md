@@ -50,9 +50,7 @@ Add the items to the app's plan (`.claude/rules/plan.md`), joining the open step
 ## 4. Build
 
 Step by step, each finished with `ship-step` (tests through the agents, the debug app launched and checked,
-`scripts/dev/e2e.sh` for UI changes, a commit per step). A bug fix starts with the failing test. A change the
-owner will see gets its line in `docs/plan/hand-checks.md` when only a hand can check it (both appearances,
-hover, native menus).
+`scripts/dev/e2e.sh` for UI changes, a commit per step). A bug fix starts with the failing test.
 
 ## 5. Report
 
@@ -62,5 +60,4 @@ Once, at the end:
 |---|---|---|
 | R1 | <the item, short> | done (commit subject) · question · for Burrow · declined: <why> |
 
-Then the questions still open, the decisions taken on the owner's behalf, what was checked by tests only,
-and the hand checks left. When every item is done, `docs/plan/input/requests.md` goes.
+Then the questions still open, the decisions taken on the owner's behalf. When every item is done, `docs/plan/input/requests.md` goes.

@@ -22,8 +22,7 @@ or the catalog. A first adoption follows the same plan shape (Burrow `docs/adopt
    - look: the audit's `ux.md` gaps; each variation the app keeps is recorded (an ADR or its `docs/ux.md`);
    - docs: the app's pages that name what changed, and the alignment date in `docs/adapting.md` moved to the
      audit's date;
-   - last: one step that checks each Behavior change in the running debug app and works through
-     `docs/plan/hand-checks.md` (copied from `templates/docs/plan/hand-checks.md`).
+   - last: one step that checks each Behavior change in the running debug app.
    Show the owner the plan before changing code.
 5. Work through the steps in the app's own process (`ship-step`, tests through the agents, one commit per
    step, never push). The app stays on the target tag throughout: a Burrow release that lands meanwhile is
