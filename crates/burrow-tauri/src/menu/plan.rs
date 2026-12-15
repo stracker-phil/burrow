@@ -1,6 +1,8 @@
 //! What the menu bar shows, as plain data: the table resolved against the bus and the key bindings. The
 //! difference between two such states is in `update`, the Shortcuts page's view of one in `shortcuts`.
 
+use std::collections::HashMap;
+
 use burrow_core::bus::CommandStatus;
 use burrow_core::keys::{binding_label, normalize};
 
@@ -102,10 +104,15 @@ pub fn plan_with(
     overrides: &KeyOverrides,
     options: PlanOptions,
 ) -> Plan {
+    let mut default_keys = HashMap::new();
+    for menu in menus {
+        collect_default_keys(&menu.entries, &mut default_keys);
+    }
     let resolver = Resolver {
         commands,
         overrides,
         options,
+        default_keys,
     };
     let menus_spec = menus;
     let menus = menus
@@ -125,6 +132,22 @@ pub fn plan_with(
     Plan { menus, reserved }
 }
 
+/// The default key of every item that owns one, by command (the first wins): what an item with `key_of`
+/// falls back to.
+fn collect_default_keys<'a>(entries: &'a [Entry], keys: &mut HashMap<&'a str, &'a str>) {
+    for entry in entries {
+        match entry {
+            Entry::Item(item) if item.owns_key() => {
+                if let Some(key) = &item.key {
+                    keys.entry(item.command.as_str()).or_insert(key.as_str());
+                }
+            }
+            Entry::Submenu(submenu) => collect_default_keys(&submenu.entries, keys),
+            _ => {}
+        }
+    }
+}
+
 fn collect_reserved(entries: &[Entry], reserved: &mut Vec<Native>) {
     for entry in entries {
         match entry {
@@ -141,6 +164,7 @@ struct Resolver<'a> {
     commands: &'a dyn CommandStatus,
     overrides: &'a KeyOverrides,
     options: PlanOptions,
+    default_keys: HashMap<&'a str, &'a str>,
 }
 
 impl Resolver<'_> {
@@ -193,10 +217,17 @@ impl Resolver<'_> {
     }
 
     fn item(&self, item: &Item) -> PlannedItem {
-        let binding = item
-            .takes_key
-            .then(|| effective_binding(&item.command, item.key.as_deref(), self.overrides))
-            .flatten();
+        let binding = match &item.key_of {
+            Some(lender) => {
+                let default = self.default_keys.get(lender.as_str()).copied();
+                effective_binding(lender, default, self.overrides)
+            }
+            None => item
+                .takes_key
+                .then(|| effective_binding(&item.command, item.key.as_deref(), self.overrides))
+                .flatten(),
+        };
+        let own_key = item.owns_key();
         let on_menu = binding.and_then(menu_accelerator);
         let key_hint = match (&on_menu, binding) {
             (None, Some(binding)) => Some(binding_label(binding)).filter(|label| !label.is_empty()),
@@ -213,12 +244,8 @@ impl Resolver<'_> {
             enabled: self.commands.is_enabled(&item.command),
             checked: item.check && checked,
             key_hint,
-            takes_key: item.takes_key,
-            default_key: item
-                .key
-                .as_deref()
-                .filter(|_| item.takes_key)
-                .and_then(normalize),
+            takes_key: own_key,
+            default_key: item.key.as_deref().filter(|_| own_key).and_then(normalize),
             key: binding.and_then(normalize),
         }
     }

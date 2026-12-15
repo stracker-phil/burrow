@@ -87,6 +87,8 @@ pub struct Item {
     /// Whether the item may have a key at all; false for one no single key press may run (Quit) and for
     /// the items of a list. Such an item ignores `key` and the owner's binding and is not offered for one.
     pub takes_key: bool,
+    /// The command whose key the item shows and carries, the owner's binding included (`key_of`).
+    pub key_of: Option<String>,
 }
 
 impl Item {
@@ -99,6 +101,7 @@ impl Item {
             check: false,
             checked: None,
             takes_key: true,
+            key_of: None,
         }
     }
 
@@ -125,6 +128,19 @@ impl Item {
     pub fn no_key(mut self) -> Self {
         self.takes_key = false;
         self
+    }
+
+    /// Shows and carries the key of the command `lender`, whatever the owner gives it: for a command that
+    /// stands in for another while that one is off (their scopes never apply together), so macOS sends the key
+    /// to whichever item is enabled. The item has no key of its own and is not offered for one.
+    pub fn key_of(mut self, lender: impl Into<String>) -> Self {
+        self.key_of = Some(lender.into());
+        self
+    }
+
+    /// Whether the item has a key of its own: one it takes and does not borrow.
+    pub(crate) fn owns_key(&self) -> bool {
+        self.takes_key && self.key_of.is_none()
     }
 }
 
@@ -288,8 +304,17 @@ mod tests {
                 check: true,
                 checked: None,
                 takes_key: true,
+                key_of: None,
             }
         );
+    }
+
+    #[test]
+    fn key_of_names_the_command_whose_key_the_item_shows() {
+        let item = Item::new("Rename", "app:rename").key_of("app:edit");
+
+        assert_eq!(item.key_of.as_deref(), Some("app:edit"));
+        assert_eq!(Item::new("Rename", "app:rename").key_of, None);
     }
 
     #[test]

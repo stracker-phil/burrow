@@ -24,10 +24,16 @@ pub(super) fn apply_changes<R: Runtime>(
                 if let Some(enabled) = change.enabled {
                     item.set_enabled(enabled)?;
                 }
+                if let Some(text) = &change.text {
+                    item.set_text(text)?;
+                }
             }
             (MenuItemKind::Check(item), Some(change)) => {
                 if let Some(enabled) = change.enabled {
                     item.set_enabled(enabled)?;
+                }
+                if let Some(text) = &change.text {
+                    item.set_text(text)?;
                 }
                 if let Some(checked) = change.checked {
                     item.set_checked(checked)?;

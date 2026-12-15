@@ -332,17 +332,18 @@ fn state_differences_become_changes_of_only_the_items_that_differ() {
             ItemChange {
                 command: "app:a".into(),
                 enabled: Some(false),
-                checked: None
+                ..ItemChange::default()
             },
             ItemChange {
                 command: "app:b".into(),
-                enabled: None,
-                checked: Some(true)
+                checked: Some(true),
+                ..ItemChange::default()
             },
             ItemChange {
                 command: "app:c".into(),
                 enabled: Some(false),
-                checked: Some(true)
+                checked: Some(true),
+                ..ItemChange::default()
             },
         ])
     );
@@ -360,16 +361,6 @@ fn a_difference_beyond_state_asks_for_a_rebuild() {
         reserved: Vec::new(),
     };
     let cases: Vec<(&str, Plan)> = vec![
-        (
-            "label",
-            plan_with(vec![
-                PlannedItem {
-                    label: "Other".into(),
-                    ..base()
-                },
-                planned_item_of("B", "app:b"),
-            ]),
-        ),
         (
             "accelerator",
             plan_with(vec![
@@ -757,7 +748,7 @@ fn states_outside_a_refilled_submenu_are_set_and_those_inside_are_not() {
         vec![ItemChange {
             command: "app:a".into(),
             enabled: Some(false),
-            checked: None
+            ..ItemChange::default()
         }]
     );
     assert_eq!(submenus.len(), 1);
@@ -835,14 +826,97 @@ fn a_submenu_title_changing_in_a_bar_menu_asks_for_a_rebuild() {
 }
 
 #[test]
-fn a_top_level_key_hint_difference_asks_for_a_rebuild() {
+fn a_key_hint_difference_changes_the_text_in_place() {
     let shown = bar(vec![planned("A", "app:a")]);
     let next = bar(vec![PlannedEntry::Item(PlannedItem {
         key_hint: Some("Y".into()),
         ..planned_item_of("A", "app:a")
     })]);
 
-    assert_eq!(next.update_from(&shown), Update::Rebuild);
+    assert_eq!(
+        next.update_from(&shown),
+        Update::InPlace(vec![ItemChange {
+            command: "app:a".into(),
+            text: Some("A (Y)".into()),
+            ..ItemChange::default()
+        }])
+    );
+    assert_eq!(
+        shown.update_from(&next),
+        Update::InPlace(vec![ItemChange {
+            command: "app:a".into(),
+            text: Some("A".into()),
+            ..ItemChange::default()
+        }])
+    );
+}
+
+#[test]
+fn a_changed_label_changes_the_text_in_place() {
+    let shown = plan_with(vec![
+        planned_item_of("A", "app:a"),
+        planned_item_of("B", "app:b"),
+    ]);
+    let next = plan_with(vec![
+        PlannedItem {
+            label: "Other".into(),
+            ..planned_item_of("A", "app:a")
+        },
+        planned_item_of("B", "app:b"),
+    ]);
+
+    assert_eq!(
+        next.update_from(&shown),
+        Update::InPlace(vec![ItemChange {
+            command: "app:a".into(),
+            text: Some("Other".into()),
+            ..ItemChange::default()
+        }])
+    );
+}
+
+#[test]
+fn a_changed_label_and_state_make_one_change() {
+    let shown = plan_with(vec![PlannedItem {
+        check: true,
+        ..planned_item_of("Timer", "app:timer")
+    }]);
+    let next = plan_with(vec![PlannedItem {
+        check: true,
+        enabled: false,
+        checked: true,
+        ..planned_item_of("Timer 0:05", "app:timer")
+    }]);
+
+    assert_eq!(
+        next.update_from(&shown),
+        Update::InPlace(vec![ItemChange {
+            command: "app:timer".into(),
+            enabled: Some(false),
+            checked: Some(true),
+            text: Some("Timer 0:05".into()),
+        }])
+    );
+}
+
+#[test]
+fn a_changed_label_inside_a_submenu_stays_in_place() {
+    let submenu = |label: &str| {
+        bar(vec![planned_submenu(
+            "recent",
+            "Recent",
+            vec![planned(label, "app:b")],
+        )])
+    };
+
+    assert_eq!(
+        submenu("Renamed").update_from(&submenu("B")),
+        Update::InPlace(vec![ItemChange {
+            command: "app:b".into(),
+            text: Some("Renamed".into()),
+            ..ItemChange::default()
+        }])
+    );
 }
 
 #[test]
@@ -864,7 +938,8 @@ fn states_changing_inside_an_unchanged_submenu_stay_in_place() {
         Update::InPlace(vec![ItemChange {
             command: "app:b".into(),
             enabled: Some(false),
-            checked: Some(true)
+            checked: Some(true),
+            ..ItemChange::default()
         }])
     );
 }
@@ -1094,6 +1169,138 @@ fn natives_without_a_key_reserve_nothing() {
     )];
 
     assert_eq!(plan_of(&menus, &status).reserved, Vec::<Native>::new());
+}
+
+fn lending_table() -> [MenuSpec; 2] {
+    [
+        MenuSpec::new(
+            "File",
+            [
+                Entry::Item(Item::new("Start Timer", "app:start").key("Mod+Shift+K")),
+                submenu_entry(
+                    "more",
+                    "More",
+                    vec![Entry::Item(
+                        Item::new("Archive", "app:archive").key("Mod+J"),
+                    )],
+                ),
+            ],
+        ),
+        MenuSpec::new(
+            "Edit",
+            [Entry::Item(
+                Item::new("Stop Timer", "app:stop").key_of("app:start"),
+            )],
+        ),
+    ]
+}
+
+fn lending_status() -> Fake {
+    Fake::knowing(&["app:start", "app:archive", "app:stop"])
+}
+
+fn borrower_of(menus: &[MenuSpec], overrides: &KeyOverrides, paused_keys: bool) -> PlannedItem {
+    let options = PlanOptions {
+        keys_paused: paused_keys,
+    };
+    super::plan_with(menus, &lending_status(), overrides, options)
+        .item("app:stop")
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn a_borrowing_item_carries_the_default_key_of_its_lender() {
+    let planned = borrower_of(&lending_table(), &KeyOverrides::new(), false);
+
+    assert_eq!(
+        planned,
+        PlannedItem {
+            accelerator: Some("CmdOrCtrl+Shift+K".into()),
+            takes_key: false,
+            default_key: None,
+            key: Some("Mod+Shift+K".into()),
+            ..planned_item_of("Stop Timer", "app:stop")
+        }
+    );
+}
+
+#[test]
+fn a_borrowing_item_follows_the_owners_binding_for_its_lender() {
+    for (binding, accelerator, key) in [
+        (Some("Mod+L"), Some("CmdOrCtrl+L"), Some("Mod+L")),
+        (None, None, None),
+    ] {
+        let overrides = with_override("app:start", binding);
+
+        let planned = borrower_of(&lending_table(), &overrides, false);
+
+        assert_eq!(planned.accelerator.as_deref(), accelerator, "{binding:?}");
+        assert_eq!(planned.key.as_deref(), key, "{binding:?}");
+        assert!(!planned.takes_key, "{binding:?}");
+        assert_eq!(planned.default_key, None, "{binding:?}");
+    }
+}
+
+#[test]
+fn a_borrowing_item_ignores_a_binding_the_owner_gave_the_borrower() {
+    let overrides = with_override("app:stop", Some("Mod+L"));
+
+    let planned = borrower_of(&lending_table(), &overrides, false);
+
+    assert_eq!(planned.key.as_deref(), Some("Mod+Shift+K"));
+}
+
+#[test]
+fn a_borrowing_item_finds_a_lender_inside_a_submenu() {
+    let mut menus = lending_table();
+    menus[1].entries = vec![Entry::Item(
+        Item::new("Stop Timer", "app:stop").key_of("app:archive"),
+    )];
+
+    let planned = borrower_of(&menus, &KeyOverrides::new(), false);
+
+    assert_eq!(planned.accelerator.as_deref(), Some("CmdOrCtrl+J"));
+    assert_eq!(planned.key.as_deref(), Some("Mod+J"));
+}
+
+#[test]
+fn a_borrowing_item_of_a_lender_the_table_lacks_has_the_owners_binding_or_none() {
+    let mut menus = lending_table();
+    menus[1].entries = vec![Entry::Item(
+        Item::new("Stop Timer", "app:stop").key_of("app:missing"),
+    )];
+
+    let without = borrower_of(&menus, &KeyOverrides::new(), false);
+    let bound = borrower_of(&menus, &with_override("app:missing", Some("Mod+L")), false);
+
+    assert_eq!((without.accelerator, without.key), (None, None));
+    assert_eq!(
+        (bound.accelerator.as_deref(), bound.key.as_deref()),
+        (Some("CmdOrCtrl+L"), Some("Mod+L"))
+    );
+}
+
+#[test]
+fn resting_keys_strip_the_accelerator_of_a_borrowing_item() {
+    let planned = borrower_of(&lending_table(), &KeyOverrides::new(), true);
+
+    assert_eq!(planned.accelerator, None);
+    assert_eq!(planned.key.as_deref(), Some("Mod+Shift+K"));
+}
+
+#[test]
+fn a_borrowing_item_is_not_offered_for_a_key() {
+    let shown = super::plan_with(
+        &lending_table(),
+        &lending_status(),
+        &KeyOverrides::new(),
+        PlanOptions::default(),
+    );
+
+    let commands: Vec<_> = shown.shortcuts().into_iter().map(|s| s.command).collect();
+
+    assert_eq!(commands, vec!["app:start", "app:archive"]);
 }
 
 #[test]

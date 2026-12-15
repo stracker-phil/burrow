@@ -6,7 +6,7 @@ use super::plan::{Plan, PlannedEntry, PlannedItem};
 /// What it takes to turn the shown bar into another plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Update {
-    /// The same items, labels and keys: only these states changed (none, when the plans are equal).
+    /// The same items and keys: only these states and texts changed (none, when the plans are equal).
     InPlace(Vec<ItemChange>),
     /// Outside of some submenus nothing but states changed: those submenus get new entries where they
     /// are, so the bar's titles are not drawn again when a list follows the app's data.
@@ -16,16 +16,18 @@ pub enum Update {
         /// Outermost first; a submenu inside a refilled one is not listed.
         submenus: Vec<SubmenuChange>,
     },
-    /// Items, labels, keys or native items of a menu itself differ: the bar has to be built again.
+    /// Items, keys or native items of a menu itself differ: the bar has to be built again.
     Rebuild,
 }
 
 /// The states of one command's item that changed; `None` leaves a state as it is.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ItemChange {
     pub command: String,
     pub enabled: Option<bool>,
     pub checked: Option<bool>,
+    /// What the item shows now (a timer's label, a key the menu cannot carry).
+    pub text: Option<String>,
 }
 
 /// The entries the submenu with this id shows from now on.
@@ -36,23 +38,23 @@ pub struct SubmenuChange {
 }
 
 impl PlannedItem {
-    /// Whether the native item of `other` could become this one by setting states alone.
+    /// Whether the native item of `other` could become this one by setting states and its text alone.
     fn same_item(&self, other: &Self) -> bool {
         self.command == other.command
-            && self.label == other.label
             && self.accelerator == other.accelerator
             && self.check == other.check
-            && self.key_hint == other.key_hint
     }
 
     fn change_from(&self, shown: &Self) -> Option<ItemChange> {
-        let enabled = (self.enabled != shown.enabled).then_some(self.enabled);
-        let checked = (self.checked != shown.checked).then_some(self.checked);
-        (enabled.is_some() || checked.is_some()).then(|| ItemChange {
+        let text = self.text();
+        let change = ItemChange {
             command: self.command.clone(),
-            enabled,
-            checked,
-        })
+            enabled: (self.enabled != shown.enabled).then_some(self.enabled),
+            checked: (self.checked != shown.checked).then_some(self.checked),
+            text: (text != shown.text()).then_some(text),
+        };
+        (change.enabled.is_some() || change.checked.is_some() || change.text.is_some())
+            .then_some(change)
     }
 }
 

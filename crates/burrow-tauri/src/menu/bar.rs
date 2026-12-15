@@ -1,17 +1,20 @@
-//! The one place that touches the native menu bar. Everything here that calls a menu runs on the main
-//! thread, gets its content as a finished `Plan`, and holds no lock while it calls.
+//! The one place that touches the native menu bar, or a tray icon's menu. Everything here that calls a menu
+//! runs on the main thread, gets its content as a finished `Plan`, and holds no lock while it calls.
 
+#[cfg(feature = "tray")]
+use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use burrow_core::lock::MutexExt;
+use tauri::menu::Menu;
 use tauri::{AppHandle, Runtime};
 
 use super::build::{apply_changes, build, refill};
 use super::plan::{ItemChange, Plan, Update};
 
-/// The app's menu bar and what it was last built from; the app keeps one (clones share it) and shows
-/// every new state through it.
+/// The app's menu bar, or a tray icon's menu, and what it was last built from; the app keeps one per menu
+/// (clones share it) and shows every new state through it.
 #[derive(Clone, Default)]
 pub struct MenuBar {
     inner: Arc<Inner>,
@@ -19,12 +22,25 @@ pub struct MenuBar {
 
 #[derive(Default)]
 struct Inner {
+    target: Target,
     /// What the bar shows. Locked only to copy the plan out or to store one, never across a menu call.
     shown: Mutex<Option<Plan>>,
     turns: AtomicU64,
     /// The turn of the plan the bar shows.
     applied: AtomicU64,
     keys_paused: AtomicBool,
+}
+
+#[derive(Default)]
+enum Target {
+    #[default]
+    Bar,
+    /// The tray icon's id, and the menu built for it (a `Menu<R>`), which Tauri gives no getter for.
+    #[cfg(feature = "tray")]
+    Tray {
+        id: String,
+        built: Mutex<Option<Box<dyn Any + Send + Sync>>>,
+    },
 }
 
 /// A place in the order of updates, taken before the plan is computed: a plan whose turn is older than
@@ -36,6 +52,21 @@ impl MenuBar {
     /// A bar that shows nothing yet; the first `show` builds it.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The menu of the tray icon with this id, which the app built (feature `tray`); the first `show` gives
+    /// it its menu. A label that changes (a timer) changes in place, so an open menu stays open.
+    #[cfg(feature = "tray")]
+    pub fn tray(id: impl Into<String>) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                target: Target::Tray {
+                    id: id.into(),
+                    built: Mutex::default(),
+                },
+                ..Inner::default()
+            }),
+        }
     }
 
     /// Takes the next turn; call it before reading the state the plan is computed from.
@@ -70,10 +101,11 @@ impl MenuBar {
         };
         let change = ItemChange {
             command: id.to_string(),
-            enabled: None,
             checked: Some(checked),
+            ..ItemChange::default()
         };
-        on_main_thread(app, move |app| match app.menu() {
+        let bar = self.clone();
+        on_main_thread(app, move |app| match bar.menu(app) {
             Some(menu) => apply_changes(menu.items()?, &[change]),
             None => Ok(()),
         });
@@ -90,12 +122,42 @@ impl MenuBar {
         self.inner.shown.lock_unpoisoned().clone()
     }
 
+    /// The menu shown now, if one was set.
+    fn menu<R: Runtime>(&self, app: &AppHandle<R>) -> Option<Menu<R>> {
+        match &self.inner.target {
+            Target::Bar => app.menu(),
+            #[cfg(feature = "tray")]
+            Target::Tray { built, .. } => {
+                let built = built.lock_unpoisoned();
+                built.as_ref()?.downcast_ref::<Menu<R>>().cloned()
+            }
+        }
+    }
+
+    /// Main thread only.
+    fn set_menu<R: Runtime>(&self, app: &AppHandle<R>, menu: Menu<R>) -> tauri::Result<()> {
+        match &self.inner.target {
+            Target::Bar => {
+                app.set_menu(menu)?;
+            }
+            #[cfg(feature = "tray")]
+            Target::Tray { id, built } => match app.tray_by_id(id) {
+                Some(tray) => {
+                    tray.set_menu(Some(menu.clone()))?;
+                    *built.lock_unpoisoned() = Some(Box::new(menu));
+                }
+                None => log::warn!("There is no tray icon {id} for the menu"),
+            },
+        }
+        Ok(())
+    }
+
     /// Main thread only.
     fn apply<R: Runtime>(&self, app: &AppHandle<R>, turn: Turn, plan: Plan) -> tauri::Result<()> {
         if turn.0 < self.inner.applied.load(Ordering::Relaxed) {
             return Ok(());
         }
-        let update = match (self.shown(), app.menu()) {
+        let update = match (self.shown(), self.menu(app)) {
             (Some(shown), Some(menu)) => Some((menu, plan.update_from(&shown))),
             _ => None,
         };
@@ -107,9 +169,7 @@ impl MenuBar {
                     refill(app, &menu, change)?;
                 }
             }
-            Some((_, Update::Rebuild)) | None => {
-                app.set_menu(build(app, &plan)?)?;
-            }
+            Some((_, Update::Rebuild)) | None => self.set_menu(app, build(app, &plan)?)?,
         }
         *self.inner.shown.lock_unpoisoned() = Some(plan);
         self.inner.applied.store(turn.0, Ordering::Relaxed);

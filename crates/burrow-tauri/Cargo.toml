@@ -13,6 +13,8 @@ workspace = true
 [features]
 # `ts_rs::TS` on the types that cross IPC (`menu::MenuShortcut`, and burrow-core's).
 ts = ["dep:ts-rs", "burrow-core/ts"]
+# `MenuBar::tray`: a tray icon's menu kept like the bar.
+tray = ["tauri/tray-icon"]
 
 [dependencies]
 burrow-core = { path = "../burrow-core" }

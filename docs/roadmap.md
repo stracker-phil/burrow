@@ -14,8 +14,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 
 | Candidate | In | What holds it back |
 |---|---|---|
-| A tray from `plan` and `update_from` | Launcher, TimeTracker, Daybook `tray.rs` | A tray changes labels in place (a timer, a status line) and a label change is a rebuild today; needs a label in `ItemChange`, and building or refilling any `Menu`, not only the bar |
-| One menu item shared by several commands; an item that shows another command's key (`Item::key_of`) | DataBee (`MenuSlot::Shares`), TimeTracker (`BORROWED_KEYS`, `SHARED_ACCELERATORS`) | `MenuSpec` has no item several commands share and no borrowed key; decide with the menu work above |
 | A non-activating panel (an `NSPanel` subclass that takes keys without activating the app) and its parts (`PanelInput`, `PanelList`, `PanelFooter`, `PanelSegmented`, `useTabTrap`), with `Palette` as one panel view | Launcher (`window/native.rs`), Daybook (`window/panel/native.rs`, `PanelApp`, ADR 0028), TimeTracker (`timers/panel.rs`) | Class name, level and behavior flags differ; whether `Palette`'s refocus on window `focus` holds in a non-activating panel is untested |
 | A window snapshot for the dev scripts; `eval` that returns its value; computed styles of a selector | Claude Manager, Hamster, Daybook, TimeTracker | Through WKWebView's `takeSnapshot`, so a covered window works; with the dev hooks under Plugin |
 

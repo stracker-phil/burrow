@@ -39,9 +39,12 @@ release collects under **Unreleased**.
 - `burrow-tauri` `window`: `MainWindow` (show, show in the background with `window_opened`, hide, run a page
   command) and the window in front (`focused_label`, `close_focused`), as Taskboard, Claude Manager, Launcher and
   TimeTracker each wrote them.
+- `burrow-tauri` menus: `Item::key_of(lender)` (DataBee's `fallback_for`, TimeTracker's `BORROWED_KEYS`), and
+  `MenuBar::tray(id)` behind the feature `tray`, which keeps a tray icon's menu like the bar.
 
 ### Behavior changes
 
+- `Plan::update_from` changes an item's label in place (`ItemChange::text`) instead of rebuilding the bar.
 - `ConfirmHost`, `PromptHost` and `MenuHost` fade an answered question or a closed menu out instead of dropping it;
   it takes no keys or presses meanwhile and the focus is back at once. Check: a test that waits for a sheet to go
   runs without the stylesheet (no motion), as before.
@@ -63,6 +66,8 @@ release collects under **Unreleased**.
 
 ### Migration
 
+- `burrow-tauri` `ItemChange` has a `text` field and `Item` a `key_of` field: a struct literal of either adds
+  `..Default::default()` (`ItemChange`) or builds the item with `Item::new` (`Item`).
 - The `ts` feature (`burrow-core`, `burrow-tauri`): `StatusGroup`, `StatusRow`, `StatusTone` and `MenuShortcut`
   no longer derive `ts_rs::TS`; they name their `@burrow/ui` declarations (`import("@burrow/ui").StatusGroup`)
   and export no file. After upgrading, regenerate the app's types, delete the stray `StatusGroup.ts`,
