@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::keys::menu_accelerator;
 use super::plan::Plan;
+use super::spec::Native;
 
 /// A menu item whose key the owner can change; keys in the stored form (`Mod+Shift+K`). Crosses IPC in
 /// camelCase, the shape of `@burrow/ui`'s `MenuShortcut`; with the `ts` feature an app's generated types
@@ -49,6 +50,8 @@ pub enum KeyRefusal {
     /// function key, or Tauri has no name for it. An app whose page handles the key may store it anyway;
     /// the item then shows it after its label.
     NotOnMenu(String),
+    /// macOS's own item in the bar carries the key (⌘H Hide, ⌘M Minimize, ⌃⌘F Enter Full Screen).
+    Reserved(Native),
 }
 
 impl fmt::Display for KeyRefusal {
@@ -57,6 +60,7 @@ impl fmt::Display for KeyRefusal {
             Self::Unreadable => write!(f, "This is not a key."),
             Self::TakesNoKey => write!(f, "This menu item takes no shortcut."),
             Self::NotOnMenu(_) => write!(f, "A menu shortcut needs ⌘ or ⌃, or is a function key."),
+            Self::Reserved(native) => write!(f, "macOS keeps this key for {}.", native.name()),
         }
     }
 }
@@ -82,9 +86,14 @@ impl Plan {
     }
 
     /// The stored form of a key recorded for `command`, or why its menu item cannot carry it. A command
-    /// without an item (one only the page runs) may take any key.
+    /// without an item (one only the page runs) may take any key macOS's own items leave free.
     pub fn check_key(&self, command: &str, binding: &str) -> Result<String, KeyRefusal> {
         let stored = normalize(binding).ok_or(KeyRefusal::Unreadable)?;
+        let held =
+            |native: &&Native| native.key().and_then(normalize).as_deref() == Some(stored.as_str());
+        if let Some(native) = self.reserved.iter().find(held) {
+            return Err(KeyRefusal::Reserved(*native));
+        }
         match self.item(command) {
             None => Ok(stored),
             Some(item) if !item.takes_key => Err(KeyRefusal::TakesNoKey),

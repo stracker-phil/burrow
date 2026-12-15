@@ -86,6 +86,7 @@ fn plan_with(items: Vec<PlannedItem>) -> Plan {
             title: "Menu".into(),
             entries: items.into_iter().map(PlannedEntry::Item).collect(),
         }],
+        reserved: Vec::new(),
     }
 }
 
@@ -356,6 +357,7 @@ fn a_difference_beyond_state_asks_for_a_rebuild() {
             title: "Menu".into(),
             entries: vec![PlannedEntry::Native(Native::Quit, text.map(String::from))],
         }],
+        reserved: Vec::new(),
     };
     let cases: Vec<(&str, Plan)> = vec![
         (
@@ -408,12 +410,14 @@ fn a_difference_beyond_state_asks_for_a_rebuild() {
                     title: "Other".into(),
                     ..shown.menus[0].clone()
                 }],
+                reserved: Vec::new(),
             },
         ),
         (
             "menu count",
             Plan {
                 menus: vec![shown.menus[0].clone(), shown.menus[0].clone()],
+                reserved: Vec::new(),
             },
         ),
         ("no menus", Plan::default()),
@@ -470,6 +474,7 @@ fn bar(entries: Vec<PlannedEntry>) -> Plan {
             title: "Menu".into(),
             entries,
         }],
+        reserved: Vec::new(),
     }
 }
 
@@ -972,6 +977,131 @@ fn shortcuts_list_the_items_that_take_a_key_in_menu_order() {
         ]
     );
     assert_eq!(paused(&menus, &status, &overrides).shortcuts(), listed);
+}
+
+fn reserved_table() -> [MenuSpec; 2] {
+    [
+        MenuSpec::new(
+            "App",
+            [
+                Native::About.into(),
+                Native::Hide.into(),
+                Native::Quit.into(),
+            ],
+        ),
+        MenuSpec::new(
+            "Window",
+            [
+                item("A", "app:a"),
+                Native::Minimize.into(),
+                Native::Hide.into(),
+            ],
+        ),
+    ]
+}
+
+#[test]
+fn a_key_a_native_item_holds_is_refused_for_any_command_in_any_spelling() {
+    let status = Fake::knowing(&["app:a"]);
+    let menus = reserved_table();
+
+    for shown in [
+        plan_of(&menus, &status),
+        paused(&menus, &status, &KeyOverrides::new()),
+    ] {
+        for (command, binding, native) in [
+            ("app:a", "Mod+H", Native::Hide),
+            ("app:a", "cmd+m", Native::Minimize),
+            ("app:none", "Mod+H", Native::Hide),
+            ("app:none", "cmd+m", Native::Minimize),
+            ("app:none", "cmd+q", Native::Quit),
+        ] {
+            assert_eq!(
+                shown.check_key(command, binding),
+                Err(KeyRefusal::Reserved(native)),
+                "{command} {binding}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_native_item_in_a_submenu_reserves_its_key() {
+    let status = Fake::knowing(&["app:a"]);
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            item("A", "app:a"),
+            submenu_entry("more", "More", vec![Native::Hide.into()]),
+        ],
+    )];
+
+    let shown = plan_of(&menus, &status);
+
+    assert_eq!(shown.reserved, vec![Native::Hide]);
+    assert_eq!(
+        shown.check_key("app:none", "cmd+h"),
+        Err(KeyRefusal::Reserved(Native::Hide))
+    );
+}
+
+#[test]
+fn a_key_no_native_item_of_the_table_holds_is_free() {
+    let status = Fake::knowing(&["app:a"]);
+    let menus = reserved_table();
+
+    for shown in [
+        plan_of(&menus, &status),
+        paused(&menus, &status, &KeyOverrides::new()),
+    ] {
+        assert_eq!(
+            shown.check_key("app:none", "cmd+z"),
+            Ok("Mod+Z".to_string())
+        );
+        assert_eq!(
+            shown.check_key("app:none", "cmd+shift+z"),
+            Ok("Mod+Shift+Z".to_string())
+        );
+    }
+}
+
+#[test]
+fn reserved_lists_each_native_with_a_key_once_even_while_the_keys_rest() {
+    let status = Fake::knowing(&["app:a"]);
+    let menus = reserved_table();
+    let expected = vec![Native::Hide, Native::Quit, Native::Minimize];
+
+    assert_eq!(plan_of(&menus, &status).reserved, expected);
+    assert_eq!(
+        paused(&menus, &status, &KeyOverrides::new()).reserved,
+        expected
+    );
+}
+
+#[test]
+fn natives_without_a_key_reserve_nothing() {
+    let status = Fake::knowing(&["app:a"]);
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            Native::About.into(),
+            Native::Services.into(),
+            Native::ShowAll.into(),
+            Native::Maximize.into(),
+            Native::BringAllToFront.into(),
+            item("A", "app:a"),
+        ],
+    )];
+
+    assert_eq!(plan_of(&menus, &status).reserved, Vec::<Native>::new());
+}
+
+#[test]
+fn a_reserved_refusal_names_the_native_item() {
+    assert_eq!(
+        KeyRefusal::Reserved(Native::Hide).to_string(),
+        "macOS keeps this key for Hide."
+    );
 }
 
 #[test]

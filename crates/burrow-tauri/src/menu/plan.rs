@@ -12,6 +12,9 @@ pub use super::update::{ItemChange, SubmenuChange, Update};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
     pub menus: Vec<PlannedMenu>,
+    /// macOS's own items in the table that carry a key, also while the keys rest and they are left out of
+    /// `menus`: their keys are no command's (`check_key`).
+    pub reserved: Vec<Native>,
 }
 
 /// One menu of a plan.
@@ -104,6 +107,7 @@ pub fn plan_with(
         overrides,
         options,
     };
+    let menus_spec = menus;
     let menus = menus
         .iter()
         .map(|menu| PlannedMenu {
@@ -114,7 +118,23 @@ pub fn plan_with(
         .filter(|(planned, menu)| !planned.entries.is_empty() || resolver.rests(menu))
         .map(|(planned, _)| planned)
         .collect();
-    Plan { menus }
+    let mut reserved = Vec::new();
+    for menu in menus_spec {
+        collect_reserved(&menu.entries, &mut reserved);
+    }
+    Plan { menus, reserved }
+}
+
+fn collect_reserved(entries: &[Entry], reserved: &mut Vec<Native>) {
+    for entry in entries {
+        match entry {
+            Entry::Native(native, _) if native.key().is_some() && !reserved.contains(native) => {
+                reserved.push(*native);
+            }
+            Entry::Submenu(submenu) => collect_reserved(&submenu.entries, reserved),
+            _ => {}
+        }
+    }
 }
 
 struct Resolver<'a> {

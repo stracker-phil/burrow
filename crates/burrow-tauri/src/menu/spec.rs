@@ -190,6 +190,55 @@ impl Native {
     pub fn with_text(self, text: impl Into<String>) -> Entry {
         Entry::Native(self, Some(text.into()))
     }
+
+    /// The key macOS gives the item, in the stored form; no app command can use it while the item is in
+    /// the bar.
+    pub fn key(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Hide => "Mod+H",
+            Self::HideOthers => "Mod+Alt+H",
+            Self::Quit => "Mod+Q",
+            Self::Undo => "Mod+Z",
+            Self::Redo => "Mod+Shift+Z",
+            Self::Cut => "Mod+X",
+            Self::Copy => "Mod+C",
+            Self::Paste => "Mod+V",
+            Self::SelectAll => "Mod+A",
+            Self::Minimize => "Mod+M",
+            Self::Fullscreen => "Mod+Ctrl+F",
+            Self::CloseWindow => "Mod+W",
+            Self::About
+            | Self::Services
+            | Self::ShowAll
+            | Self::Maximize
+            | Self::BringAllToFront => {
+                return None;
+            }
+        })
+    }
+
+    /// Its English name, as macOS shows it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::About => "About",
+            Self::Services => "Services",
+            Self::Hide => "Hide",
+            Self::HideOthers => "Hide Others",
+            Self::ShowAll => "Show All",
+            Self::Quit => "Quit",
+            Self::Undo => "Undo",
+            Self::Redo => "Redo",
+            Self::Cut => "Cut",
+            Self::Copy => "Copy",
+            Self::Paste => "Paste",
+            Self::SelectAll => "Select All",
+            Self::Minimize => "Minimize",
+            Self::Maximize => "Zoom",
+            Self::Fullscreen => "Enter Full Screen",
+            Self::BringAllToFront => "Bring All to Front",
+            Self::CloseWindow => "Close Window",
+        }
+    }
 }
 
 #[cfg(test)]

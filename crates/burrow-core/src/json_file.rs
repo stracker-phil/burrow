@@ -676,7 +676,7 @@ mod tests {
         let Loaded::MovedAside { to } = loaded else {
             panic!("expected MovedAside, got {loaded:?}");
         };
-        assert_eq!(backups(dir.path()), [to.clone()]);
+        assert_eq!(backups(dir.path()), std::slice::from_ref(&to));
         assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");
         assert!(!path.exists());
     }

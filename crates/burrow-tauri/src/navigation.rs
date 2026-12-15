@@ -53,8 +53,8 @@ mod tests {
     }
 
     #[test]
+    #[cfg(debug_assertions)]
     fn the_vite_dev_server_is_an_app_page_in_the_debug_build() {
-        assert!(cfg!(debug_assertions));
         for url in ["http://localhost:1420", "http://localhost:1420/index.html"] {
             assert!(allowed(url), "{url}");
         }

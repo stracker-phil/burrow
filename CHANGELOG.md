@@ -17,6 +17,9 @@ release collects under **Unreleased**.
   `StatusGroup` and `StatusRow` types.
 - `timeFromNow`: a span before or ahead of now without dates ("in 3 h", "2 mo ago").
 - `textSizeCommands`: ⌘=, ⌘- and ⌘0 over the text size steps.
+- `menu`: `Plan::check_key` refuses a key macOS's own item in the table holds (⌘H, ⌘M, ⌃⌘F …) with
+  `KeyRefusal::Reserved`, also while the keys rest; `Native::key()` and `Native::name()`.
+- `acceptsGlobal`, `SYSTEM_SHORTCUTS` and `findTakenShortcut` for a system-wide shortcut's row.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 
@@ -39,6 +42,9 @@ release collects under **Unreleased**.
   `StatusRow.ts`, `StatusTone.ts` and `MenuShortcut.ts` at the export root, and drop workarounds that named
   `@burrow/ui`'s types by `#[ts(type = …)]` (Launcher) or kept the feature off (Claude Manager). A page that
   read `StatusRow` from the generated file now gets `@burrow/ui`'s `StatusRow`, the same shape plus `anchor`.
+- `menu`: `Plan` has a new field `reserved` and `KeyRefusal` a new variant `Reserved(Native)`: a `Plan { menus }`
+  literal adds `reserved: Vec::new()`; an exhaustive `match` on `KeyRefusal` adds the arm (its `Display` reads
+  "macOS keeps this key for Hide.").
 - `process::Output` has a new field `combined`, and `RunError::TimedOut` a new field `output`: an app that
   builds an `Output` (a fake runner) adds `combined`; a `TimedOut { program, timeout }` pattern adds `..`.
 
