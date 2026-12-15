@@ -46,7 +46,15 @@ export { InlineText, type InlineTextProps } from "./inline/InlineText";
 export { InlineAlert, type InlineAlertProps } from "./alert/InlineAlert";
 export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";
 export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
-export { setTimeLocale, shortWhen, timeAgo, type RelativeTimeOptions, type RelativeTimeTexts } from "./time/relative";
+export {
+  setTimeLocale,
+  shortWhen,
+  timeAgo,
+  timeFromNow,
+  type RelativeTimeOptions,
+  type RelativeTimeTexts,
+  type TimeFromNowTexts,
+} from "./time/relative";
 export { confirm, resetConfirm, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
@@ -157,6 +165,7 @@ export {
 } from "./settings/AppearanceRow";
 export { ACCENT_HUES, accentHueToken, accentHueTokens, AccentRow, type AccentHue, type AccentRowProps } from "./settings/AccentRow";
 export { TEXT_SIZES, TextSizeRow, type TextSizeName, type TextSizeRowProps, type TextSizeStep } from "./settings/TextSizeRow";
+export { nextTextSize, textSizeCommands, type TextSizeCommandsOptions, type TextSizeCommandTexts } from "./settings/textSizeCommands";
 export {
   AboutPage,
   DataFolderRow,

@@ -86,3 +86,50 @@ export function shortWhen(when: string | Date, options: RelativeTimeOptions = {}
   if (daysBack === 1) return texts.yesterdayAt(time);
   return texts.onDayAt(format({ day: "numeric", month: "short" }, options).format(at), time);
 }
+
+export interface TimeFromNowTexts {
+  justNow: string;
+  /** A span in the past: "5 min ago". */
+  ago: (span: string) => string;
+  /** A span ahead: "in 5 min". */
+  ahead: (span: string) => string;
+  minutes: (count: number) => string;
+  hours: (count: number) => string;
+  days: (count: number) => string;
+  months: (count: number) => string;
+  /** Years with one decimal where it is not zero ("1.5"). */
+  years: (count: string) => string;
+}
+
+const FROM_NOW_TEXTS: TimeFromNowTexts = {
+  justNow: "just now",
+  ago: (span) => `${span} ago`,
+  ahead: (span) => `in ${span}`,
+  minutes: (count) => `${count} min`,
+  hours: (count) => `${count} h`,
+  days: (count) => `${count} d`,
+  months: (count) => `${count} mo`,
+  years: (count) => `${count} y`,
+};
+
+const SECONDS = { minute: 60, hour: 3_600, day: 86_400 } as const;
+
+/** The span between a moment and now in steps without dates, rounded: under 45 s "just now", then minutes,
+ *  hours, days (up to 45), months (30 days) and years, before or ahead of now ("3 d ago", "in 2 h"). */
+export function timeFromNow(
+  when: string | Date,
+  options: { now?: Date; texts?: Partial<TimeFromNowTexts> } = {},
+): string {
+  const texts = textsOf(FROM_NOW_TEXTS, options.texts);
+  const seconds = Math.round((new Date(when).getTime() - (options.now ?? new Date()).getTime()) / 1000);
+  const span = Math.abs(seconds);
+  if (span < 45) return texts.justNow;
+  const { minute, hour, day } = SECONDS;
+  const text =
+    span < hour ? texts.minutes(Math.round(span / minute))
+    : span < day ? texts.hours(Math.round(span / hour))
+    : span < day * 45 ? texts.days(Math.round(span / day))
+    : span < day * 365 ? texts.months(Math.round(span / (day * 30)))
+    : texts.years((span / (day * 365)).toFixed(1).replace(/\.0$/, ""));
+  return seconds > 0 ? texts.ahead(text) : texts.ago(text);
+}

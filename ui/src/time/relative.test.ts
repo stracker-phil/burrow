@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setTimeLocale, shortWhen, timeAgo } from "./../index";
+import { setTimeLocale, shortWhen, timeAgo, timeFromNow } from "./../index";
 
 afterEach(() => {
   setTimeLocale(undefined);
@@ -40,6 +40,68 @@ describe("timeAgo", () => {
     expect(timeAgo("2024-11-10T11:59:50Z", { ...options, texts })).toBe("gerade eben");
     expect(timeAgo("2024-11-10T11:55:00Z", { ...options, texts })).toBe("vor 5 Min.");
     expect(timeAgo("2024-11-10T09:00:00Z", { ...options, texts })).toBe("vor 3 Std.");
+  });
+});
+
+describe("timeFromNow", () => {
+  const at = (seconds: number) => new Date(now.getTime() + seconds * 1000);
+  const DAY = 86_400;
+
+  it.each([0, 30, 44, -30, -44])("says just now for %i seconds from now", (seconds) => {
+    expect(timeFromNow(at(seconds), { now })).toBe("just now");
+  });
+
+  it("counts minutes into the past", () => {
+    expect(timeFromNow(at(-5 * 60), { now })).toBe("5 min ago");
+  });
+
+  it("counts minutes into the future", () => {
+    expect(timeFromNow(at(5 * 60), { now })).toBe("in 5 min");
+  });
+
+  it("switches to minutes at 45 seconds", () => {
+    expect(timeFromNow(at(-45), { now })).toBe("1 min ago");
+  });
+
+  it.each([
+    [-90, "2 min ago"],
+    [90, "in 2 min"],
+    [-(3600 + 31 * 60), "2 h ago"],
+    [3 * 3600, "in 3 h"],
+    [-12 * DAY, "12 d ago"],
+    [44 * DAY, "in 44 d"],
+    [-45 * DAY, "2 mo ago"],
+    [90 * DAY, "in 3 mo"],
+    [-Math.round(1.5 * 365 * DAY), "1.5 y ago"],
+    [Math.round(1.5 * 365 * DAY), "in 1.5 y"],
+    [-2 * 365 * DAY, "2 y ago"],
+  ])("rounds %i seconds to %s", (seconds, expected) => {
+    expect(timeFromNow(at(seconds), { now })).toBe(expected);
+  });
+
+  it("accepts an ISO string as well as a Date", () => {
+    expect(timeFromNow("2024-11-10T11:55:00Z", { now })).toBe("5 min ago");
+    expect(timeFromNow(new Date("2024-11-10T11:55:00Z"), { now })).toBe("5 min ago");
+  });
+
+  it("uses the given texts instead of the English words", () => {
+    const texts = {
+      justNow: "gerade eben",
+      ago: (span: string) => `vor ${span}`,
+      ahead: (span: string) => `in ${span}`,
+      minutes: (n: number) => `${n} Min.`,
+      hours: (n: number) => `${n} Std.`,
+      days: (n: number) => `${n} Tg.`,
+      months: (n: number) => `${n} Mon.`,
+      years: (n: string) => `${n} J.`,
+    };
+
+    expect(timeFromNow(at(10), { now, texts })).toBe("gerade eben");
+    expect(timeFromNow(at(-5 * 60), { now, texts })).toBe("vor 5 Min.");
+    expect(timeFromNow(at(2 * 3600), { now, texts })).toBe("in 2 Std.");
+    expect(timeFromNow(at(-3 * DAY), { now, texts })).toBe("vor 3 Tg.");
+    expect(timeFromNow(at(-90 * DAY), { now, texts })).toBe("vor 3 Mon.");
+    expect(timeFromNow(at(-2 * 365 * DAY), { now, texts })).toBe("vor 2 J.");
   });
 });
 

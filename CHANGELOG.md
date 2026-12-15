@@ -15,6 +15,8 @@ release collects under **Unreleased**.
 - `burrow-core`: `lock::CondvarExt` (`wait_unpoisoned`, `wait_while_unpoisoned`); `JsonFile::load_reported` says
   whether a broken file was moved aside (`Loaded`); `StatusRow::anchored(id)`. `@burrow/ui` exports the
   `StatusGroup` and `StatusRow` types.
+- `timeFromNow`: a span before or ahead of now without dates ("in 3 h", "2 mo ago").
+- `textSizeCommands`: ⌘=, ⌘- and ⌘0 over the text size steps.
 - `process`: `Output.combined` (both pipes in arrival order), `Run::stdin(bytes)`, `RunError::TimedOut.output`
   (what a stopped program printed) and `Run::start` → `Running`, a program that streams until it is stopped.
 
