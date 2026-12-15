@@ -27,7 +27,7 @@ options and recording which. **Optional** capabilities are adopted only when the
    idle-means-idle
 2. Data: storage, json-stores-repair-on-load, reads, undo
 3. Security and network: network-policy, secrets-in-keychain, hardened-runtime, untrusted-content,
-   links-navigate-and-prefill, logs-carry-no-content, tools-run-through-one-helper
+   links-navigate-and-prefill, logs-carry-no-content, usage-log, tools-run-through-one-helper
 4. Build and release: signing, release-versions, test-doubles-behind-test-util
 5. Debug build: debug-build-on-demo-data, debug-secrets-in-memory, debug-hooks
 6. Look: native-look, color-palettes, app-identity, appearance, overlay-scrollbars, motion-and-stable-controls,
@@ -342,6 +342,29 @@ options and recording which. **Optional** capabilities are adopted only when the
   (`after_logging`); TB the
   gateway's parse errors; DB `error.rs`
   `AppError::log_summary` (kind and code); DY `NoteOp::kind`, `WriteError::kind`.
+
+### usage-log (Core)
+- **Decision:** Every app records how the owner uses it, so that after some weeks the logs of all apps can be
+  read side by side. It appends one JSON line per event to `usage/usage-YYYY-MM.jsonl` in its private log
+  folder: `{"v":1,"at":"<local time with offset>","app":"<app>","build":"<version>","event":"…",…}` with
+  - `launch` and `quit` (`how`: dock, menu, cli, login), `window` (`name`, `action`: open, focus, close);
+  - `view` (the page or route id shown, `settings/shortcuts`);
+  - `command` (the command id and `via`: key, menu, palette, button, context, tray, cli, link, mcp,
+    notification);
+  - `overlay` (the sheet, popover or palette opened, and how it closed: done, cancel, esc, outside);
+  - `error` (the kind of an error toast the owner saw).
+  An event carries ids, kinds and counts (rows selected, items moved), never what the owner typed or what the
+  app holds: no titles, names, paths, URLs or search text (`logs-carry-no-content`, `sanitize_log_text` for
+  outside text). The writer sits where every action already passes, the Rust command bus
+  (`commands-in-rust`) and the page's command runner, navigation and overlay registry, so a new command is
+  recorded without code of its own. Writes are buffered off the main thread; a failed write is dropped, never
+  shown. Files older than 12 months go at launch. Settings → Privacy & Data has "Record usage" (on by
+  default) and "Show Usage Log"; the debug build records into its own config dir.
+- **Why:** The owner reviews the logs for patterns: what is done when, what goes unused, where two apps could
+  hand over to each other, what is missing. Interaction without content keeps the file harmless to share.
+- **Rejected:** An analytics service (no network); a call in each component (misses commands, drifts); the
+  diagnostic log (rotated, mixed with warnings, too short-lived).
+- **Reference:** none yet; the first app builds it on its bus, and Burrow takes the writer in from there.
 
 ### tools-run-through-one-helper (Core, when the app runs other programs)
 - **Decision:** Every subprocess goes through one helper: a timeout; SIGTERM, a grace period, then SIGKILL;

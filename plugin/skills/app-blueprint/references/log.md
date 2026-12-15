@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: new usage-log (Security and network): every app records interaction events (launch, windows,
+  views, commands with how they came, overlays, error kinds) without content into monthly JSONL in its log
+  folder, with a Settings switch. From the owner, to review usage patterns across the apps.
 - 2026-12-15: new app-identity (Look): every app has a signature hue (`--app-hue`, `apps.md` → Signature
   hues) that tints its sidebar and Settings page list; ux.md → Tokens says so. From the owner: Daybook,
   Launcher and TimeTracker looked alike at first glance.
