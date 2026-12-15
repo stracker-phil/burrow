@@ -38,6 +38,7 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | Notification settings as a Status row (authorization, alert style) | Daybook | Needs `UNUserNotificationCenter` bindings in `burrow-tauri` |
 | Deep links: parse, log an unknown action unnamed, hand to the bus | Daybook (`deep_link.rs`) | Compare Taskboard's and Launcher's |
 | Zoom commands (⌘=, ⌘-, ⌘0) over `applyTextSize` | Daybook | Check that every app with a text size wants the same three |
+| The usage log writer (catalog `usage-log`): events from the Rust bus and the page's command runner, navigation and overlays into monthly JSONL | no app yet | The first app builds it on its bus; the page runner then needs to know how a command came (`via`) |
 | A tile with a letter, emoji or icon on a color, and its picker | Taskboard (`look.rs`, `components/look/`) | Compare the tiles of Launcher and Daybook |
 
 ## Plugin
