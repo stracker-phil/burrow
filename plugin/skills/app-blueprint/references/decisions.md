@@ -357,20 +357,25 @@ options and recording which. **Optional** capabilities are adopted only when the
   - `view` (the page or route id shown, `settings/shortcuts`);
   - `command` (the command id and `via`: key, menu, palette, button, context, tray, cli, link, mcp,
     notification);
-  - `overlay` (the sheet, popover or palette opened, and how it closed: done, cancel, esc, outside);
+  - `overlay` (the kind of sheet or popover, menus included, opening or closing);
   - `error` (the kind of an error toast the owner saw).
   An event carries ids, kinds and counts (rows selected, items moved), never what the owner typed or what the
   app holds: no titles, names, paths, URLs or search text (`logs-carry-no-content`, `sanitize_log_text` for
   outside text). The writer sits where every action already passes, the Rust command bus
   (`commands-in-rust`) and the page's command runner, navigation and overlay registry, so a new command is
-  recorded without code of its own. Writes are buffered off the main thread; a failed write is dropped, never
-  shown. Files older than 12 months go at launch. Settings → Privacy & Data has "Record usage" (on by
-  default) and "Show Usage Log"; the debug build records into its own config dir.
+  recorded without code of its own. Recording cleans every text field to id characters and cuts a command
+  family's argument (`issue:open:NW-1` is `issue:open`), so a call site cannot leak content; a link or CLI
+  request is recorded by its kind, or by the command it runs. Writes are buffered off the main thread; a
+  failed write is dropped, never shown. Files older than 12 months go at launch. Settings → Privacy & Data
+  has "Record usage" (on by default) and "Show Usage Log"; the debug build records into its own log folder.
+  Every call is a no-op while no log is managed, so turning the log off for good is one line.
 - **Why:** The owner reviews the logs for patterns: what is done when, what goes unused, where two apps could
   hand over to each other, what is missing. Interaction without content keeps the file harmless to share.
 - **Rejected:** An analytics service (no network); a call in each component (misses commands, drifts); the
   diagnostic log (rotated, mixed with warnings, too short-lived).
-- **Reference:** none yet; the first app builds it on its bus, and Burrow takes the writer in from there.
+- **Reference:** `burrow_core::usage` (`UsageLog`, `UsageEvent`), `burrow_tauri::usage`, `@burrow/ui`
+  `setUsageRecorder`/`recordCommand`/`runVia`/`useRecordedView`/`useRecordedOverlays`; TB ADR 0078 for
+  the recording points (`app.rs`, `window/`, the bus's `spawn`, `remote/`, `commands/index.ts`).
 
 ### tools-run-through-one-helper (Core, when the app runs other programs)
 - **Decision:** Every subprocess goes through one helper: a timeout; SIGTERM, a grace period, then SIGKILL;

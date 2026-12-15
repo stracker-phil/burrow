@@ -2,6 +2,11 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-15: usage-log: the reference is Burrow's writer, moved in from Taskboard; `overlay` records the
+  kind opening or closing (the overlay registry knows no name or way of closing); recording cleans every
+  text field itself; a call is a no-op while no log is managed. The debug build's own folder is its log
+  folder.
+
 - 2026-12-15: hardening.md: the busy-flag drop guard's reference is `burrow-core` `lock::ClearOnDrop`, moved
   in from Daybook.
 
