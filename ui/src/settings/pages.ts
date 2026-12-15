@@ -1,3 +1,4 @@
+import type { DataAttributes } from "../attributes";
 import type { ComponentType, ReactNode } from "react";
 import { ranked } from "../rank/rank";
 
@@ -28,6 +29,8 @@ export interface SettingsPage {
   component: ComponentType;
   /** What the search finds on the page. */
   rows?: readonly SettingsRow[];
+  /** `data-*` attributes on the page's item in the page list (an app's automation anchors). */
+  attributes?: DataAttributes;
   /** A page one level down, addressed as `<page id>/<detail id>` and opened from a `DrillRow`. */
   detail?: { title: (id: string) => string; component: ComponentType<{ id: string }> };
 }

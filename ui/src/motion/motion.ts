@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-export type MotionToken = "--motion-fast" | "--motion-base" | "--motion-slow";
+export type MotionToken = "--motion-fast" | "--motion-base" | "--motion-slow" | "--motion-highlight";
 
 /** A motion token's duration in ms, as the stylesheet sets it (0 under reduced motion, or without styles). */
 export function motionMs(token: MotionToken): number {
@@ -109,7 +109,7 @@ function instantly(element: HTMLElement) {
   requestAnimationFrame(() => requestAnimationFrame(() => element.classList.remove("motion-off")));
 }
 
-/** How long a flashed row keeps its highlight: `--motion-highlight`, over which `.flash` fades. */
+/** How long a flashed row keeps its highlight where no stylesheet sets `--motion-highlight`. */
 const FLASH_MS = 1200;
 
 /** True for a moment after `value` changes while mounted, never on mount: a row flashes when what it shows
@@ -121,7 +121,8 @@ export function useFlash(value: string): boolean {
     if (previous.current === value) return;
     previous.current = value;
     setFlashing(true);
-    const timer = setTimeout(() => setFlashing(false), FLASH_MS);
+    // As long as `.flash` fades: the app's `--motion-highlight`.
+    const timer = setTimeout(() => setFlashing(false), motionMs("--motion-highlight") || FLASH_MS);
     return () => clearTimeout(timer);
   }, [value]);
   return flashing;

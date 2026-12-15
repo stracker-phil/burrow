@@ -1,7 +1,7 @@
 /* Type, page background and focus; the look of every window. */
 @layer burrow {
   :root {
-    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
     font-family: var(--font-ui);
     font-size: var(--ui-font-size);

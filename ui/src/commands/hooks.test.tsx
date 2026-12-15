@@ -112,6 +112,24 @@ describe("withKey", () => {
       expect(withKey("Find", "app.find")).toBe("Find");
     });
 
+    it("shows the menu item's key for a page command without a key of its own", () => {
+      registerPageCommands([command("inspector")]);
+      setMenuKeys({ "page:inspector": "CmdOrCtrl+Shift+I" });
+      expect(withKey("Inspector", "inspector")).toBe("Inspector (⇧⌘I)");
+    });
+
+    it("keeps a page command's own key over its menu item's key", () => {
+      registerPageCommands([command("inspector", { defaultBinding: "Mod+Alt+I" })]);
+      setMenuKeys({ "page:inspector": "CmdOrCtrl+Shift+I" });
+      expect(withKey("Inspector", "inspector")).toBe("Inspector (⌥⌘I)");
+    });
+
+    it("shows a menu key under the id as before for an id that is no page command", () => {
+      registerPageCommands([command("inspector")]);
+      setMenuKeys({ "app.find": "CmdOrCtrl+F" });
+      expect(withKey("Find", "app.find")).toBe("Find (⌘F)");
+    });
+
     it("replaces the earlier menu keys", () => {
       setMenuKeys({ "app.find": "CmdOrCtrl+F" });
       setMenuKeys({ "app.print": "CmdOrCtrl+P" });
@@ -163,6 +181,15 @@ describe("useBindingLabel", () => {
 
     act(() => setMenuKeys({}));
     expect(screen.getByRole("status", { name: "Key" })).toBeEmptyDOMElement();
+  });
+
+  it("shows the menu item's key of a page command without a key and follows its changes", () => {
+    registerPageCommands([command("inspector")]);
+    render(<KeyCap id="inspector" />);
+    expect(screen.getByRole("status", { name: "Key" })).toBeEmptyDOMElement();
+
+    act(() => setMenuKeys({ "page:inspector": "CmdOrCtrl+Shift+I" }));
+    expect(screen.getByRole("status", { name: "Key" })).toHaveTextContent("⇧⌘I");
   });
 
   it("is empty for an unknown id and fills in once the command is registered", () => {

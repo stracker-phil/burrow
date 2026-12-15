@@ -20,6 +20,8 @@ export interface DraftFieldProps {
   /** For a `<label htmlFor>` naming it. */
   id?: string;
   "aria-label"?: string;
+  /** Added to the field's wrapper (`settings-field`), for a field placed outside a settings row. */
+  className?: string;
   placeholder?: string;
   /** An empty draft is not saved: the saved value comes back. */
   required?: boolean;
@@ -45,7 +47,7 @@ const inRange = (draft: string, { min = -Infinity, max = Infinity }: NumberRange
   return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
 };
 
-function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix, type = "text", disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
+function Field({ value, onCommit, id, className: wrapperClass, placeholder, required, wide, mono, suffix, type = "text", disabled, range, ...input }: DraftFieldProps & { range?: NumberRange }) {
   const errorId = useId();
   const draft = useDraft({
     value,
@@ -66,7 +68,7 @@ function Field({ value, onCommit, id, placeholder, required, wide, mono, suffix,
     .filter(Boolean)
     .join(" ");
   return (
-    <span className="settings-field">
+    <span className={wrapperClass ? `settings-field ${wrapperClass}` : "settings-field"}>
       <span className="settings-field__line">
         <input
           {...input}

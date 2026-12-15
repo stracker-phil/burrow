@@ -9,10 +9,19 @@ release collects under **Unreleased**.
 
 - `@burrow/ui/markdown`: `MarkdownEditor`, the CodeMirror 6 Markdown editor from Daybook and Hamster, with keys
   the app sets, a link toggle, mentions and a CSP nonce; its CodeMirror packages are optional peer dependencies.
-
+- `useDebounced` takes `{ maxWaitMs }`; `shownBindingOf` (and the tooltips) fall back to the menu key of a page
+  command's `page:<id>` item; `AccentRow` is generic over the app's accent type; `SettingsPage.attributes` go
+  on the page's nav item; `DraftField` takes `className`.
 ### Behavior changes
 
-None yet.
+- `Popover` with `at`: where it does not fit below the point, it opens above its `anchor` (or the point)
+  instead of sliding up over the button. Check: open a popover from a button near the window's bottom.
+- `Palette`: hovering a row that is partly out of view no longer scrolls the list; keys and new rows still do.
+  Check: hover the last, half-visible row; the list stays put.
+- A disabled control in a disabled Settings row dims once, not twice. Check: a disabled pop-up in such a row.
+- `useFlash` lasts the app's `--motion-highlight`, so the highlight no longer ends before its fade. Check: an
+  app with a longer `--motion-highlight` flashes a row to its end.
+- `--font-ui` no longer names Inter (it never applied on macOS).
 
 ### Migration
 

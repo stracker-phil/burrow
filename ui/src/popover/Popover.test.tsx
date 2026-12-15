@@ -319,6 +319,72 @@ describe("Popover without an anchor", () => {
   });
 });
 
+describe("Popover opened at a point near the bottom of the window", () => {
+  const PANEL_HEIGHT = 200;
+  const originalHeight = window.innerHeight;
+
+  function DayHarness({ at, withAnchor }: { at: { left: number; top: number }; withAnchor: boolean }) {
+    const anchor = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button ref={anchor} type="button" onClick={() => setOpen(true)}>
+          Day 14
+        </button>
+        {open && (
+          <Popover label="Events on day 14" anchor={withAnchor ? anchor : undefined} at={at} onClose={() => setOpen(false)}>
+            <button type="button">Add event</button>
+          </Popover>
+        )}
+      </>
+    );
+  }
+
+  async function openAt(at: { left: number; top: number }, options: { anchorTop?: number; windowHeight?: number } = {}) {
+    window.innerHeight = options.windowHeight ?? 700;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(PANEL_HEIGHT);
+    const anchorTop = options.anchorTop;
+    if (anchorTop !== undefined) {
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const top = this.textContent === "Day 14" ? anchorTop : 0;
+        return { top, bottom: top + 30, left: 0, right: 100, width: 100, height: 30, x: 0, y: top, toJSON: () => ({}) };
+      });
+    }
+    render(<DayHarness at={at} withAnchor={anchorTop !== undefined} />);
+    await userEvent.click(screen.getByRole("button", { name: "Day 14" }));
+    return screen.getByRole("dialog", { name: "Events on day 14" });
+  }
+
+  afterEach(() => {
+    window.innerHeight = originalHeight;
+  });
+
+  it("opens 3px above the anchor when it does not fit below the point", async () => {
+    const panel = await openAt({ left: 100, top: 600 }, { anchorTop: 560 });
+
+    expect(panel.style.top).toBe(`${560 - PANEL_HEIGHT - 3}px`);
+  });
+
+  it("opens above the point when it does not fit below and there is no anchor", async () => {
+    const panel = await openAt({ left: 100, top: 600 });
+
+    expect(panel.style.top).toBe(`${600 - PANEL_HEIGHT - 3}px`);
+  });
+
+  it("stays at the point when it fits below, whatever the anchor's place", async () => {
+    const panel = await openAt({ left: 100, top: 120 }, { anchorTop: 90 });
+
+    expect(panel.style.top).toBe("120px");
+  });
+
+  it("is clamped into the window when it fits neither below nor above", async () => {
+    const panel = await openAt({ left: 100, top: 150 }, { anchorTop: 100, windowHeight: 300 });
+
+    expect(panel.style.top).toBe(`${300 - PANEL_HEIGHT - 8}px`);
+  });
+});
+
 describe("Popover placement", () => {
   const WINDOW_EDGE = { left: 0, right: window.innerWidth };
 

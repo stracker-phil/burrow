@@ -239,6 +239,23 @@ describe("SettingsWindow", () => {
       expect(within(nav()).getByRole("button", { name: "Sync" })).toHaveAttribute("data-page", "sync");
     });
 
+    it("puts a page's attributes on its button in the page list", () => {
+      const pages = PAGES.map((page) => (page.id === "general" ? { ...page, attributes: { "data-stage": "settings:general" } } : page));
+      render(<Harness pages={pages} />);
+
+      expect(within(nav()).getByRole("button", { name: "General" })).toHaveAttribute("data-stage", "settings:general");
+      expect(within(nav()).getByRole("button", { name: "Appearance" })).not.toHaveAttribute("data-stage");
+    });
+
+    it("leaves a page's attributes off the rows a search finds", async () => {
+      const pages = PAGES.map((page) => (page.id === "general" ? { ...page, attributes: { "data-stage": "settings:general" } } : page));
+      render(<Harness pages={pages} />);
+
+      await userEvent.type(field(), "lang");
+
+      expect(within(nav()).getByRole("button", { name: "Language, General" })).not.toHaveAttribute("data-stage");
+    });
+
     it("marks the current page", () => {
       render(<Harness initialPage="appearance" />);
 

@@ -9,7 +9,8 @@ export interface PopoverProps {
    *  focus returns to what had it when the popover opened. */
   anchor?: RefObject<HTMLElement | null>;
   /** A point in the window to open at (a click, a date in a grid), instead of under the anchor's positioned
-   *  wrapper; it stays inside the window. */
+   *  wrapper; it stays inside the window. Where it does not fit below the point, it opens above the anchor (or
+   *  above the point without one). */
   at?: { left: number; top: number };
   onClose: () => void;
   className?: string;
@@ -22,6 +23,19 @@ export interface PopoverProps {
 
 /** The room a popover keeps from the edge of the area it opens in. */
 const EDGE = 8;
+/** The room between a popover opened above and its anchor, as `.popover` keeps below its button. */
+const GAP = 3;
+
+/** The top of a popover opened at a point: below it when it fits; else above the anchor (or the point) when that
+ *  fits; else clamped into the window. */
+function placeAt(atTop: number, height: number, anchorTop: number | undefined): { top: number; opensAbove: boolean } {
+  const bottom = window.innerHeight - EDGE;
+  const fitsBelow = atTop + height <= bottom;
+  const above = (anchorTop ?? atTop) - height - GAP;
+  const fitsAbove = above >= EDGE && above + height <= bottom;
+  if (!fitsBelow && fitsAbove) return { top: above, opensAbove: true };
+  return { top: Math.max(EDGE, Math.min(atTop, bottom - height)), opensAbove: false };
+}
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
@@ -47,8 +61,8 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     const box = panel.getBoundingClientRect();
     if (atLeft !== undefined && atTop !== undefined) {
       const left = Math.max(EDGE, Math.min(atLeft, window.innerWidth - panel.offsetWidth - EDGE));
-      const top = Math.max(EDGE, Math.min(atTop, window.innerHeight - panel.offsetHeight - EDGE));
-      Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, transformOrigin: "top left" });
+      const { top, opensAbove } = placeAt(atTop, panel.offsetHeight, anchor?.current?.getBoundingClientRect().top);
+      Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, transformOrigin: opensAbove ? "bottom left" : "top left" });
       return;
     }
     const area = boundary ? panel.parentElement?.closest(boundary) : null;
@@ -58,7 +72,7 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     const right = Math.max(box.right, box.left + panel.offsetWidth);
     if (left < bounds.left + EDGE) Object.assign(panel.style, { left: "0", right: "auto", transformOrigin: "top left" });
     else if (right > bounds.right - EDGE) Object.assign(panel.style, { left: "auto", right: "0", transformOrigin: "top right" });
-  }, [boundary, atLeft, atTop]);
+  }, [boundary, atLeft, atTop, anchor]);
 
   useEffect(() => {
     const panel = ref.current;

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Modal,
   Palette,
@@ -428,6 +428,61 @@ describe("Palette", () => {
 
       expect(selected()).toHaveAccessibleName("Zoom in");
       expect(screen.getByRole("option", { name: "Dark mode" })).toHaveAttribute("aria-checked", "true");
+    });
+  });
+
+  describe("scrolling the highlighted row into view", () => {
+    let scrolled: Element[];
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+
+    beforeEach(() => {
+      scrolled = [];
+      Object.defineProperty(Element.prototype, "scrollIntoView", {
+        configurable: true,
+        writable: true,
+        value(this: Element) {
+          scrolled.push(this);
+        },
+      });
+    });
+
+    afterEach(() => {
+      if (original) Object.defineProperty(Element.prototype, "scrollIntoView", original);
+      else delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    const leadingDisabled = (...titles: string[]) =>
+      plain(row("lead", "Pinned project", { disabled: true }), ...titles.map((title) => row(title, title)));
+
+    it("does not scroll a row the pointer highlighted", async () => {
+      await openPalette({ sections: leadingDisabled("Open project", "Rename project", "Archive project") });
+      scrolled.length = 0;
+
+      await userEvent.hover(screen.getByRole("option", { name: "Archive project" }));
+
+      expect(selected()).toHaveAccessibleName("Archive project");
+      expect(scrolled).not.toContain(selected());
+    });
+
+    it("scrolls the row a key move highlighted", async () => {
+      await openPalette({ sections: leadingDisabled("Open project", "Rename project", "Archive project") });
+      scrolled.length = 0;
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(selected()).toHaveAccessibleName("Rename project");
+      expect(scrolled).toContain(selected());
+    });
+
+    it("scrolls the highlighted row when new rows come in, even if the pointer had highlighted it", async () => {
+      const { update } = await openPalette({ sections: leadingDisabled("Open project", "Rename project") });
+      await userEvent.hover(screen.getByRole("option", { name: "Open project" }));
+      scrolled.length = 0;
+
+      update({ sections: plain(row("lead2", "Pinned report", { disabled: true }), row("Open project", "Open project"), row("Export report", "Export report")) });
+
+      expect(selected()).toHaveAccessibleName("Open project");
+      expect(scrolled).toContain(selected());
     });
   });
 

@@ -224,6 +224,41 @@ describe("AccentRow", () => {
   });
 });
 
+type Accent = "system" | "teal" | "pink";
+const APP_HUES: readonly Accent[] = ["teal", "pink"];
+
+function TypedHarness({ onChange }: { onChange: (accent: Accent) => void }) {
+  const [value, setValue] = useState<Accent | null>("system");
+  return (
+    <AccentRow
+      value={value}
+      hues={APP_HUES}
+      onChange={(next) => {
+        setValue(next);
+        onChange(next);
+      }}
+    />
+  );
+}
+
+describe("AccentRow with an app's own accent type", () => {
+  it("hands the app's union to onChange for a clicked swatch", async () => {
+    const chosen: Accent[] = [];
+    render(<TypedHarness onChange={(accent) => chosen.push(accent)} />);
+
+    await userEvent.click(swatch("Teal"));
+
+    expect(chosen).toEqual(["teal"]);
+    expect(swatch("Teal")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("offers System and the app's hues only", () => {
+    render(<TypedHarness onChange={() => undefined} />);
+
+    expect(names()).toEqual(["System", "Teal", "Pink"]);
+  });
+});
+
 describe("accentHueToken", () => {
   it("names the custom property of a hue", () => {
     expect(accentHueToken("teal")).toBe("--accent-hue-teal");

@@ -44,6 +44,64 @@ describe("useDebounced", () => {
     expect(result.current).toBe("tul");
   });
 
+  describe("with maxWaitMs", () => {
+    type Props = { value: string; maxWaitMs?: number };
+    const setup = (maxWaitMs?: number) => {
+      const hook = renderHook(({ value, maxWaitMs: max }: Props) => useDebounced(value, 300, { maxWaitMs: max }), {
+        initialProps: { value: "v0", maxWaitMs },
+      });
+      const typeEvery100 = async (from: number, to: number) => {
+        for (let n = from; n <= to; n++) {
+          hook.rerender({ value: `v${n}`, maxWaitMs });
+          if (n < to) await wait(100);
+        }
+      };
+      return { ...hook, typeEvery100 };
+    };
+
+    it("never settles while changes keep coming faster than ms without it", async () => {
+      const { result, typeEvery100 } = setup();
+
+      await typeEvery100(1, 12);
+
+      expect(result.current).toBe("v0");
+    });
+
+    it("settles on the latest value 600ms after the first change while changes keep coming", async () => {
+      const { result, typeEvery100 } = setup(600);
+
+      await typeEvery100(1, 6);
+      expect(result.current).toBe("v0");
+      await wait(100);
+
+      expect(result.current).toBe("v6");
+    });
+
+    it("counts the next max wait from the first change after a settle", async () => {
+      const { result, typeEvery100 } = setup(600);
+      await typeEvery100(1, 6);
+      await wait(100);
+      expect(result.current).toBe("v6");
+
+      await typeEvery100(7, 12);
+      expect(result.current).toBe("v6");
+      await wait(100);
+
+      expect(result.current).toBe("v12");
+    });
+
+    it("settles a single change after ms", async () => {
+      const { result, rerender } = setup(600);
+
+      rerender({ value: "v1", maxWaitMs: 600 });
+      await wait(299);
+      expect(result.current).toBe("v0");
+      await wait(1);
+
+      expect(result.current).toBe("v1");
+    });
+  });
+
   it("does not restart for a new object with equal content", async () => {
     const { result, rerender } = renderHook(({ value }) => useDebounced(value, 300), { initialProps: { value: { text: "tulips", tags: ["bulb"] } } });
 

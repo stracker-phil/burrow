@@ -26,7 +26,7 @@ Three conventions hold for every piece:
 | `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `cancel?`, `defaultButton?`, `items?`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `texts` |
 | `resetConfirm()` | Answers an open question with `false`; for test setup | |
 | `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel, Escape or a press on the scrim. A blank field disables the action; a new prompt answers the open one with `null` | `{ title, label?, value?, action, dismissOnScrim?, attributes? }`; the host takes `texts: { cancel }` |
-| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`, `attributes`. A popover with `.scroller` scrolls; any other clips to its radius |
+| `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; where it does not fit below the point it opens above the `anchor`, or above the point without one; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`, `attributes`. A popover with `.scroller` scrolls; any other clips to its radius |
 | `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, errors get a title and a Details toggle; the shadows lie under the whole stack, so none falls on a neighbor | `texts: { somethingWrong, details, hideDetails, dismiss }` |
 | `dismissToast(id)`, `shownToasts()`, `useToasts()`, `resetToasts()` | The toast store | |
@@ -86,8 +86,8 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `useGlide(rowRef, scope?)` | A row's children glide to a new place; a new child fades in |
 | `useHeightGlide(rowRef, state)` | Children glide to a new height when `state` changes |
 | `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place, measured in the list's content, so the ref may go on the scroller itself; `anchor: "bottom"`, `whenRowsChange` |
-| `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class |
-| `motionMs(token)` | A motion token's duration in ms (0 under reduced motion) |
+| `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class: as long as `--motion-highlight` (1200ms where no stylesheet sets it) |
+| `motionMs(token)` | A motion token's duration in ms (0 under reduced motion): `--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight` |
 
 ## Keys (`keys/`)
 
@@ -127,7 +127,7 @@ useEffect(() => installPageKeys(), []);
 | `registerPageScope({ id, parent?, label, isActive })`, `getPageScope(id)`, `activePageScopes()` | Where a command's key works. A scope is active only while its ancestors are; a command without a scope works in the whole window |
 | `setBindingOverrides(overrides)` | The owner's bindings by command id, replacing the earlier set; `null` means no key |
 | `bindingOf(id, custom?)`, `useBindingLabel(id)`, `withKey(text, id)` | The effective binding in stored form; its label (`⇧⌘K`), live, for buttons and tooltips; a text with the key appended, `Toggle Sidebar (⌃⌘S)` |
-| `setMenuKeys(keys)` | The keys of commands that live in the native menu, by command id (accelerators in any spelling), replacing the earlier set: `useBindingLabel`, `withKey` and `data-command` tooltips show them for an id that is no page command |
+| `setMenuKeys(keys)` | The keys of commands that live in the native menu, by command id (accelerators in any spelling), replacing the earlier set: `useBindingLabel`, `withKey` and `data-command` tooltips show them for an id that is no page command, and for a page command without a key of its own whose menu item (`page:<id>`) has one |
 | `bindingHolders(id, binding, custom?)` | The other commands that hold a binding in an overlapping scope, for the Shortcuts page's "already used by"; commands declared `exclusiveWith` each other share a key without a clash |
 | `pageCommandForKey(event)` | The enabled command bound to exactly this key press; the innermost active scope wins |
 | `installPageKeys()`, `handlePageKeydown(event)` | Routes the window's keys to the commands by `keyVerdict` (capture phase); returns the remover |
@@ -153,13 +153,13 @@ const pages: SettingsPage[] = [
 | `SettingsWindow` | The shell: the page list with its search field, the title strip, the current page. `page` is a page id or `<page>/<detail>` and is the app's state; `reveal={{ row }}` scrolls to a row and washes it once (a new object asks again); each page's nav button carries `data-page="<id>"` and each row `data-anchor`, for an app's automation; `navFooter` is a node fixed at the foot of the page list, outside its scroller and its search (a profile, a status). A picked search hit keeps its wash when the app clears `reveal` on a page change; a new `reveal` object goes before it |
 | `useOpenSettings()` | Opens a page or detail by its address from inside a page, for a row of the app's own that drills down as `DrillRow` does (one with a tile or buttons beside it) |
 | `focusSettingsSearch()` | Focuses the search field and selects its text, for an app whose ⌘F arrives from the menu; false when no Settings window is mounted |
-| `SettingsPage` | `id`, `title`, `icon?`, `group?` (runs of the same group share a heading), `intro?`, `keywords?`, `component`, `rows?` (its search index), `detail?` (`title(id)` and a component for a drill-down page with a Back control) |
+| `SettingsPage` | `id`, `title`, `icon?`, `group?` (runs of the same group share a heading), `intro?`, `keywords?`, `component`, `rows?` (its search index), `detail?` (`title(id)` and a component for a drill-down page with a Back control), `attributes?` (`data-*` on its item in the page list) |
 | `SettingsRow` | One index entry: `id` (the row's `anchor`), `title` (its label), `keywords?`, `under?` (the row to reveal while this one is not on the page) |
 | `searchSettings(pages, query)`, `resolveSettingsTarget(pages, id)` | The ranked page and row hits for a query; the page and row an id from outside (`app:settings:<id>`) stands for |
 | `settingsIndexProblems(rendered, rows)` | For an app's test: what differs between a rendered page and its index (an anchor without an entry, an entry without its row, a title that is not the label). Empty when they agree |
 | `Group`, `Row`, `Switch`, `SwitchInput`, `SegmentedRow`, `DrillRow` | A page's blocks: an inset group with an optional heading (`list` for rows that come from data and have no index entries); a row with label and description left and its control right (`anchor` for the search, `icon`, `nested` to indent it under the switch above); a switch row (`<input type="checkbox" role="switch">`; `SwitchInput`'s `readOnly` shows a value that can't change at full strength, unlike `disabled`); a row that opens a detail page |
 | `SettingsFilter` | A filter field for the top of a long page: `value`, `onChange`, `label`; Escape clears it first |
-| `TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere. `NumberField` without both `min` and `max` checks only for a whole number and leaves the limits to the app's save |
+| `TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere. `NumberField` without both `min` and `max` checks only for a whole number and leaves the limits to the app's save. `DraftField` takes a `className` for its wrapper, for a field outside a settings row |
 | `useDraft({ value, onCommit, check?, required?, commitSteps? })` | The same behavior for an app's own input: spread `onChange`, `onBlur` and `onKeyDown` on it, show `text`, and `error` below it |
 | `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
 | | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
@@ -206,7 +206,7 @@ Rows, not a page: which of them an app shows and in which groups differs.
 |---|---|
 | `AppearanceRow` | `value`, `onChange`; Automatic, Light and Dark as a segmented control, or `look="tiles"` as miniature windows (Automatic is half light, half dark). `options` adds or relabels choices |
 | `SchemePicker` | `label`, `value`, `schemes` (`{ id, label }`), `onChange`: tiles for the scheme of one macOS mode |
-| `AccentRow` | `value`, `onChange`; the System swatch first (`withSystem={false}` leaves it out), then `hues` (default `ACCENT_HUES`: orange, gold, red, magenta, purple, indigo, blue, teal, graphite). `names` for translated hue names |
+| `AccentRow` | `value`, `onChange`; the System swatch first (`withSystem={false}` leaves it out), then `hues` (default `ACCENT_HUES`: orange, gold, red, magenta, purple, indigo, blue, teal, graphite). `names` for translated hue names. Generic over the app's accent type (`AccentRow<Accent>`), so `onChange` hands back that type |
 | `TextSizeRow` | `value`, `onChange`; `TEXT_SIZES` (small 12/11, medium 13/12, large 15/14 px) in the shape `applyTextSize` takes |
 
 Two things the app's palette supplies for them. A swatch is filled with `--accent-hue-<hue>`
@@ -341,7 +341,7 @@ they would beat `@layer burrow`. It reads the contract's colors and the metrics;
 |---|---|
 | `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
-| `useDebounced(value, ms)` | The value once it has stopped changing for `ms` |
+| `useDebounced(value, ms, { maxWaitMs }?)` | The value once it has stopped changing for `ms`, or at most `maxWaitMs` after the first change it has not settled yet, so steady typing still sends |
 | `useAutosave({ delayMs, maxWaitMs?, save, onError })` → `{ change, flush, reset, isDirty }` | Saves a draft `delayMs` after its last change, and during steady changes at least every `maxWaitMs`; saves run one at a time, a failed one stays dirty and is tried again with the next change or `flush` |
 | `useApiResult(key, fetcher, { toError?, onError?, keepData?, delayMs? })` → `{ state, data, error, reload }` | For an app without TanStack Query: fetches whenever `key` changes (`null` fetches nothing), drops a reply for a superseded key or after unmount; `keepData` keeps the last data while the next key loads |
 | `useAutoGrow(ref, value)` | Fits a text area's height to its text whenever `value` changes; its CSS `min-height` and `max-height` still bound it, so a long text scrolls past the max |

@@ -129,6 +129,24 @@ describe("shared stylesheets", () => {
   });
 });
 
+describe("shared stylesheet rules", () => {
+  it("name no Inter font in --font-ui", () => {
+    const base = stripComments(readText(join(stylesDir, "base.css")));
+    const declaration = base.match(/--font-ui\s*:([^;]*);/)?.[1];
+
+    expect(declaration).toBeDefined();
+    expect(declaration).not.toMatch(/inter(?![\w-])/i);
+  });
+
+  it("keep a disabled control inside a disabled settings row at full opacity", () => {
+    const settings = stripComments(readText(join(root, "ui/src/settings/settings.css")));
+    const rule = settings.match(/\.settings-row\[data-disabled\]\s+\.settings-row__control\s+:disabled\s*\{([^}]*)\}/)?.[1];
+
+    expect(rule).toBeDefined();
+    expect(rule).toMatch(/opacity\s*:\s*1\s*;?/);
+  });
+});
+
 describe("PALETTE_TOKENS", () => {
   it("lists no token twice", () => {
     const duplicates = palette.filter((name, index) => palette.indexOf(name) !== index);

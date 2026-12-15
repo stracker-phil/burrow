@@ -34,10 +34,19 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
   const firstId = rows[0]?.id;
   const shown = rowsKey(rows);
 
-  // Also when the rows change under the same highlight.
+  // A row the pointer highlighted is under the pointer already: scrolling to it would move the list under a
+  // hover (stable controls). Key moves and new rows scroll.
+  const pointed = useRef<{ id: string; shown: string } | null>(null);
+  const highlightByPointer = (row: PaletteRow) => {
+    pointed.current = { id: row.id, shown };
+    onHighlight(row);
+  };
+
   useEffect(() => {
     const list = ref.current;
-    if (!list) return;
+    const underPointer = pointed.current?.id === activeId && pointed.current?.shown === shown;
+    if (!list || underPointer) return;
+    pointed.current = null;
     // Back at the first row its caption shows too.
     if (activeId === undefined || activeId === firstId) list.scrollTop = 0;
     else list.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
@@ -60,7 +69,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
               </div>
             )}
             {section.rows.map((row) => (
-              <Row key={row.id} row={row} domId={rowDomId(id, rows, row)} active={row.id === activeId} onHighlight={onHighlight} onRun={onRun} />
+              <Row key={row.id} row={row} domId={rowDomId(id, rows, row)} active={row.id === activeId} onHighlight={highlightByPointer} onRun={onRun} />
             ))}
           </div>
         );

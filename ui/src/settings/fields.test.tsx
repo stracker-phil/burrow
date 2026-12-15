@@ -38,6 +38,13 @@ describe("DraftField", () => {
     expect(screen.getByRole("textbox", { name: "Server" })).toHaveValue("example.com");
   });
 
+  it("adds the app's class to the field's wrapper beside its own", () => {
+    render(<DraftField aria-label="Server" className="server-field" value="example.com" onCommit={() => undefined} />);
+
+    const wrapper = screen.getByRole("textbox", { name: "Server" }).closest(".settings-field");
+    expect(wrapper).toHaveClass("settings-field", "server-field");
+  });
+
   it("shows a unit after the field", () => {
     render(<DraftField aria-label="Timeout" value="30" suffix="seconds" onCommit={() => undefined} />);
 

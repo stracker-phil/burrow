@@ -3,9 +3,9 @@ import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionMs, useFlash, useGlide, useHeightGlide, useListGlide, usePresence } from "../index";
 
-type Token = "--motion-fast" | "--motion-base" | "--motion-slow";
+type Token = "--motion-fast" | "--motion-base" | "--motion-slow" | "--motion-highlight";
 
-const TOKENS: Token[] = ["--motion-fast", "--motion-base", "--motion-slow"];
+const TOKENS: Token[] = ["--motion-fast", "--motion-base", "--motion-slow", "--motion-highlight"];
 
 function setToken(token: Token, value: string) {
   document.documentElement.style.setProperty(token, value);
@@ -36,6 +36,12 @@ describe("motionMs", () => {
     setToken("--motion-base", value);
 
     expect(motionMs("--motion-base")).toBe(expected);
+  });
+
+  it("reads the highlight token", () => {
+    setToken("--motion-highlight", "300ms");
+
+    expect(motionMs("--motion-highlight")).toBe(300);
   });
 
   it("is 0 for a token the stylesheet does not define", () => {
@@ -138,6 +144,29 @@ describe("useFlash", () => {
     advance(1100);
     expect(result.current).toBe(true);
     advance(150);
+    expect(result.current).toBe(false);
+  });
+
+  it("flashes for as long as the document's --motion-highlight says", () => {
+    setToken("--motion-highlight", "300ms");
+    const { result, rerender } = render("2026-10-28T10:00:00.000Z");
+
+    rerender({ value: "2026-10-28T11:00:00.000Z" });
+
+    advance(250);
+    expect(result.current).toBe(true);
+    advance(60);
+    expect(result.current).toBe(false);
+  });
+
+  it("flashes for 1200 ms when no stylesheet sets --motion-highlight", () => {
+    const { result, rerender } = render("2026-10-28T10:00:00.000Z");
+
+    rerender({ value: "2026-10-28T11:00:00.000Z" });
+
+    advance(1150);
+    expect(result.current).toBe(true);
+    advance(100);
     expect(result.current).toBe(false);
   });
 

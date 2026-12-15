@@ -26,6 +26,7 @@ interface ItemProps extends SettingsMatch {
 function NavItem({ page, row, current, onPick }: ItemProps) {
   return (
     <button
+      {...(row ? undefined : page.attributes)}
       type="button"
       className={row ? "settings-nav__item settings-nav__item--row" : "settings-nav__item"}
       aria-label={row ? `${row.title}, ${page.title}` : undefined}

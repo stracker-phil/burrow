@@ -27,12 +27,13 @@ function wheelOf(hues: readonly string[]): string {
 
 const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
-export interface AccentRowProps {
+/** `T` is the app's accent type: its hues plus `SYSTEM_ACCENT` when the row shows the system swatch. */
+export interface AccentRowProps<T extends string = string> {
   /** A hue, or `SYSTEM_ACCENT`; null while the settings load. */
-  value: string | null;
-  onChange: (accent: string) => void;
+  value: T | null;
+  onChange: (accent: T) => void;
   /** The hues offered; the family's nine without it. */
-  hues?: readonly string[];
+  hues?: readonly T[];
   /** A first swatch for the macOS accent color; shown unless set to false. */
   withSystem?: boolean;
   /** What a swatch is called (a translation); the capitalized hue without one. */
@@ -46,11 +47,11 @@ export interface AccentRowProps {
 
 /** The accent as a row of swatches, the chosen one ringed; the arrow keys move the choice. A swatch takes
  *  its color from the app's palette (`accentHueToken`). */
-export function AccentRow({ value, onChange, hues = ACCENT_HUES, withSystem = true, names, label, description, anchor, texts }: AccentRowProps) {
+export function AccentRow<T extends string = string>({ value, onChange, hues = ACCENT_HUES as readonly string[] as readonly T[], withSystem = true, names, label, description, anchor, texts }: AccentRowProps<T>) {
   const text = textsOf(APPEARANCE_TEXTS, texts);
   const name = label ?? text.accent;
-  const swatches: { id: string; name: string; style: CSSProperties }[] = [
-    ...(withSystem ? [{ id: SYSTEM_ACCENT, name: names?.[SYSTEM_ACCENT] ?? text.systemAccent, style: { background: wheelOf(hues) } }] : []),
+  const swatches: { id: T; name: string; style: CSSProperties }[] = [
+    ...(withSystem ? [{ id: SYSTEM_ACCENT as T, name: names?.[SYSTEM_ACCENT] ?? text.systemAccent, style: { background: wheelOf(hues) } }] : []),
     ...hues.map((hue) => ({ id: hue, name: names?.[hue] ?? capitalize(hue), style: { background: `var(${accentHueToken(hue)})` } })),
   ];
   const anyChecked = swatches.some((swatch) => swatch.id === value);

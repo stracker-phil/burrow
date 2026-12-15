@@ -107,8 +107,12 @@ export function setMenuKeys(next: BindingOverrides) {
   changed();
 }
 
-/** The key a control shows for `id`: a registered page command's, else the native menu's. */
-export const shownBindingOf = (id: string): string | null => (commands.has(keyOwner(id)) ? bindingOf(id) : stored(menuKeys[id]));
+/** The key a control shows for `id`: a registered page command's, else the native menu's, under the id or, for
+ *  a page command whose key is a menu accelerator, under its `page:<id>` menu item. */
+export function shownBindingOf(id: string): string | null {
+  if (!commands.has(keyOwner(id))) return stored(menuKeys[id]);
+  return bindingOf(id) ?? stored(menuKeys[`page:${id}`]);
+}
 
 const exclusive = (a: PageCommand, b: PageCommand) => !!a.exclusiveWith?.includes(b.id) || !!b.exclusiveWith?.includes(a.id);
 
