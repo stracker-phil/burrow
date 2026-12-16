@@ -7,6 +7,7 @@ import { Annotation, Compartment, EditorState, Transaction, type Extension } fro
 import { EditorView, keymap, placeholder as placeholderText, type Command, type KeyBinding } from "@codemirror/view";
 import { taskBox, textChange, toggleLink, toggleTask, toggleUnderline, toggleWrap, type Edit } from "./edits";
 import { blockQuotes, DEFAULT_HIGHLIGHT, editorTheme } from "./look";
+import { classNames } from "../classNames";
 
 /** The formatting keys, in CodeMirror's notation (`Mod-b`); null leaves the action without a key. */
 export interface MarkdownKeys {
@@ -235,5 +236,5 @@ export function MarkdownEditor({
 
   useImperativeHandle(ref, () => ({ focus: () => view.current?.focus(), requestMeasure: () => view.current?.requestMeasure() }), []);
 
-  return <div ref={parent} className={["markdown-editor", className].filter(Boolean).join(" ")} />;
+  return <div ref={parent} className={classNames("markdown-editor", className)} />;
 }

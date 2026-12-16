@@ -774,6 +774,70 @@ describe("Menu", () => {
     });
   });
 
+  describe("a row with disabled: true", () => {
+    const rows = (choose: (text: string) => void): MenuEntry[] => [
+      { text: "Archive", run: () => choose("Archive") },
+      { text: "Log", disabled: true, run: () => choose("Log") },
+      { text: "Export", run: () => choose("Export") },
+    ];
+
+    it("is marked aria-disabled and an enabled one is not", () => {
+      render(<MenuHost />);
+
+      show([{ text: "Delete", disabled: true }, { text: "Open" }]);
+
+      expect(row("Delete")).toHaveAttribute("aria-disabled", "true");
+      expect(row("Open")).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("is not chosen by a click and the menu stays open", async () => {
+      render(<Harness entries={rows} />);
+      await userEvent.click(opener());
+
+      await userEvent.click(row("Log"));
+
+      expect(screen.getByText("Chose nothing")).toBeInTheDocument();
+      expect(menu()).toBeInTheDocument();
+    });
+
+    it("is skipped by the arrow keys in both directions", async () => {
+      render(<Harness entries={rows} />);
+      await userEvent.click(opener());
+
+      await userEvent.keyboard("{ArrowDown}");
+      expect(row("Export")).toHaveFocus();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(row("Archive")).toHaveFocus();
+    });
+
+    it("is not the row a button's menu starts on", async () => {
+      render(<Harness entries={() => [{ text: "Archive", disabled: true }, { text: "Export" }]} />);
+
+      await userEvent.click(opener());
+
+      expect(row("Export")).toHaveFocus();
+    });
+
+    it("still behaves the same with the deprecated enabled: false", async () => {
+      render(
+        <Harness
+          entries={(choose) => [
+            { text: "Archive", run: () => choose("Archive") },
+            { text: "Log", enabled: false, run: () => choose("Log") },
+            { text: "Export", run: () => choose("Export") },
+          ]}
+        />,
+      );
+      await userEvent.click(opener());
+
+      expect(row("Log")).toHaveAttribute("aria-disabled", "true");
+      await userEvent.keyboard("{ArrowDown}");
+      expect(row("Export")).toHaveFocus();
+      await userEvent.click(row("Log"));
+      expect(screen.getByText("Chose nothing")).toBeInTheDocument();
+    });
+  });
+
   describe("search", () => {
     const team: MenuEntry[] = [{ caption: "Team" }, { text: "Alex Morgan" }, { text: "Sam Lee" }, "separator", { text: "Unassigned" }];
     const showSearch = (entries: MenuEntry[] = team, at: MenuAt = { x: 20, y: 30 }) => show(entries, at, "People", { search: "Search people" });

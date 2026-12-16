@@ -7,22 +7,44 @@ describe("PanelFooter", () => {
   it("shows the status", () => {
     render(<PanelFooter status="Saved" />);
 
-    expect(screen.getByText("Saved")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status")).not.toHaveAttribute("data-tone");
+  });
+
+  it("keeps the status region while there is nothing to say", () => {
+    render(<PanelFooter />);
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("shows the error in the status region, announced assertively, in place of the status", () => {
+    render(<PanelFooter status="Saved" error="Could not reach the disk" />);
+
+    const region = screen.getByRole("status");
+    expect(region).toHaveTextContent("Could not reach the disk");
+    expect(region).toHaveAttribute("aria-live", "assertive");
+    expect(region).toHaveAttribute("data-tone", "error");
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("shows the error as an alert in place of the status", () => {
-    render(<PanelFooter status="Saved" error="Could not reach the disk" />);
+  it("puts the error into the same region the status was in", () => {
+    const { rerender } = render(<PanelFooter status="Saved" />);
+    const region = screen.getByRole("status");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the disk");
-    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    rerender(<PanelFooter status="Saved" error="Could not reach the disk" />);
+
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region).toHaveTextContent("Could not reach the disk");
   });
 
   it("shows the status again for a null error", () => {
     render(<PanelFooter status="Saved" error={null} />);
 
-    expect(screen.getByText("Saved")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("status")).not.toHaveAttribute("data-tone");
   });
 
   it("renders its children between the status and the hints", () => {

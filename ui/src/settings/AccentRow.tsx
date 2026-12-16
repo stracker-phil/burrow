@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SYSTEM_ACCENT } from "../theme/theme";
-import { textsOf } from "../texts";
+import { capitalize, textsOf } from "../texts";
 import { APPEARANCE_TEXTS, type AppearanceTexts } from "./AppearanceRow";
 import { Row } from "./blocks";
 import { onRadioGroupKeyDown, radioTabIndex } from "../radio/radioKeys";
@@ -25,7 +25,6 @@ function wheelOf(hues: readonly string[]): string {
   return `conic-gradient(${[...stops, stops[0]].map((hue) => `var(${accentHueToken(hue)})`).join(", ")})`;
 }
 
-const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
 /** `T` is the app's accent type: its hues plus `SYSTEM_ACCENT` when the row shows the system swatch. */
 export interface AccentRowProps<T extends string = string> {
@@ -37,8 +36,10 @@ export interface AccentRowProps<T extends string = string> {
   /** A first swatch for the macOS accent color; shown unless set to false. */
   withSystem?: boolean;
   /** What a swatch is called (a translation); the capitalized hue without one. */
+  labels?: Partial<Record<string, string>>;
+  /** @deprecated Use `labels`. */
   names?: Partial<Record<string, string>>;
-  /** The row's label; "Accent color" without it. */
+  /** @deprecated Use `texts.accent`. */
   label?: string;
   description?: ReactNode;
   anchor?: string;
@@ -47,12 +48,13 @@ export interface AccentRowProps<T extends string = string> {
 
 /** The accent as a row of swatches, the chosen one ringed; the arrow keys move the choice. A swatch takes
  *  its color from the app's palette (`accentHueToken`). */
-export function AccentRow<T extends string = string>({ value, onChange, hues = ACCENT_HUES as readonly string[] as readonly T[], withSystem = true, names, label, description, anchor, texts }: AccentRowProps<T>) {
+export function AccentRow<T extends string = string>({ value, onChange, hues = ACCENT_HUES as readonly string[] as readonly T[], withSystem = true, labels, names, label, description, anchor, texts }: AccentRowProps<T>) {
   const text = textsOf(APPEARANCE_TEXTS, texts);
   const name = label ?? text.accent;
+  const swatchLabels = labels ?? names;
   const swatches: { id: T; name: string; style: CSSProperties }[] = [
-    ...(withSystem ? [{ id: SYSTEM_ACCENT as T, name: names?.[SYSTEM_ACCENT] ?? text.systemAccent, style: { background: wheelOf(hues) } }] : []),
-    ...hues.map((hue) => ({ id: hue, name: names?.[hue] ?? capitalize(hue), style: { background: `var(${accentHueToken(hue)})` } })),
+    ...(withSystem ? [{ id: SYSTEM_ACCENT as T, name: swatchLabels?.[SYSTEM_ACCENT] ?? text.systemAccent, style: { background: wheelOf(hues) } }] : []),
+    ...hues.map((hue) => ({ id: hue, name: swatchLabels?.[hue] ?? capitalize(hue), style: { background: `var(${accentHueToken(hue)})` } })),
   ];
   const anyChecked = swatches.some((swatch) => swatch.id === value);
   return (

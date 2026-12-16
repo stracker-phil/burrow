@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { DataAttributes } from "../attributes";
 import { returnFocusIfLost } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
+import { classNames } from "../classNames";
+import { FOCUSABLE } from "../focusable";
+import { isRecordingTarget } from "../keys/dispatch";
 
 export interface PopoverProps {
   label: string;
@@ -38,10 +41,6 @@ function placeAt(atTop: number, height: number, anchorTop: number | undefined): 
   if (!fitsBelow && fitsAbove) return { top: above, opensAbove: true };
   return { top: Math.max(EDGE, Math.min(atTop, bottom - height)), opensAbove: false };
 }
-
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
-const isRecording = (target: EventTarget | null) => target instanceof Element && target.closest("[data-recording]") !== null;
 
 /** A panel under its button, or at a point. Escape and a press outside close it; focus moves in and goes back to the button
  *  when it closes. A popover that would reach past its boundary opens toward the other side of its button
@@ -96,7 +95,7 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
   useEffect(() => {
     if (leaving) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || isRecording(e.target) || !isTopOverlay(ref.current)) return;
+      if (e.key !== "Escape" || e.isComposing || isRecordingTarget(e.target) || !isTopOverlay(ref.current)) return;
       e.stopPropagation();
       onCloseRef.current();
     };
@@ -117,7 +116,7 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     <div
       {...attributes}
       ref={ref}
-      className={["popover", at && "popover--at", className].filter(Boolean).join(" ")}
+      className={classNames("popover", at && "popover--at", className)}
       style={style}
       role="dialog"
       aria-label={label}

@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { textsOf } from "../texts";
 import { Row } from "./blocks";
 import { useDraft, type FieldCommit } from "./useDraft";
+import { classNames } from "../classNames";
 
 export interface FieldTexts {
   /** The message for a number that is not whole or outside its range. */
@@ -66,7 +67,7 @@ function Field({ value, onCommit, id, className: extraClass, placeholder, requir
     commitSteps: !!range,
     check: range && ((text) => (inRange(text, range) ? null : range.message)),
   });
-  const className = [
+  const className = classNames(
     "input",
     "settings-field__input",
     range && "settings-field__input--number",
@@ -75,9 +76,7 @@ function Field({ value, onCommit, id, className: extraClass, placeholder, requir
     wide && "settings-field__input--wide",
     mono && "input--mono",
     bare && extraClass,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
   const field = (
     <>
       <input

@@ -1,6 +1,8 @@
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, type Ref } from "react";
-import { keyCaps, rowsKey, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
+import { rowsKey, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
+import { classNames } from "../classNames";
+import { KeycapList, keyCaps } from "../keys/KeyCaps";
 
 /** Sized with the row's text, so a text size setting scales it. */
 const CHECK = "1.15em";
@@ -39,7 +41,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
   // Every row keeps a slot once one row fills it, so the titles and the keys line up.
   const leads = rows.some((row) => row.icon !== undefined);
   const checks = rows.some((row) => row.checked !== undefined);
-  const classes = ["palette__list", leads && "palette__list--leads", checks && "palette__list--checks", "scroller"].filter(Boolean).join(" ");
+  const classes = classNames("palette__list", leads && "palette__list--leads", checks && "palette__list--checks", "scroller");
   const activeId = active?.id;
   const firstId = rows[0]?.id;
   const shown = rowsKey(rows);
@@ -134,11 +136,7 @@ function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
       {row.meta !== undefined && <span className="palette__meta">{row.meta}</span>}
       {row.keys && (
         <span className="palette__keys">
-          {keyCaps(row.keys).map((cap, at) => (
-            <kbd key={at} className="keycap">
-              {cap}
-            </kbd>
-          ))}
+          <KeycapList caps={keyCaps(row.keys)} />
         </span>
       )}
       {/* After the keys, in a slot every row of a list with options keeps: a check never moves a text. */}

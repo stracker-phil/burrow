@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { TEXT_SIZES, TextSizeRow } from "../index";
+import { TEXT_SIZES, TextSizeRow, type TextSizeName } from "../index";
 
 describe("TextSizeRow", () => {
   it("offers Small, Medium and Large in a radio group named Text size", () => {
@@ -44,6 +44,24 @@ describe("TextSizeRow", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Dense" }));
     expect(onChange).toHaveBeenCalledWith("compact");
+  });
+
+  it("names the sizes by labels", async () => {
+    const onChange = vi.fn();
+    render(<TextSizeRow value="cozy" sizes={[{ id: "compact" }, { id: "cozy" }]} labels={{ compact: "Dense", cozy: "Cozy" }} onChange={onChange} />);
+
+    expect(within(screen.getByRole("radiogroup", { name: "Text size" })).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Dense", "Cozy"]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "Dense" }));
+    expect(onChange).toHaveBeenCalledWith("compact");
+  });
+
+  it("prefers labels to names when both are given", () => {
+    render(<TextSizeRow<TextSizeName> value="medium" labels={{ small: "Klein" }} names={{ small: "Winzig", large: "Groß" }} onChange={() => undefined} />);
+
+    expect(screen.getByRole("radio", { name: "Klein" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Winzig" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Groß" })).not.toBeInTheDocument();
   });
 
   it("names the row by the label prop, then by the app's texts", () => {

@@ -56,7 +56,7 @@ function ToastItem({ toast, gone, texts }: Slot & { texts: ToastTexts }) {
   const [headline, ...rest] = toast.kind === "error" ? errorLines(toast.message) : [toast.message];
   const role = gone ? undefined : toast.kind === "error" ? "alert" : "status";
   return (
-    <div ref={ref} data-glide={toast.id} className={`toast toast--${toast.kind}${gone ? " toast--gone" : ""}`} role={role} aria-hidden={gone || undefined}>
+    <div ref={ref} data-glide={toast.id} className={`toast toast--${toast.kind}`} role={role} aria-hidden={gone || undefined}>
       {/* Above the message, so opening it moves nothing on the toast's line. */}
       {details && <pre className="toast__details scroller">{rest.join("\n")}</pre>}
       <div className="toast__line">

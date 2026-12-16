@@ -14,7 +14,9 @@ release collects under **Unreleased**.
   rows (from TimeTracker); `MenuSpec::flat(entries)` puts its entries at the top level, for a flat tray menu
   (from Daybook).
 - `@burrow/ui`: `PanelList.highlight`, `PanelOption.keys`/`narrowKeys`/`leadTone` (from Daybook);
-  `DraftField` takes `type="number"` with `min`/`max`, `texts` and `bare` (from Daybook).
+  `DraftField` takes `type="number"` with `min`/`max`, `texts` and `bare` (from Daybook); `MenuItem.disabled`,
+  `AccentRow`/`TextSizeRow` `labels`, `Confirmation.id` and the `DebounceOptions` type, so props read alike
+  across components.
 
 ### Behavior changes
 
@@ -45,6 +47,8 @@ release collects under **Unreleased**.
     rather than telling its caller "cancelled" after the action ran.
   - `SwitchInput readOnly` stays enabled and focusable (`aria-readonly`); a click doesn't change it.
     Check: a read-only switch in Settings is reached by Tab.
+- `PanelFooter` keeps its status region mounted while empty, so the first status is announced too; an error
+  is announced at once in the same region. A `Popover` whose first control is a link focuses the link.
 - A Status row with a long detail keeps its value: the label takes at least half the row and wraps, the
   value is cut past that. Check: Settings → Status with a long description.
 
@@ -67,6 +71,11 @@ release collects under **Unreleased**.
 - `pending::NoReply::Dropped` is gone (it could not happen): drop its match arm.
 - `keybindings::KeyOverrides` is gone as a second path: import `keys::KeyOverrides`. `keys::Chord` has no
   `Default`; build one with `Chord::parse`.
+- Deprecated, still working: `MenuItem.enabled: false` (use `disabled: true`), `AccentRow`/`TextSizeRow`
+  `names` (use `labels`) and the `label` of `AppearanceRow`/`AccentRow`/`TextSizeRow` (use `texts.mode`,
+  `texts.accent`, `texts.textSize`).
+- The classes `toast--gone` and `panel__status--error` are gone: app CSS reads `.toast[aria-hidden="true"]`
+  and `.panel__status[data-tone="error"]` (no app styles them today).
 - An app that named its usage log's commands itself (Daybook's `command_id`, Claude Manager's own cut) calls
   `burrow_tauri::usage::name_commands_by(app, |id| bus.registered_id(id).map(Into::into))` once the bus is
   managed and drops its own naming.

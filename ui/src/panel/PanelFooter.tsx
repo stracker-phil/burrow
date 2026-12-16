@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DataAttributes } from "../attributes";
-import { DRAG_REGION, join } from "./parts";
+import { KeycapList } from "../keys/KeyCaps";
+import { DRAG_REGION } from "./parts";
 
 export interface PanelHint {
   /** One cap per key: `["⌘", "L"]`, `["↑", "↓"]`, `["esc"]`. */
@@ -15,11 +16,7 @@ export interface PanelHint {
 export function PanelHintItem({ keys, label, onClick, disabled }: PanelHint) {
   const content = (
     <>
-      {keys.map((key, at) => (
-        <kbd key={at} className="keycap">
-          {key}
-        </kbd>
-      ))}
+      <KeycapList caps={keys} />
       <span>{label}</span>
     </>
   );
@@ -47,7 +44,8 @@ export interface PanelFooterProps {
 export function PanelFooter({ hints = [], status, error, children, attributes }: PanelFooterProps) {
   return (
     <div {...attributes} {...DRAG_REGION} className="palette__footer">
-      <div className={join("panel__status", !!error && "panel__status--error")} role={error ? "alert" : undefined}>
+      {/* Mounted while empty too: a live region only announces changes it was there for. */}
+      <div className="panel__status" role="status" aria-live={error ? "assertive" : "polite"} data-tone={error ? "error" : undefined}>
         {error || status}
       </div>
       {children}

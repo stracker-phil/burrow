@@ -3,3 +3,5 @@
 export function textsOf<T extends object>(defaults: T, given: Partial<T> | undefined): T {
   return given ? { ...defaults, ...given } : defaults;
 }
+
+export const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);

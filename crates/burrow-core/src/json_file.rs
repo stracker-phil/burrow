@@ -180,36 +180,29 @@ impl JsonFile {
 
     fn copy_aside(&self, label: &str) -> std::io::Result<PathBuf> {
         let content = fs::read(&self.path)?;
-        let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S");
-        let mut backup = self.sibling(&format!("{stamp}.{label}"));
-        let mut n = 1;
-        loop {
-            // `create_new` refuses a taken name, a planted link included, so nothing is written through.
-            let created = fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&backup);
-            match created {
-                Ok(mut file) => {
-                    file.write_all(&content)?;
-                    file.sync_all()?;
-                    return Ok(backup);
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                    backup = self.sibling(&format!("{stamp}-{n}.{label}"));
-                    n += 1;
-                }
-                Err(e) => return Err(e),
-            }
+        let (mut file, backup) = self.claim_backup(label)?;
+        let written = file.write_all(&content).and_then(|()| file.sync_all());
+        if let Err(e) = written {
+            let _ = fs::remove_file(&backup);
+            return Err(e);
         }
+        Ok(backup)
     }
 
     /// Moves a broken file aside; the backup's path, or `None` when it stays (and is never saved over).
     fn quarantine(&self, reason: &str) -> Option<PathBuf> {
-        let backup = self.backup_path();
-        match fs::rename(&self.path, &backup) {
-            Ok(()) => {
+        // The claimed name is an empty placeholder the rename replaces.
+        let moved = self.claim_backup("corrupt").and_then(|(_, backup)| {
+            match fs::rename(&self.path, &backup) {
+                Ok(()) => Ok(backup),
+                Err(e) => {
+                    let _ = fs::remove_file(&backup);
+                    Err(e)
+                }
+            }
+        });
+        match moved {
+            Ok(backup) => {
                 log::warn!(
                     "{} is {reason}; moved to {}",
                     self.name(),
@@ -229,17 +222,28 @@ impl JsonFile {
         }
     }
 
-    /// `<name>.<UTC yyyymmddTHHMMSS>.corrupt`, with a counter if that name is taken, so a
-    /// later corruption never replaces an earlier backup.
-    fn backup_path(&self) -> PathBuf {
+    /// Creates `<name>.<UTC yyyymmddTHHMMSS>.<label>` empty and private, with a counter if that name is
+    /// taken, so a later backup never replaces an earlier one. `create_new` refuses a taken name, a
+    /// planted link included, so nothing is written through.
+    fn claim_backup(&self, label: &str) -> std::io::Result<(fs::File, PathBuf)> {
         let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%S");
-        let mut backup = self.sibling(&format!("{stamp}.corrupt"));
+        let mut backup = self.sibling(&format!("{stamp}.{label}"));
         let mut n = 1;
-        while backup.exists() {
-            backup = self.sibling(&format!("{stamp}-{n}.corrupt"));
-            n += 1;
+        loop {
+            let created = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&backup);
+            match created {
+                Ok(file) => return Ok((file, backup)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    backup = self.sibling(&format!("{stamp}-{n}.{label}"));
+                    n += 1;
+                }
+                Err(e) => return Err(e),
+            }
         }
-        backup
     }
 
     /// The file's name for a log line, which never carries the folder.
@@ -457,6 +461,34 @@ mod tests {
             .collect();
         contents.sort();
         assert_eq!(contents, vec!["first", "second"]);
+    }
+
+    #[test]
+    fn quick_successive_quarantines_get_distinct_backups_each_with_its_own_content() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        let file = JsonFile::new(&path);
+        let mut moved = Vec::new();
+
+        for content in ["first", "second", "third"] {
+            fs::write(&path, content).unwrap();
+            let (value, loaded) = file.load_reported::<Doc>();
+            assert_eq!(value, None, "{content}");
+            let Loaded::MovedAside { to } = loaded else {
+                panic!("expected MovedAside for {content}, got {loaded:?}");
+            };
+            moved.push((content, to));
+        }
+
+        let mut names: Vec<&PathBuf> = moved.iter().map(|(_, to)| to).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), 3);
+        for (content, to) in &moved {
+            assert_eq!(fs::read_to_string(to).unwrap(), *content);
+        }
+        assert_eq!(backups(dir.path()).len(), 3);
+        assert!(!path.exists());
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { useContext, useId, type ReactNode } from "react";
 import { SegmentedControl, type SegmentedControlProps } from "../segmented/SegmentedControl";
 import { OpenSettingsContext, useRevealAnchor } from "./reveal";
+import { classNames } from "../classNames";
 
 export interface GroupProps {
   /** The heading above the block; a page with one group may leave it out. */
@@ -46,7 +47,7 @@ export interface RowProps {
 }
 
 const rowClass = (stacked: boolean | undefined, nested: boolean | undefined) =>
-  ["settings-row", stacked && "settings-row--stacked", nested && "settings-row--nested"].filter(Boolean).join(" ");
+  classNames("settings-row", stacked && "settings-row--stacked", nested && "settings-row--nested");
 
 /** One row of a group: label and description on the left, the control (a value, a button, a field) on the right. */
 export function Row({ label, description, anchor, htmlFor, stacked, nested, icon, disabled, children }: RowProps) {

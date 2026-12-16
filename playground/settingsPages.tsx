@@ -109,7 +109,7 @@ export function AppearanceDemoPage() {
         <AppearanceRow anchor="mode" description="Automatic follows macOS." value={mode} onChange={setMode} />
         <AppearanceRow<DemoMode>
           look="tiles"
-          label="Look"
+          texts={{ mode: "Look" }}
           anchor="look"
           description="The same choice as tiles, with one the app adds."
           value={look}

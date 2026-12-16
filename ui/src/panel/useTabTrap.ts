@@ -1,13 +1,5 @@
 import { useEffect, type RefObject } from "react";
-
-const TABBABLE = [
-  "input:not([disabled]):not([type=hidden])",
-  "textarea:not([disabled])",
-  "select:not([disabled])",
-  "button:not([disabled])",
-  "a[href]",
-  '[tabindex]:not([tabindex="-1"])',
-].join(",");
+import { FOCUSABLE } from "../focusable";
 
 const isVisible = (element: HTMLElement) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
 
@@ -25,7 +17,7 @@ export function useTabTrap(root?: RefObject<HTMLElement | null>): void {
       if (event.key !== "Tab" || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
       const scope = root?.current ?? document.body;
-      const stops = [...scope.querySelectorAll<HTMLElement>(TABBABLE)].filter((element) => element.tabIndex >= 0 && isVisible(element));
+      const stops = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.tabIndex >= 0 && isVisible(element));
       if (stops.length === 0) return;
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[nextStop(at, stops.length, event.shiftKey)].focus();

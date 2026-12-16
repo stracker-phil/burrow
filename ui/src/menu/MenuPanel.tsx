@@ -1,9 +1,10 @@
 import { Check, ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ariaKeyShortcuts, chordLabel } from "../keys/chord";
-import { isEnabled, isItem, narrowed, nextEnabled, rowStartingWith, startRow } from "./keys";
+import { isDisabled, isEnabled, isItem, narrowed, nextEnabled, rowStartingWith, startRow } from "./keys";
 import type { MenuEntry, MenuItem } from "./menuState";
 import { place, type Placement } from "./placement";
+import { classNames } from "../classNames";
 
 /** Sized with the row's text, so a text size setting scales it. */
 const ICON = "1.08em";
@@ -172,7 +173,7 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
     <>
       <div
         ref={ref}
-        className={["menu", checks && "menu--checks", mono && "menu--mono", "scroller"].filter(Boolean).join(" ")}
+        className={classNames("menu", checks && "menu--checks", mono && "menu--mono", "scroller")}
         role="menu"
         aria-label={label}
         tabIndex={-1}
@@ -250,8 +251,8 @@ interface RowProps {
 function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
   const choice = item.checked !== undefined;
   const role = !choice ? "menuitem" : item.toggle ? "menuitemcheckbox" : "menuitemradio";
-  const disabled = item.enabled === false;
-  const classes = ["menu__item", item.danger && "menu__item--danger", item.detail && "menu__item--detail"].filter(Boolean).join(" ");
+  const disabled = isDisabled(item);
+  const classes = classNames("menu__item", item.danger && "menu__item--danger", item.detail && "menu__item--detail");
   return (
     <button
       {...item.attributes}

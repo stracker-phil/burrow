@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { DataAttributes } from "../attributes";
 import { clampPaneSize } from "./usePaneSize";
+import { classNames } from "../classNames";
 
 /** How far one arrow key press moves the edge. */
 const KEY_STEP = 16;
@@ -69,7 +70,7 @@ export function Splitter({ axis, paneAfter = false, size, min, max, onResize, on
   return (
     <div
       {...attributes}
-      className={["splitter", `splitter--${axis}`, className].filter(Boolean).join(" ")}
+      className={classNames("splitter", `splitter--${axis}`, className)}
       role="separator"
       tabIndex={0}
       aria-orientation={axis === "x" ? "vertical" : "horizontal"}

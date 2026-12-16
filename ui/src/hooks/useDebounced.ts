@@ -5,14 +5,14 @@ export interface DebounceOptions {
   maxWaitMs?: number;
 }
 
-/** `value` once it has stayed the same for `ms` (a search text before it is sent), see `maxWaitMs`. Compared by
- *  its JSON, so a new object with the same content restarts nothing; the value must be plain data. */
 /** How long to wait now: `ms`, cut short where the max wait since `waitingSince` runs out first. */
 function remainingWait(ms: number, maxWaitMs: number | undefined, waitingSince: number, now: number): number {
   if (maxWaitMs === undefined) return ms;
   return Math.min(ms, Math.max(0, waitingSince + maxWaitMs - now));
 }
 
+/** `value` once it has stayed the same for `ms` (a search text before it is sent), see `maxWaitMs`. Compared by
+ *  its JSON, so a new object with the same content restarts nothing; the value must be plain data. */
 export function useDebounced<T>(value: T, ms: number, { maxWaitMs }: DebounceOptions = {}): T {
   const [settled, setSettled] = useState(value);
   const latest = useRef(value);

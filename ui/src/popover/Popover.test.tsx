@@ -225,6 +225,34 @@ describe("Popover", () => {
   });
 });
 
+describe("Popover opening on a link", () => {
+  function LinkHarness() {
+    const anchor = useRef<HTMLButtonElement>(null);
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button ref={anchor} type="button" onClick={() => setOpen(true)}>
+          Help
+        </button>
+        {open && (
+          <Popover label="Help topics" anchor={anchor} onClose={() => setOpen(false)}>
+            <a href="https://example.com/guide">Read the guide</a>
+            <button type="button">Contact support</button>
+          </Popover>
+        )}
+      </>
+    );
+  }
+
+  it("moves the focus to the link when it is the first focusable control", async () => {
+    render(<LinkHarness />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Help" }));
+
+    expect(screen.getByRole("link", { name: "Read the guide" })).toHaveFocus();
+  });
+});
+
 describe("Popover leaving", () => {
   function Leaving({ leaving, onClose, open = true, children }: { leaving: boolean; onClose: () => void; open?: boolean; children?: ReactNode }) {
     const anchor = useRef<HTMLButtonElement>(null);

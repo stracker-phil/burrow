@@ -114,13 +114,9 @@ impl SettingsWindow {
 
     /// Hides the window, keeping its page; true when there was one.
     pub fn hide<R: Runtime>(&self, app: &AppHandle<R>) -> bool {
-        let Some(window) = app.get_webview_window(&self.label) else {
-            return false;
-        };
-        if let Err(e) = window.hide() {
-            log::warn!("Couldn't hide Settings: {e}");
-        }
-        true
+        let exists = app.get_webview_window(&self.label).is_some();
+        crate::window::hide(app, &self.label);
+        exists
     }
 
     /// For the app's `CloseRequested` handler: hides the window when `label` is this one and says so,
@@ -133,6 +129,56 @@ impl SettingsWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tauri::App;
+    use tauri::test::{MockRuntime, mock_builder, mock_context, noop_assets};
+
+    fn app() -> App<MockRuntime> {
+        mock_builder()
+            .build(mock_context(noop_assets()))
+            .expect("the mock app builds")
+    }
+
+    fn open_settings(app: &App<MockRuntime>) {
+        window()
+            .open(app.handle(), None)
+            .expect("the mock window builds");
+    }
+
+    #[test]
+    fn hiding_a_window_that_does_not_exist_returns_false() {
+        let app = app();
+        assert!(!window().hide(app.handle()));
+    }
+
+    #[test]
+    fn hiding_an_open_window_returns_true() {
+        let app = app();
+        open_settings(&app);
+
+        assert!(window().hide(app.handle()));
+    }
+
+    #[test]
+    fn a_close_request_for_another_window_is_not_handled() {
+        let app = app();
+        open_settings(&app);
+
+        assert!(!window().close_requested(app.handle(), "main"));
+    }
+
+    #[test]
+    fn a_close_request_for_the_open_settings_window_is_handled() {
+        let app = app();
+        open_settings(&app);
+
+        assert!(window().close_requested(app.handle(), "settings"));
+    }
+
+    #[test]
+    fn a_close_request_for_a_settings_window_that_is_gone_is_not_handled() {
+        let app = app();
+        assert!(!window().close_requested(app.handle(), "settings"));
+    }
 
     fn window() -> SettingsWindow {
         SettingsWindow::new(

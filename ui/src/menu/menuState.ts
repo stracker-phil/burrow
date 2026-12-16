@@ -8,7 +8,9 @@ export interface MenuItem {
   detail?: string;
   /** The row's tooltip. */
   title?: string;
-  /** False greys the row out; it can't be chosen and the keys skip it. */
+  /** Greys the row out; it can't be chosen and the keys skip it. */
+  disabled?: boolean;
+  /** @deprecated Use `disabled`; `enabled: false` still greys the row out. */
   enabled?: boolean;
   /** Makes the row a choice; true shows the check. */
   checked?: boolean;

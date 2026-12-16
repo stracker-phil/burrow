@@ -2,6 +2,7 @@ import { ChevronsUpDown } from "lucide-react";
 import { useCallback, useState, type ReactNode, type Ref } from "react";
 import type { DataAttributes } from "../attributes";
 import { openMenu, useMenuOpenOn, type MenuEntry } from "./menuState";
+import { classNames } from "../classNames";
 
 export interface PopUpOption<T extends string | number> {
   value: T;
@@ -92,7 +93,7 @@ export function PopUpButton<T extends string | number>({
       title: o.title,
       attributes: o.attributes,
       checked: o.value === value,
-      enabled: !o.disabled,
+      disabled: o.disabled,
       run: () => {
         if (o.value !== value) onChange(o.value);
       },
@@ -112,7 +113,7 @@ export function PopUpButton<T extends string | number>({
       ref={attach}
       type="button"
       id={id}
-      className={["popup-button", mono && "popup-button--mono", className].filter(Boolean).join(" ")}
+      className={classNames("popup-button", mono && "popup-button--mono", className)}
       aria-label={label}
       aria-invalid={invalid || undefined}
       aria-haspopup="menu"

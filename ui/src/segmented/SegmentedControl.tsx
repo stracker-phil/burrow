@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DataAttributes } from "../attributes";
 import { onRadioGroupKeyDown, radioTabIndex } from "../radio/radioKeys";
+import { capitalize } from "../texts";
 
 export interface SegmentedControlProps<T extends string> {
   label: string;
@@ -23,7 +24,6 @@ export interface SegmentedControlProps<T extends string> {
   optionAttributes?: Partial<Record<T, DataAttributes>>;
 }
 
-const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
 /** A `radiogroup` of mutually exclusive options; the chosen one is raised. */
 export function SegmentedControl<T extends string>({ label, options, value, onChange, labels, titles, disabled, disabledOptions, className, keepFocus = false, attributes, optionAttributes }: SegmentedControlProps<T>) {

@@ -10,7 +10,7 @@
   /* The shadow sits below every toast of the stack, so one toast's shadow never falls on its neighbor. */
   .toast::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: var(--shadow-popover); pointer-events: none; }
   /* A dismissed toast keeps its slot while the pointer is over the stack. */
-  .toast--gone { visibility: hidden; pointer-events: none; }
+  .toast[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
   .toast__line { display: flex; align-items: center; gap: var(--space-3); }
   .toast--error .toast__line > svg:first-child { color: var(--danger-text); }
   .toast--success .toast__line > svg:first-child { color: var(--positive-text); }

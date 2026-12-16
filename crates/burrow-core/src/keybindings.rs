@@ -14,6 +14,10 @@ use crate::json_store::JsonStore;
 use crate::keys::KeyOverrides;
 use crate::keys::{effective_binding, normalize};
 
+mod edit;
+pub use edit::KeyEdit;
+use edit::stored;
+
 /// The app's default binding per command id, in any spelling `keys` reads; the table the store's
 /// answers are measured against.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -96,166 +100,6 @@ impl std::error::Error for KeyError {
 impl From<SaveError> for KeyError {
     fn from(e: SaveError) -> Self {
         Self::Save(e)
-    }
-}
-
-#[derive(Debug, Clone)]
-enum Action {
-    Set {
-        command: String,
-        binding: Option<String>,
-    },
-    Reset {
-        command: String,
-    },
-    ResetAll,
-    Replace(KeyOverrides),
-}
-
-/// One change to the owner's bindings, applied and saved as a whole: one save, one undo step.
-#[derive(Debug, Clone)]
-pub struct KeyEdit {
-    action: Action,
-    from: Vec<String>,
-}
-
-impl KeyEdit {
-    fn new(action: Action) -> Self {
-        Self {
-            action,
-            from: Vec::new(),
-        }
-    }
-
-    /// Gives `command` this binding; one equal to its default (for a command the table knows) removes the
-    /// override instead.
-    pub fn set(command: impl Into<String>, binding: impl Into<String>) -> Self {
-        Self::new(Action::Set {
-            command: command.into(),
-            binding: Some(binding.into()),
-        })
-    }
-
-    /// Leaves `command` without a key.
-    pub fn clear(command: impl Into<String>) -> Self {
-        Self::new(Action::Set {
-            command: command.into(),
-            binding: None,
-        })
-    }
-
-    /// Puts `command` back on its default by removing its override.
-    pub fn reset(command: impl Into<String>) -> Self {
-        Self::new(Action::Reset {
-            command: command.into(),
-        })
-    }
-
-    /// Removes every override.
-    pub fn reset_all() -> Self {
-        Self::new(Action::ResetAll)
-    }
-
-    /// Replaces all overrides with a set the page computed; unreadable entries and ones equal to the
-    /// default of a command the table knows are left out. Entries of commands the table doesn't know are
-    /// kept: pass the set through [`retain_known`] first to drop them.
-    pub fn replace(overrides: KeyOverrides) -> Self {
-        Self::new(Action::Replace(overrides))
-    }
-
-    /// Reassign: these commands, which hold the key now, are left without one in the same step.
-    pub fn taking_from<I, S>(mut self, holders: I) -> Self
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        self.from = holders.into_iter().map(Into::into).collect();
-        self
-    }
-
-    /// Applies the change to a map the app keeps elsewhere (inside its settings, its undo history); on an
-    /// error the map is untouched.
-    pub fn apply_to(
-        &self,
-        overrides: &mut KeyOverrides,
-        defaults: &KeyDefaults,
-    ) -> Result<(), KeyError> {
-        *overrides = self.applied(overrides, defaults)?;
-        Ok(())
-    }
-
-    fn applied(
-        &self,
-        current: &KeyOverrides,
-        defaults: &KeyDefaults,
-    ) -> Result<KeyOverrides, KeyError> {
-        let mut next = current.clone();
-        match &self.action {
-            Action::Set { command, binding } => {
-                let command = command_id(command)?;
-                let binding = binding.as_deref().map(stored).transpose()?;
-                self.take_from_holders(&mut next, defaults, command)?;
-                assign(&mut next, defaults, command, binding);
-            }
-            Action::Reset { command } => {
-                let command = command_id(command)?;
-                self.take_from_holders(&mut next, defaults, command)?;
-                next.remove(command);
-            }
-            Action::ResetAll => next.clear(),
-            Action::Replace(overrides) => {
-                next = repaired(overrides.clone(), &[]);
-                next.retain(|command, binding| !is_default(defaults, command, binding.as_deref()));
-            }
-        }
-        Ok(next)
-    }
-
-    fn take_from_holders(
-        &self,
-        overrides: &mut KeyOverrides,
-        defaults: &KeyDefaults,
-        command: &str,
-    ) -> Result<(), KeyError> {
-        for holder in &self.from {
-            let holder = command_id(holder)?;
-            if holder != command {
-                assign(overrides, defaults, holder, None);
-            }
-        }
-        Ok(())
-    }
-}
-
-fn command_id(raw: &str) -> Result<&str, KeyError> {
-    let id = raw.trim();
-    if id.is_empty() {
-        return Err(KeyError::NoCommand);
-    }
-    Ok(id)
-}
-
-fn stored(binding: &str) -> Result<String, KeyError> {
-    normalize(binding).ok_or_else(|| KeyError::InvalidBinding(binding.to_string()))
-}
-
-/// Only a command the table knows has a default to compare with: an override of any other command is
-/// kept as it is, `null` included, so an app that keeps its defaults elsewhere loses no cleared key.
-fn is_default(defaults: &KeyDefaults, command: &str, binding: Option<&str>) -> bool {
-    defaults.knows(command) && binding == defaults.of(command)
-}
-
-/// An override is kept only while it differs from the default.
-fn assign(
-    overrides: &mut KeyOverrides,
-    defaults: &KeyDefaults,
-    command: &str,
-    binding: Option<String>,
-) {
-    if is_default(defaults, command, binding.as_deref()) {
-        overrides.remove(command);
-    } else {
-        overrides.insert(command.to_string(), binding);
     }
 }
 

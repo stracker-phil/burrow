@@ -63,6 +63,14 @@ describe("shared stylesheets", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("show a state by an attribute, never by a BEM modifier class", () => {
+    const stateModifier = /\.[a-z][\w-]*--(?:active|open|selected|checked|disabled|gone|hidden|pressed|expanded|loading|busy|focused|current)(?![\w-])/g;
+    const offenders = sources.flatMap(({ file, css }) =>
+      [...new Set([...css.matchAll(stateModifier)].map((match) => match[0]))].map((selector) => `${file}: ${selector}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("follow the scroll rule: native overlay scrollbars and every scrolling box a .scroller", () => {
     const problems = sources.flatMap(({ file, css }) => scrollRuleProblems(css, file));
     expect(problems).toEqual([]);

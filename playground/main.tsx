@@ -91,7 +91,7 @@ function Menus() {
     { text: "Move to", items: CITIES.slice(0, 4).map((name) => ({ text: name, run: () => setLast(`Move to ${name}`) })) },
     "separator" as const,
     { text: "Show weekends", checked: weekends, toggle: true, run: () => setWeekends((on) => !on) },
-    { text: "Archive", enabled: false },
+    { text: "Archive", disabled: true },
     { text: "Delete", danger: true, run: () => setLast("Delete") },
   ];
   return (

@@ -4,7 +4,7 @@ import { chordLabel, type Chord } from "../keys/chord";
 import type { Question } from "../modal/confirm";
 import { textsOf } from "../texts";
 import { Row } from "./blocks";
-import { KeyCaps } from "./KeyCaps";
+import { KeyCaps } from "../keys/KeyCaps";
 import { SHORTCUT_TEXTS, ShortcutRecorder, type ShortcutTexts } from "./ShortcutRecorder";
 
 interface SlotButtonProps {

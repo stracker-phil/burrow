@@ -38,7 +38,7 @@ export {
   type KeyVerdictOptions,
 } from "./keys/dispatch";
 export { useAutoGrow } from "./hooks/useAutoGrow";
-export { useDebounced } from "./hooks/useDebounced";
+export { useDebounced, type DebounceOptions } from "./hooks/useDebounced";
 export { useApiResult, type ApiResult, type ApiResultOptions } from "./hooks/useApiResult";
 export { useAutosave, type Autosave, type AutosaveOptions } from "./hooks/useAutosave";
 export type { DataAttributes } from "./attributes";
@@ -155,7 +155,7 @@ export { useDraft, type DraftOptions, type FieldCommit, type FieldVerdict } from
 export { DateField, TimeField, type DateFieldProps, type TimeFieldProps } from "./settings/fields";
 export { focusSettingsSearch } from "./settings/searchFocus";
 export { useOpenSettings } from "./settings/reveal";
-export { KeyCaps, type KeyCapsProps } from "./settings/KeyCaps";
+export { KeyCaps, type KeyCapsProps } from "./keys/KeyCaps";
 export { FixedShortcutRow, type FixedShortcutRowProps } from "./settings/ShortcutRow";
 export { SettingsFilter, type SettingsFilterProps } from "./settings/SettingsFilter";
 export {

@@ -5,7 +5,7 @@ import { bindingOf, type PageCommand } from "../commands/registry";
 import { activePageScopes, getPageScope, scopeDepth } from "../commands/scopes";
 import { chordLabel } from "../keys/chord";
 import { Modal } from "../modal/Modal";
-import { keyCaps } from "../palette/rows";
+import { KeycapList, keyCaps } from "../keys/KeyCaps";
 import { textsOf } from "../texts";
 
 export interface ShortcutsTexts {
@@ -71,11 +71,7 @@ export function ShortcutsDialog({ onClose, scopes, scopeLabel, attributes, texts
                 <div key={row.id} className="shortcuts__row">
                   <dt>{row.title}</dt>
                   <dd aria-label={row.keys}>
-                    {keyCaps(row.keys).map((cap, at) => (
-                      <kbd key={at} className="keycap">
-                        {cap}
-                      </kbd>
-                    ))}
+                    <KeycapList caps={keyCaps(row.keys)} />
                   </dd>
                 </div>
               ))}

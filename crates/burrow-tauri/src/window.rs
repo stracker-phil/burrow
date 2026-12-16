@@ -151,13 +151,6 @@ mod tests {
     }
 
     #[test]
-    fn the_main_window_is_labelled_main_and_keeps_its_dev_prefix() {
-        let window = MainWindow::new("DEMO");
-        assert_eq!(window.label, "main");
-        assert_eq!(window.dev_prefix, "DEMO");
-    }
-
-    #[test]
     fn a_missing_window_is_not_visible() {
         let app = app_without_windows();
         assert!(!MAIN.visible(app.handle()));

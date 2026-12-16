@@ -1,5 +1,5 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { join } from "./parts";
+import { classNames } from "../classNames";
 
 export type PanelListProps = ComponentProps<"ul"> & {
   /** The selected row's background for this list (a token, `var(--context-tint)`); the palette's highlight
@@ -11,7 +11,7 @@ export type PanelListProps = ComponentProps<"ul"> & {
  *  (`useListKeys`). */
 export function PanelList({ highlight, className, style, ...list }: PanelListProps) {
   const withHighlight = highlight ? ({ ...style, "--palette-highlight": highlight } as CSSProperties) : style;
-  return <ul role="listbox" {...list} style={withHighlight} className={join("palette__list", "panel__list", "scroller", className)} />;
+  return <ul role="listbox" {...list} style={withHighlight} className={classNames("palette__list", "panel__list", "scroller", className)} />;
 }
 
 export type PanelOptionProps = ComponentProps<"li"> & {
@@ -37,13 +37,13 @@ export function PanelOption({ selected, lead, leadTone = "muted", keys, narrowKe
       role="option"
       aria-selected={selected}
       {...row}
-      className={join("palette__row", className)}
+      className={classNames("palette__row", className)}
       onMouseDown={(e) => {
         if (keepFocus) e.preventDefault();
         onMouseDown?.(e);
       }}
     >
-      {keys !== undefined && <span className={join("panel__keys", narrowKeys && "panel__keys--narrow")}>{keys}</span>}
+      {keys !== undefined && <span className={classNames("panel__keys", narrowKeys && "panel__keys--narrow")}>{keys}</span>}
       {lead !== undefined && (
         <span className="palette__lead panel__lead" data-tone={leadTone}>
           {lead}

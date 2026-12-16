@@ -119,6 +119,25 @@ describe("AccentRow", () => {
     });
   });
 
+  describe("labels", () => {
+    it("override the accessible names of swatches and System", () => {
+      render(<Harness labels={{ teal: "Petrol", system: "Automatisch" }} />);
+
+      expect(swatch("Petrol")).toHaveAttribute("aria-checked", "false");
+      expect(swatch("Automatisch")).toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: "Teal" })).not.toBeInTheDocument();
+      expect(swatch("Blue")).toBeInTheDocument();
+    });
+
+    it("win over names when both are given", () => {
+      render(<Harness labels={{ teal: "Petrol" }} names={{ teal: "Türkis", blue: "Azur" }} />);
+
+      expect(swatch("Petrol")).toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: "Türkis" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: "Azur" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("row", () => {
     it("is named Accent color, or by the label prop", () => {
       render(<Harness label="Highlight" description="Used for selections" />);

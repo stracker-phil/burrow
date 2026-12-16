@@ -1,7 +1,8 @@
 import type { MenuEntry, MenuItem } from "./menuState";
 
 export const isItem = (entry: MenuEntry): entry is MenuItem => entry !== "separator" && !("caption" in entry);
-export const isEnabled = (entry: MenuEntry | undefined): entry is MenuItem => !!entry && isItem(entry) && entry.enabled !== false;
+export const isDisabled = (item: MenuItem) => item.disabled === true || item.enabled === false;
+export const isEnabled = (entry: MenuEntry | undefined): entry is MenuItem => !!entry && isItem(entry) && !isDisabled(entry);
 const textOf = (entry: MenuEntry | undefined) => (entry && isItem(entry) ? entry.text : "");
 
 /** The enabled row `by` steps from `active`, wrapping; from none, the first (↓) or the last (↑). */

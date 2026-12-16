@@ -659,6 +659,27 @@ describe("askedConfirmation", () => {
     expect(askedConfirmation()).toMatchObject({ title: question.title, text: question.text, action: question.action });
   });
 
+  it("gives each successive question an id of its own", () => {
+    void ask();
+    const first = askedConfirmation()!.id;
+    act(() => askedConfirmation()!.answer(false));
+
+    void ask();
+    const second = askedConfirmation()!.id;
+
+    expect(typeof first).toBe("number");
+    expect(second).not.toBe(first);
+  });
+
+  it("gives a question that replaces an open one a different id", () => {
+    void ask();
+    const first = askedConfirmation()!.id;
+
+    void ask({ ...question, title: "Delete the note “Plans”?" });
+
+    expect(askedConfirmation()!.id).not.toBe(first);
+  });
+
   it("resolves the question with the answer given through it, then returns null", async () => {
     const answer = ask();
 

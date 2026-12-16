@@ -77,21 +77,9 @@ export function ConfirmSheet({ title, text, action, cancel, defaultButton = "can
 export function ConfirmHost({ texts }: { texts?: Partial<ConfirmTexts> }) {
   const { value: confirmation, leaving } = usePresentValue(useConfirmation());
   if (!confirmation) return null;
-  return <OpenConfirmation key={keyOf(confirmation)} confirmation={confirmation} leaving={leaving} texts={texts} />;
+  return <OpenConfirmation key={confirmation.id} confirmation={confirmation} leaving={leaving} texts={texts} />;
 }
 
-const keys = new WeakMap<Confirmation, number>();
-let lastKey = 0;
-
-/** A fresh state for every question, so an error never carries over to the next one. */
-function keyOf(confirmation: Confirmation): number {
-  let key = keys.get(confirmation);
-  if (key === undefined) {
-    key = ++lastKey;
-    keys.set(confirmation, key);
-  }
-  return key;
-}
 
 function OpenConfirmation({ confirmation, leaving, texts }: { confirmation: Confirmation; leaving: boolean; texts?: Partial<ConfirmTexts> }) {
   const [busy, setBusy] = useState(false);

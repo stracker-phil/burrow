@@ -45,7 +45,7 @@ export interface AppearanceRowProps<T extends string = Appearance> {
   look?: "segmented" | "tiles";
   /** The choices in order, to add one or rename them; Automatic, Light and Dark without it. */
   options?: readonly AppearanceOption<T>[];
-  /** The row's label; "Mode" without it. */
+  /** @deprecated Use `texts.mode`. */
   label?: string;
   description?: ReactNode;
   anchor?: string;

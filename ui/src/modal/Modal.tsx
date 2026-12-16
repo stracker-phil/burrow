@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import type { DataAttributes } from "../attributes";
 import { returnFocusIfLost } from "../overlay/focusFallback";
 import { isTopOverlay, useOverlay } from "../overlay/overlays";
+import { classNames } from "../classNames";
+import { FOCUSABLE } from "../focusable";
+import { isRecordingTarget } from "../keys/dispatch";
 
 export interface ModalProps {
   onClose: () => void;
@@ -25,14 +28,9 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
 function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hidden);
 }
-
-/** A field that is recording a key combination takes every key, Escape included. */
-const isRecording = (target: EventTarget | null) => target instanceof Element && target.closest("[data-recording]") !== null;
 
 /** A sheet over a scrim: Escape or a press on the scrim closes it, Tab stays inside, and focus returns to the element that opened it.
  *  With several overlays open only the topmost answers Escape: a menu or popover inside the sheet closes
@@ -61,7 +59,7 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label
   useEffect(() => {
     // Capture phase, stopped here: the window's own Escape never also runs.
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || leaving || isRecording(e.target) || !isTopOverlay(sheetRef.current)) return;
+      if (e.key !== "Escape" || e.isComposing || leaving || isRecordingTarget(e.target) || !isTopOverlay(sheetRef.current)) return;
       e.stopPropagation();
       onCloseRef.current();
     };
@@ -99,7 +97,7 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label
       <div
         {...attributes}
         ref={sheetRef}
-        className={["sheet", variant !== "sheet" && `sheet--${variant}`, "scroller", className].filter(Boolean).join(" ")}
+        className={classNames("sheet", variant !== "sheet" && `sheet--${variant}`, "scroller", className)}
         role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}

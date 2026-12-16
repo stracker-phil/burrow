@@ -30,6 +30,8 @@ export interface Question {
 }
 
 export interface Confirmation extends Question {
+  /** Differs per question, so the host starts each one with a fresh state. */
+  id: number;
   answer: (confirmed: boolean) => void;
 }
 
@@ -40,6 +42,7 @@ interface Pending {
 
 let asked: Confirmation | null = null;
 let running: Confirmation | null = null;
+let lastId = 0;
 const waiting: Pending[] = [];
 const listeners = new Set<() => void>();
 
@@ -57,6 +60,7 @@ function ask({ question, resolve }: Pending) {
   const previous = asked;
   const confirmation: Confirmation = {
     ...question,
+    id: ++lastId,
     answer: (confirmed) => {
       resolve(confirmed);
       if (asked !== confirmation) return;

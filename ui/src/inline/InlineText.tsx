@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { classNames } from "../classNames";
 
 export interface InlineTextProps {
   value: string;
@@ -59,7 +60,7 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
     }
   }, [isEditing]);
 
-  const classes = (...extra: (string | false)[]) => ["inline-text", ...extra, className].filter(Boolean).join(" ");
+  const classes = (...extra: (string | false)[]) => classNames("inline-text", ...extra, className);
 
   if (readOnly) return <span className={classes("inline-text--read-only")}>{value || "—"}</span>;
 

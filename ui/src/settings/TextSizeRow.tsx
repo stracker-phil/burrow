@@ -26,8 +26,10 @@ export interface TextSizeRowProps<T extends string = TextSizeName> {
   /** The steps offered, smallest first; `TEXT_SIZES` without it. */
   sizes?: readonly { id: T }[];
   /** What a step is called (a translation); the capitalized id without one. */
+  labels?: Partial<Record<T, string>>;
+  /** @deprecated Use `labels`. */
   names?: Partial<Record<T, string>>;
-  /** The row's label; "Text size" without it. */
+  /** @deprecated Use `texts.textSize`. */
   label?: string;
   description?: ReactNode;
   anchor?: string;
@@ -35,13 +37,13 @@ export interface TextSizeRowProps<T extends string = TextSizeName> {
 }
 
 /** The text size as a segmented row. The app applies the chosen step with `applyTextSize`. */
-export function TextSizeRow<T extends string = TextSizeName>({ value, onChange, sizes, names, label, description, anchor, texts }: TextSizeRowProps<T>) {
+export function TextSizeRow<T extends string = TextSizeName>({ value, onChange, sizes, labels, names, label, description, anchor, texts }: TextSizeRowProps<T>) {
   const name = label ?? textsOf(APPEARANCE_TEXTS, texts).textSize;
   // Without `sizes`, T is TextSizeName.
   const steps = sizes ?? (TEXT_SIZES as readonly { id: string }[] as readonly { id: T }[]);
   return (
     <Row label={name} description={description} anchor={anchor}>
-      <SegmentedControl label={name} options={steps.map((step) => step.id)} labels={names} value={value} onChange={onChange} />
+      <SegmentedControl label={name} options={steps.map((step) => step.id)} labels={labels ?? names} value={value} onChange={onChange} />
     </Row>
   );
 }

@@ -10,7 +10,7 @@
   .panel__keys--narrow { width: calc(20 * var(--px)); }
   .palette__row[aria-selected="true"] .panel__keys { color: var(--palette-highlight-muted); }
   .panel__status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .panel__status--error { color: var(--danger-text); }
+  .panel__status[data-tone="error"] { color: var(--danger-text); }
   .panel__hint { display: inline-flex; flex: none; align-items: center; gap: calc(6 * var(--px)); }
   button.panel__hint { padding: 0; border: 0; background: none; color: inherit; font: inherit; transition: color var(--motion-fast) var(--ease-out); }
   button.panel__hint:hover:not(:disabled) { color: var(--text); }
