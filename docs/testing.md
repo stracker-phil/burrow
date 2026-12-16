@@ -8,9 +8,9 @@ stay out of the main context ([`.claude/rules/testing.md`](../.claude/rules/test
 
 | Command | Runs |
 |---|---|
-| `bun run test` | Vitest (`ui/`, `tests/`), then `cargo test --workspace` |
-| `cargo test --workspace -- --ignored` | the slow `#[ignore]` tests on temp folders |
-| `bun run lint` | `tsc --noEmit`, `eslint .`, `cargo clippy --workspace --lib -- -D warnings` |
+| `bun run test` | Vitest (`ui/`, `tests/`), then `cargo test --workspace --all-features` |
+| `cargo test --workspace --all-features -- --ignored` | the slow `#[ignore]` tests on temp folders |
+| `bun run lint` | `tsc --noEmit`, `eslint .`, `cargo clippy --workspace --lib --all-features -- -D warnings` |
 | `cargo fmt --all` | Rust formatting (run before lint) |
 | `bun run playground` | the component playground on <http://localhost:1430> |
 | `bun run check:playground [folder]` | clicks every control twice in headless Chrome, in both schemes, and lists what moved beside it |
@@ -46,11 +46,12 @@ commit.
 
 `tests/repo.test.ts` guards what no single module owns:
 
-- the version is the same in `package.json`, `Cargo.toml`, `plugin.json` and `marketplace.json`;
+- the version is the same in `package.json`, `Cargo.toml`, `Cargo.lock`, `plugin.json` and `marketplace.json`,
+  and the newest release heading in `CHANGELOG.md` names it;
 - the marketplace's plugin entry points at a folder whose manifest has the same name, and every skill's
   `SKILL.md` names its folder;
 - nothing in `ui/src` imports `@tauri-apps/*` or a path outside `ui/`;
-- no tracked text file holds a path under a home folder (`/Users/<name>/`).
+- no tracked text file holds a path under a home folder (`/Users/<name>`).
 
 `tests/styles.test.ts` guards the shared stylesheets (ADR 0010):
 
@@ -58,7 +59,13 @@ commit.
 - every token a stylesheet reads is in `PALETTE_TOKENS` or defined in the package; no stylesheet defines a
   palette token;
 - `playground/palette.css` defines every palette token for both schemes;
-- `ui/src/styles/index.css` imports every stylesheet in `ui/src/styles/`.
+- `ui/src/styles/index.css` imports every stylesheet in `ui/src/styles/`;
+- no class modifier names a state (`--active`, `--open`, `--disabled`, …): state is an attribute.
+
+`tests/exports.test.ts` resolves every entry point of the package's `exports` map. `tests/docs.test.ts` finds
+every name the entry points export in `docs/ui.md` and every relative link under `docs/` on disk.
+`tests/drift.test.ts` and `tests/unused-commands.test.ts` pin the blueprint's align scripts, and
+`tests/playground-check.test.ts` the playground check's comparison.
 
 `crates/burrow-core/tests/no_network.rs` holds both crates to "no network" (ADR 0005) with the helper the apps
 use ([crates.md](crates.md)).
@@ -68,7 +75,7 @@ use ([crates.md](crates.md)).
 `playground/` is a Vite page with one section per component, filled with made-up content; the "Dark scheme"
 button switches its palette (`playground/palette.css`, the only file in the repository that may hold a color
 literal). It is where a component is built and clicked through before an app adopts it; it ships to no one.
-A new component adds its section to `playground/main.tsx` and, for a new stylesheet, its `@import` to
+A new component adds its section under `playground/` (in `main.tsx` or a file it imports) and, for a new stylesheet, its `@import` to
 `ui/src/styles/index.css`.
 
 `bun run check:playground` (`playground/check/`) drives the page in headless Chrome over its DevTools port: it

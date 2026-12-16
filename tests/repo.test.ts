@@ -35,7 +35,18 @@ function frontmatterName(markdown: string): string | undefined {
   return frontmatter?.match(/^name:\s*["']?(.+?)["']?\s*$/m)?.[1];
 }
 
-const specifierPattern = /(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
+const usersFolder = "/" + "Users";
+const homePath = new RegExp(usersFolder + "/[A-Za-z0-9._-]+");
+
+function newestReleaseHeading(changelog: string): string | undefined {
+  return changelog.match(/^## (\d+\.\d+\.\d+)(?: \([^)]*\))?\s*$/m)?.[1];
+}
+
+function lockedVersion(lock: string, crate: string): string | undefined {
+  return lock.match(new RegExp(`^name = "${crate}"\\s*\\nversion = "([^"]+)"`, "m"))?.[1];
+}
+
+const specifierPattern =/(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
 
 describe("repository", () => {
   it("carries one version in package.json, Cargo.toml, plugin.json and marketplace.json", () => {
@@ -47,6 +58,22 @@ describe("repository", () => {
     };
     expect(marketplaceEntries.length).toBeGreaterThan(0);
     expect(new Set(Object.values(versions)), JSON.stringify(versions)).toEqual(new Set([pkg.version]));
+  });
+
+  it("locks burrow-core and burrow-tauri in Cargo.lock at the package.json version", () => {
+    const lock = readText("Cargo.lock");
+    const versions = {
+      "burrow-core": lockedVersion(lock, "burrow-core"),
+      "burrow-tauri": lockedVersion(lock, "burrow-tauri"),
+    };
+    expect(versions, "run cargo to refresh Cargo.lock after a version bump").toEqual({
+      "burrow-core": pkg.version,
+      "burrow-tauri": pkg.version,
+    });
+  });
+
+  it("heads the newest numbered CHANGELOG.md section with the package.json version", () => {
+    expect(newestReleaseHeading(readText("CHANGELOG.md"))).toBe(pkg.version);
   });
 
   it.each(marketplaceEntries.map((entry) => [entry.name, entry] as const))(
@@ -157,7 +184,6 @@ describe("repository", () => {
   });
 
   it("holds no path under a home folder in any tracked text file", () => {
-    const homePath = new RegExp("/" + "Users/[A-Za-z0-9._-]+/");
     const binary = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".woff", ".woff2", ".pdf"]);
     const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
       cwd: root,
@@ -168,6 +194,24 @@ describe("repository", () => {
     expect(files.length).toBeGreaterThan(0);
     const offenders = files.filter((file) => homePath.test(readText(file)));
     expect(offenders).toEqual([]);
+  });
+
+  it.each([
+    [`${usersFolder}/ana`, "at the end of a line"],
+    [`"${usersFolder}/ana"`, "before a quote"],
+    [`cd ${usersFolder}/ana/project`, "with a folder after it"],
+    [`${usersFolder}/ana.smith `, "with dots in the name"],
+  ])("recognises the home path %s (%s)", (text) => {
+    expect(homePath.test(text)).toBe(true);
+  });
+
+  it.each([
+    [`${usersFolder}/`, "the bare folder"],
+    [`a folder named ${usersFolder}/ alone`, "the bare folder inside a sentence"],
+    ["~/Coding/Personal/app", "the generic home shorthand"],
+    ["../sibling-app", "a sibling reference"],
+  ])("lets %s through (%s)", (text) => {
+    expect(homePath.test(text)).toBe(false);
   });
 
   it("exports an existing entry file and expects react and react-dom as peers", () => {

@@ -35,6 +35,10 @@ describe("package exports", () => {
     expect(resolveExport("@burrow/ui/testing")).toBe(realpathSync(join(uiSrc, "testing/index.ts")));
   });
 
+  it("resolves @burrow/ui/query to the TanStack Query door", () => {
+    expect(resolveExport("@burrow/ui/query")).toBe(realpathSync(join(uiSrc, "query/index.ts")));
+  });
+
   it("resolves @burrow/ui/markdown to the Markdown editor door", () => {
     expect(resolveExport("@burrow/ui/markdown")).toBe(realpathSync(join(uiSrc, "markdown/index.ts")));
   });

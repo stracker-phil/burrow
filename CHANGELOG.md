@@ -17,6 +17,8 @@ release collects under **Unreleased**.
   `DraftField` takes `type="number"` with `min`/`max`, `texts` and `bare` (from Daybook); `MenuItem.disabled`,
   `AccentRow`/`TextSizeRow` `labels`, `Confirmation.id` and the `DebounceOptions` type, so props read alike
   across components.
+- Repository: checks that every export is described in `docs/ui.md`, every docs link resolves and
+  `Cargo.lock` and the changelog carry the version; `release.sh` closes an empty section as "None.".
 
 ### Behavior changes
 
@@ -91,11 +93,11 @@ release collects under **Unreleased**.
 
 ### Behavior changes
 
-None yet.
+None.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.11.0 (2026-12-15)
 
@@ -212,7 +214,7 @@ None yet.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.9.1 (2026-12-10)
 
@@ -223,7 +225,7 @@ None yet.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.9.0 (2026-12-10)
 
@@ -238,7 +240,7 @@ None yet.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.8.0 (2026-12-06)
 
@@ -255,11 +257,11 @@ None yet.
 
 ### Behavior changes
 
-None yet.
+None.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.7.0 (2026-12-04)
 
@@ -341,11 +343,11 @@ None yet.
 
 ### Behavior changes
 
-None yet.
+None.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.4.0 (2026-12-02)
 
@@ -399,7 +401,7 @@ None yet.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.3.1 (2026-12-02)
 

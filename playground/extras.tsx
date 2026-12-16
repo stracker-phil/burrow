@@ -1,6 +1,8 @@
 import { FileText, Inbox, PanelLeft, Settings, Star } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  confirm,
+  InlineAlert,
   InlineText,
   installPageKeys,
   openMenu,
@@ -16,6 +18,7 @@ import {
   ShortcutsDialog,
   Sidebar,
   Splitter,
+  SwitchInput,
   toast,
   useBindingLabel,
   useDebounced,
@@ -243,6 +246,49 @@ function InlineDemo() {
   );
 }
 
+/** A view that failed to load, a delete that runs inside its sheet and fails the first time, a switch shown read-only. */
+function StatesDemo() {
+  const [loaded, setLoaded] = useState(false);
+  const [deleted, setDeleted] = useState("");
+  const failedOnce = useRef(false);
+  const remove = async () => {
+    const yes = await confirm({
+      title: "Delete the list “Receipts”?",
+      text: "Its 12 entries are deleted too.",
+      action: "Delete",
+      run: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        if (!failedOnce.current) {
+          failedOnce.current = true;
+          throw new Error("The demo disk is busy. Try again.");
+        }
+      },
+    });
+    setDeleted(yes ? "Deleted" : "Kept");
+  };
+  return (
+    <Section title="Alert, slow confirm and read-only switch">
+      {loaded ? (
+        <p>This week has 3 entries.</p>
+      ) : (
+        <InlineAlert title="Couldn’t load this week." action={{ label: "Try again", run: () => setLoaded(true) }}>
+          The demo folder is not reachable.
+        </InlineAlert>
+      )}
+      <div className="playground__row">
+        <button className="btn" onClick={() => void remove()}>
+          Delete slowly
+        </button>
+        <span style={{ minWidth: 60 }}>{deleted}</span>
+        <label className="playground__row">
+          <SwitchInput checked readOnly onChange={() => {}} />
+          Sync is on (set by the demo profile)
+        </label>
+      </div>
+    </Section>
+  );
+}
+
 /** The pieces added after the first playground: one section each, with made-up content. */
 export function ExtrasDemo() {
   return (
@@ -251,6 +297,7 @@ export function ExtrasDemo() {
       <MenuExtras />
       <PanelPalette />
       <InlineDemo />
+      <StatesDemo />
     </>
   );
 }

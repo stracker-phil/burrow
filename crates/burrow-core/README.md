@@ -10,8 +10,9 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 
 | Module | Holds |
 |---|---|
-| `lock` | `MutexExt::lock_unpoisoned`, `RwLockExt::{read_unpoisoned, write_unpoisoned}`: lock access that survives a poisoned lock |
-| `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic(path, bytes, mode)` (random new temp file, fsync, rename) |
+| (crate root) | `VERSION`: Burrow's version, the tag an app pins |
+| `lock` | `MutexExt`, `RwLockExt`, `CondvarExt`: lock access that survives a poisoned lock; `ClearOnDrop` for busy flags |
+| `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic` and `write_atomic_keeping_mode` (random new temp file, fsync, rename), `write_new` (a file that must not exist yet) |
 | `json_file` | `JsonFile`: a missing file loads the default, a broken one is moved aside to `<name>.<stamp>.corrupt`, a save is atomic and private; `SaveError` for the app to turn into its own error |
 | `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits, `open_read_only` for a second process |
 | `error` | `ErrorClass`, `Classified`, `from_burrow_errors!`: Burrow's errors into the app's in one mapping |
@@ -20,7 +21,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `keys`, `keybindings` | Key bindings as text (`Chord`, `normalize`) and the owner's bindings in a file (`KeybindingsStore`, `KeyEdit`) |
 | `lenient` | Serde helpers that load a default for one unreadable field or drop one unreadable list entry |
 | `pending`, `launch` | `PendingReplies` (requests awaiting a reply by id) and `LaunchQueue` (launch messages held until the page listens) |
-| `paths` | `tilde`: a path under the home folder as `~/…` |
+| `paths` | `tilde`, `tilde_in`: a path under the home folder as `~/…`, alone or inside a text |
 | `log_dir` | `prepare`: a private log folder with private log files |
 | `log_file` | `RotatingLog`: a log file that stays 0600 through its rotations |
 | `process` | `Run`: another program with a timeout, capped output and the tool folders on `PATH`, stopped with its process group |

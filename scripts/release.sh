@@ -33,7 +33,9 @@ next=$(BUMP=$bump bun -e '
     process.exit(1);
   }
   const date = new Date().toISOString().slice(0, 10);
-  writeFileSync("CHANGELOG.md", log.replace(/^## Unreleased\n/m, `## Unreleased\n\n### Behavior changes\n\nNone yet.\n\n### Migration\n\nNone yet.\n\n## ${next} (${date})\n`));
+  const closed = `## ${next} (${date})\n${unreleased[1].replace(/^None yet\.$/gm, "None.")}`;
+  const fresh = "## Unreleased\n\n### Behavior changes\n\nNone yet.\n\n### Migration\n\nNone yet.\n\n";
+  writeFileSync("CHANGELOG.md", log.replace(unreleased[0], () => fresh + closed));
 
   pkg.version = next;
   writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");

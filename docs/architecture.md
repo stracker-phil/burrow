@@ -53,16 +53,17 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 | `plugin/skills/clean-up-code/` | The skill every app (and Burrow, through a link in `.claude/skills/clean-up-code/`) runs before a commit |
 | `plugin/skills/change-requests/` | The skill an app session uses for the owner's list of changes and bug reports |
 | `ui/src/index.ts` | The public API of `@burrow/ui` ([ui.md](ui.md)) |
-| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `overlay`, `keys`, `commands`, `palette`, `panel`, `settings`, `theme`, `modal`, `popover`, `toasts`, `tooltip`, `error`, `menu`, `segmented`, `radio`, `motion`, `window`, `rank` |
+| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `alert`, `commands`, `error`, `hooks`, `inline`, `keys`, `launch`, `list`, `menu`, `modal`, `motion`, `overlay`, `palette`, `panel`, `popover`, `radio`, `rank`, `requests`, `segmented`, `settings`, `shortcuts`, `sidebar`, `splitter`, `theme`, `time`, `toasts`, `tooltip`, `usage`, `window` |
 | `ui/src/query/` | The TanStack Query helpers, exported as `@burrow/ui/query` and never from `index.ts` |
 | `ui/src/markdown/` | The Markdown editor on CodeMirror 6, exported as `@burrow/ui/markdown` and never from `index.ts` |
 | `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |
-| `ui/src/texts.ts` | `textsOf`: a component's texts over its English defaults (internal) |
+| `ui/src/testing/` | Helpers for an app's tests, exported as `@burrow/ui/testing` and never from `index.ts` |
+| `ui/src/texts.ts`, `classNames.ts`, `focusable.ts`, `attributes.ts` | Small shared pieces: `textsOf` and `capitalize`, the class-name join, the focusable selector (internal), `DataAttributes` |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
-| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `json_file`, `json_store`, `bus`, `instance`, `ipc`, `keys`, `keybindings`, `lenient`, `pending`, `launch`, `paths`, `log_dir`, `log_text`, `no_network`, `task`, `usage`, `watch` (feature `watch`), `test_util` (feature `test-util`) ([crates.md](crates.md)) |
+| `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `error`, `json_file`, `json_store`, `bus`, `instance`, `ipc`, `keys`, `keybindings`, `lenient`, `pending`, `launch`, `paths`, `log_dir`, `log_file`, `log_text`, `no_network`, `process`, `secrets`, `status`, `task`, `usage`, `watch` (feature `watch`), `test_util` (feature `test-util`) ([crates.md](crates.md)) |
 | `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation`, `menu`, `log`, `settings_window`, `window`, `panel`, `autostart`, `task`, `usage`, `dev` |
 | `playground/` | A Vite page that shows every component in both schemes, on its own palette (`palette.css`); `check/` clicks it through in headless Chrome |
-| `tests/` | Repository checks: `repo.test.ts` (one version, manifests, package boundary, no home paths), `styles.test.ts` (no color literal, only known tokens, a complete playground palette) |
+| `tests/` | Repository checks: `repo.test.ts` (one version everywhere, manifests, package boundary, no home paths), `styles.test.ts` (no color literal, only known tokens, no state modifier, a complete playground palette), `exports.test.ts` (the package's entry points resolve), `docs.test.ts` (every export described in `ui.md`, every docs link resolves), `drift.test.ts` and `unused-commands.test.ts` (the blueprint's align scripts), `playground-check.test.ts` (the playground check's comparison) |
 | `scripts/release.sh` | Sets the version everywhere, closes the changelog entry, commits and tags |
 | `.claude/` | Burrow's own agents, rules and skills (a copy of the family process, adapted) |
 

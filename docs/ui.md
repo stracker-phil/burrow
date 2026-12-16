@@ -15,6 +15,8 @@ Three conventions hold for every piece:
   part of an app's store. Each has a `reset…`/`close…` function for an app's test setup.
 - **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost` and `TooltipHost` are mounted once in each
   window's root; the functions above then work from anywhere, also outside React.
+- **Automation hooks.** `attributes?: DataAttributes` (`data-*` names only) lands on a component's element for
+  an app's tests or presenter driver; a `data-*` name Burrow sets itself stays Burrow's.
 
 ## Overlays (`overlay/`, `modal/`, `popover/`, `toasts/`, `tooltip/`, `error/`)
 
@@ -120,7 +122,7 @@ which calls `runPageCommand`. One registry per window, as module state (ADR 0009
 registerPageScope({ id: "list", label: "In the list", isActive: () => listHasFocus() });
 registerPageCommands([{ id: "row:open", title: "Open", scope: "list", defaultBinding: "Enter", run: openRow }]);
 setBindingOverrides(await api.keybindings());   // again whenever they change
-setPageCommandErrorHandler((error) => toast({ kind: "error", message: String(error) }));
+setPageCommandErrorHandler((error) => toast("error", String(error)));
 useEffect(() => installPageKeys(), []);
 ```
 
@@ -241,6 +243,7 @@ them and owns the keys.
 | `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it |
 | `PaletteRow` | `id` (unique among the rows shown), `title`, `note?` (muted, after the title), `detail?`, `meta?` (a node at the right, before the keys), `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?` (a check in a slot at the row's end, which every row keeps once one row is checkable), `disabled?`, `content?` (a node in place of the title area for a rich row; `title` stays its name), `attributes?` (`data-*` on the row) |
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
+| `PaletteRunEvent` | The click or key press that ran a row, handed to `onRun` (`event.metaKey` for ⌘↩) |
 | `PaletteTexts` | `label`, `placeholder`, `empty` |
 
 ### Panel view parts
@@ -352,7 +355,7 @@ nonce, which Tauri does not.
 | `usePaneSize({ stored, fallback, min, max, onStore })` | The size state behind a `Splitter`: live while dragging, else the stored size clamped or the fallback; `onStore` saves it | |
 | `InlineAlert` | A view or page that failed to load, in its place: an icon, what failed, an optional detail and retry button | `title`, `children?`, `action?: { label, run }`, `className?` |
 | `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed; returns nothing, or the reason it refuses, also as a promise: the field stays open with the reason under it), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
-| `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopeLabel?(scope)`, `attributes?`, `texts: { title, close, window }` |
+| `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopes?` (the scopes whose keys it shows; the ones active when it opens without it), `scopeLabel?(scope)`, `attributes?`, `texts: { title, close, window }` |
 
 ## Lists (`list/`)
 
@@ -397,6 +400,21 @@ recorded.
 | `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
 | `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit; `hexToRgb` reads `#rgb` and `#rrggbb` and throws on anything else |
 | `PALETTE_TOKENS` | The names of the token contract, for an app's palette test |
+
+## Types
+
+The shapes the functions and components above take and hand back, by area. Every component's props, texts
+and options are its `…Props`, `…Texts` and `…Options` types.
+
+| Area | Types |
+|---|---|
+| Overlays | `Question` (what `confirm` asks), `Confirmation` (the open one, with `id` and `answer`), `PromptQuestion`, `OpenPrompt`, `Toast`, `ToastKind` (`"success"`, `"info"`, `"error"`), `ToastAction`, `Overlay` and `OverlayKind` (a sheet, a popover or a float in the overlay registry) |
+| Menus | `OpenMenu` (the shown menu: `id`, `entries`, `at`), `MenuAt` (a point or an element), `Placement` and `Box` (where a menu or submenu goes), `PopUpOption`, `PopUpGroup` (choices under a caption) |
+| Keys and commands | `KeyLike` (the part of a key event a chord is read from), `KeydownLike`, `KeyVerdict` (`run`, `swallow` or `pass`), `PageKeydown`, `PageScope` (a view, a panel or a window), `BindingOverrides` (the owner's keys by command id), `PageCommandErrorHandler` |
+| Settings | `AppearanceOption`, `AccentHue`, `TextSize` (the two px sizes), `TextSizeName`, `TextSizeStep`, `SettingsTarget` and `SettingsMatch` (the Settings search), `SettingsReveal` (a row to open the page at), `ShortcutGroup`, `ShortcutHolder`, `Reassignment` (a key taken from other commands), `DiagnosticGroup`, `DiagnosticRow`, `StatusTone`, `FieldCommit` and `FieldVerdict` (a field's save and its answer) |
+| Hooks and lists | `ApiResult` (`loading`, `loaded` or `failed`, with the last data), `Autosave` (`change`, `flush`, `reset`, `isDirty`), `RequestHelpers` (`fail`, `attempt`, …), `HistoryRules` (when two places are the same step), `PaneSize` |
+| Motion and styles | `MotionToken`, `Presence` (`open` or `leaving`), `PaletteToken` (a token every palette defines), `Rgb` (for the contrast audit) |
+| Other doors | `ReadErrorHandler` (`@burrow/ui/query`), `MarkdownEditorHandle` (`focus`, `requestMeasure`; `@burrow/ui/markdown`), `EventHub` (what `createEventHub` returns; `@burrow/ui/testing`) |
 
 ## Styles
 

@@ -181,6 +181,7 @@ The app's test setup resets them beside its own store:
 // src/test-setup.ts
 import {
   closeMenu, resetConfirm, resetFocusFallback, resetOverlays, resetPageCommands, resetPrompt, resetToasts,
+  setUsageRecorder,
 } from "@burrow/ui";
 
 afterEach(() => {
@@ -191,6 +192,7 @@ afterEach(() => {
   resetPageCommands();
   resetPrompt();
   resetFocusFallback();
+  setUsageRecorder(null);
 });
 ```
 
