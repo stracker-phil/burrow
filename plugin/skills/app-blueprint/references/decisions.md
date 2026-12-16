@@ -640,7 +640,7 @@ options and recording which. **Optional** capabilities are adopted only when the
 ### closing-keeps-running (Choice)
 - **Decision:** Closing a window (red button, ⌘W) hides it; only Quit ends the app; `RunEvent::ExitRequested`
   without a code is ignored; windows are declared `visible: false` and shown by Rust, so `--hidden` never
-  flashes them. Launch requests are queued in Rust and pulled by the page (`take_launch_events`).
+  flashes them. Launch requests are held in `burrow_core::launch::LaunchQueue` until the page's `useLaunchEvents` listens.
 - **Options:**
   - **Dock app** (TB, DB, HA, CM): no tray; the Dock icon, `show` or `focus` brings it back.
   - **Menu-bar app** (DY, TT, LA): a tray icon; the Dock icon only while a main or Settings window is

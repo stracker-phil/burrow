@@ -2,6 +2,10 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-16: hardening.md helper table: the rows for the instance lock and connection cap, `JsonStore`, the
+  process helper, the query client, `useApiResult`, `invalidate`/`refreshed`/`catchUpOnShow`, the page keys
+  and `isDocumentVisible` name Burrow's export instead of an app's copy; closing-keeps-running names
+  `LaunchQueue` and `useLaunchEvents`, not `take_launch_events`. From Burrow's library audit.
 - 2026-12-15: hand checks removed: the `hand-checks.md` template is gone, and plan.md, upgrade.md, align.md, the
   process entry, the ship-step template and the change-requests skill no longer keep or report a list of
   checks by hand or of what tests alone covered. Each plan's last step checks the changes in the running debug

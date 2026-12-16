@@ -105,20 +105,20 @@ align plan.
 | Helper | Carries | From |
 |---|---|---|
 | `write_atomic` + `write_private_file` / `write_file_atomically` | atomic writer, two named writers | `burrow-core` `fs`; HA for the owner's-folder writer |
-| `JsonStore::open_read_only`, `Settings::peek`, `JsonStore::update` / `update_async` | owning process repairs; check and act under one lock; no fsync on the main thread | DB `store/json_store.rs`; TT `store/settings/store.rs` |
-| `forward_or_lock` that fails on a lock error; the socket's connection cap | no unlocked owner; bounded clients | TB `instance.rs`, `ipc/server.rs` |
+| `JsonStore::open_read_only`, `Settings::peek`, `JsonStore::update` / `update_async` | owning process repairs; check and act under one lock; no fsync on the main thread | `burrow-core` `json_store` (`JsonStore`); TT `store/settings/store.rs` (`Settings::peek`) |
+| `forward_or_lock` that fails on a lock error; the socket's connection cap | no unlocked owner; bounded clients | `burrow-core` `instance::forward_or_lock`, `ipc::MAX_CONNECTIONS` |
 | `sanitize_log_text`, `AppError::log_summary`, the private log folder (`log_dir`) | logs carry no content | `burrow-core` `log_text`; TB `lib.rs` (`log_dir`); DB `error.rs` |
-| process helper (`run` / `capture`) | timeout, kill, bounded readers, cap, `--` | LA `run/system.rs` |
+| process helper (`run` / `capture`) | timeout, kill, bounded readers, cap, `--` | `burrow-core` `process::Run` |
 | a drop guard for busy flags | busy flags | `burrow-core` `lock::ClearOnDrop` |
 | `is_web_url`, `ChosenSavePaths`, `read_file` (regular files, cap) | narrow commands, capped reads | TB `commands.rs`; DB `save_paths.rs`; LA `files.rs` |
 | the link allowlist | links navigate | TB `links.rs` |
 | `begin_write` (SQLite apps) | immediate write transactions | TT `db/mod.rs` |
-| `handleKeydown` in the page key registry, `usePageKeydown`, `Modal` with a sheet stack | overlays, repeat, IME, Esc order | `@burrow/ui` `Modal` and the overlay registry (`isTopOverlay`, `overlayTakesKeys`); DY `src/commands/index.ts`; HA `commands/pageKeys.ts`; LA `components/InlineText.tsx` |
-| query client with a default error toast | no silent failed read | HA `src/queries/queryClient.ts` |
-| versioned loader (store apps) | latest answer wins | DY `state/slices/hub.ts` `loadHub`, `lib/useApiResult.ts` |
+| `handlePageKeydown` / `installPageKeys`, `Modal` with a sheet stack | overlays, repeat, IME, Esc order | `@burrow/ui` `commands/` keys, `Modal` and the overlay registry (`isTopOverlay`, `overlayTakesKeys`); DY `src/commands/index.ts`; HA `commands/pageKeys.ts`; LA `components/InlineText.tsx` |
+| query client with a default error toast | no silent failed read | `@burrow/ui/query` `createQueryClient` |
+| versioned loader (store apps) | latest answer wins | `@burrow/ui` `useApiResult`; DY `state/slices/hub.ts` `loadHub` (stores) |
 | `useOneAtATime`, guard in the action | in-flight guard | HA `lib/oneAtATime.ts`; CM `operations/actions.ts` |
-| `useDocumentVisible`, `isVisible` / `onShown` | idle hidden windows | `@burrow/ui` (hooks); DY `src/lib/visible.ts` (stores, effects) |
-| `invalidate` + `refetchAfter` (TanStack Query apps) | no lost change event; hidden windows only mark stale | TT, TB `src/queries/queryClient.ts` |
+| `useDocumentVisible`, `isDocumentVisible` / `onShown` | idle hidden windows | `@burrow/ui` (hooks); DY `src/lib/visible.ts` (stores, effects) |
+| `invalidate`, `refreshed`, `catchUpOnShow` (TanStack Query apps) | no lost change event; hidden windows only mark stale | `@burrow/ui/query` |
 
 ## Mode: review
 
