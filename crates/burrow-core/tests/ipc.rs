@@ -596,6 +596,15 @@ mod instance_launch {
     }
 
     #[test]
+    fn locking_in_a_missing_folder_is_a_not_found_error() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let err = instance::lock(&dir.path().join("missing"), LOCK_NAME).unwrap_err();
+
+        assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+    }
+
+    #[test]
     fn an_empty_folder_makes_the_launch_the_owner_and_creates_the_lock_file() {
         let dir = tempfile::tempdir().unwrap();
         let socket = dir.path().join("app.sock");

@@ -70,7 +70,8 @@ pub struct Timeouts {
     pub startup: Duration,
 }
 
-/// Takes the instance lock on `<config_dir>/<lock_name>`; `None` when another process holds it.
+/// Takes the instance lock on `<config_dir>/<lock_name>`; `None` when another process holds it. The folder
+/// must exist: a missing one is an `Err` (`NotFound`), never a launch without the lock.
 pub fn lock(config_dir: &Path, lock_name: &str) -> io::Result<Option<InstanceLock>> {
     let file = File::options()
         .create(true)
