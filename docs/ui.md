@@ -69,7 +69,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 
 | Piece | Use |
 |---|---|
-| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels` (texts or nodes, a key cap in a segment), `titles`, `disabled`, `disabledOptions` (single options greyed out, keeping their slot), `className`, `attributes` (on the group), `optionAttributes` (per option's button); `keepFocus` (a press leaves the keyboard where it is and no button takes a Tab stop, for a panel view whose field keeps the keys) |
+| `SegmentedControl` | `label`, `options` (strings), `value` (or `null`), `onChange`; optional `labels` (texts or nodes, a key cap in a segment), `titles`, `disabled`, `disabledOptions` (single options greyed out, keeping their slot), `className`, `attributes` (on the group), `optionAttributes` (per option's button); `keepFocus` (a press leaves the keyboard where it is and no button takes a Tab stop, for a panel view whose field keeps the keys). A `radiogroup` of `radio` buttons (`aria-checked`): one Tab stop, the arrow keys choose, as `SchemeTiles` and `AccentRow` |
 | `.btn`, `.btn--primary`, `.btn--danger`, `.btn--quiet` | Push buttons; one filled default button per surface |
 | `.icon-btn`, `.icon-btn--tiny` | Icon buttons (give them an `aria-label` or `title`) |
 | `.link-btn` | An inline text button in the accent |

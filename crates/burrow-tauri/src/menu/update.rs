@@ -5,7 +5,7 @@ use super::plan::{Plan, PlannedEntry, PlannedItem};
 
 /// What it takes to turn the shown bar into another plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Update {
+pub(crate) enum Update {
     /// The same items and keys: only these states and texts changed (none, when the plans are equal).
     InPlace(Vec<ItemChange>),
     /// Outside of some submenus nothing but states changed: those submenus get new entries where they
@@ -22,7 +22,7 @@ pub enum Update {
 
 /// The states of one command's item that changed; `None` leaves a state as it is.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ItemChange {
+pub(crate) struct ItemChange {
     pub command: String,
     pub enabled: Option<bool>,
     pub checked: Option<bool>,
@@ -32,7 +32,7 @@ pub struct ItemChange {
 
 /// The entries the submenu with this id shows from now on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SubmenuChange {
+pub(crate) struct SubmenuChange {
     pub id: String,
     pub entries: Vec<PlannedEntry>,
 }
@@ -105,7 +105,7 @@ impl Plan {
     /// How the bar showing `shown` becomes this plan: state changes item by item when both hold the same
     /// menus, items, labels and keys in the same order; new entries for the submenus that hold other
     /// items when that is all that differs; else a rebuild.
-    pub fn update_from(&self, shown: &Plan) -> Update {
+    pub(crate) fn update_from(&self, shown: &Plan) -> Update {
         if self.menus.len() != shown.menus.len() {
             return Update::Rebuild;
         }

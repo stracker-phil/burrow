@@ -27,8 +27,7 @@ pub use bar::{MenuBar, Turn};
 pub use build::about_metadata;
 pub use keys::{KeyOverrides, accelerator, effective_binding, menu_accelerator};
 pub use plan::{
-    ItemChange, Plan, PlanOptions, PlannedEntry, PlannedItem, PlannedMenu, PlannedSubmenu,
-    SubmenuChange, Update, plan, plan_with,
+    Plan, PlanOptions, PlannedEntry, PlannedItem, PlannedMenu, PlannedSubmenu, plan, plan_with,
 };
 pub use shortcuts::{KeyRefusal, MenuShortcut};
 pub use spec::{Entry, Item, MenuSpec, Native, Submenu};

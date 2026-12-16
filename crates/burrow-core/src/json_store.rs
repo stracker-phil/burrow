@@ -18,6 +18,7 @@ pub struct JsonStore<T> {
 struct Inner<T> {
     /// `None` keeps the value in memory only ([`JsonStore::in_memory`]).
     file: Option<JsonFile>,
+    loaded: Loaded,
     value: RwLock<T>,
     /// Serializes writers. Readers only wait for the clone and the swap, never for the disk.
     gate: Mutex<()>,
@@ -43,17 +44,13 @@ where
     /// Like [`open`](Self::open), with `repair` applied to the loaded value (kept in memory; the
     /// file gets it with the next change).
     pub fn open_with(path: impl Into<PathBuf>, repair: impl FnOnce(T) -> T) -> Self {
-        let file = JsonFile::new(path);
-        let value = repair(file.load());
-        Self::new(Some(file), value)
+        Self::open_file(JsonFile::new(path), repair)
     }
 
-    /// [`open_with`](Self::open_with) that also says how the file loaded, so the app can tell the owner when
-    /// a broken file it set up was moved aside ([`Loaded::MovedAside`] names the copy).
+    #[deprecated(since = "0.13.0", note = "use `open_with` and `loaded()`")]
     pub fn open_reported(path: impl Into<PathBuf>, repair: impl FnOnce(T) -> T) -> (Self, Loaded) {
-        let file = JsonFile::new(path);
-        let (value, loaded) = file.load_reported();
-        let store = Self::new(Some(file), repair(value.unwrap_or_default()));
+        let store = Self::open_with(path, repair);
+        let loaded = store.loaded().clone();
         (store, loaded)
     }
 
@@ -61,9 +58,7 @@ where
     /// never moved aside or written, `repair` only shapes the value in memory, and an update that
     /// would save fails with [`SaveError::ReadOnly`].
     pub fn open_read_only(path: impl Into<PathBuf>, repair: impl FnOnce(T) -> T) -> Self {
-        let file = JsonFile::read_only(path);
-        let value = repair(file.load());
-        Self::new(Some(file), value)
+        Self::open_file(JsonFile::read_only(path), repair)
     }
 
     /// Like [`open`](Self::open), but `repair` builds the value from the file's raw JSON, so a field
@@ -75,8 +70,8 @@ where
         repair: impl FnOnce(serde_json::Value) -> T,
     ) -> Self {
         let file = JsonFile::new(path);
-        let value = file.load_existing().map(repair).unwrap_or_default();
-        Self::new(Some(file), value)
+        let (raw, loaded) = file.load_reported();
+        Self::new(Some(file), loaded, raw.map(repair).unwrap_or_default())
     }
 
     /// [`open_repairing`](Self::open_repairing) for a repair that can lose data: `repair` also says
@@ -88,15 +83,6 @@ where
         path: impl Into<PathBuf>,
         repair: impl FnOnce(serde_json::Value) -> (T, bool),
     ) -> Self {
-        Self::open_keeping_dropped_reported(path, repair).0
-    }
-
-    /// [`open_keeping_dropped`](Self::open_keeping_dropped) that also says how the file loaded, so the app
-    /// can tell the owner a broken file was moved aside ([`Loaded::MovedAside`] names the copy).
-    pub fn open_keeping_dropped_reported(
-        path: impl Into<PathBuf>,
-        repair: impl FnOnce(serde_json::Value) -> (T, bool),
-    ) -> (Self, Loaded) {
         let file = JsonFile::new(path);
         let (raw, loaded) = file.load_reported();
         let (value, dropped) = raw.map(repair).unwrap_or_default();
@@ -110,23 +96,35 @@ where
                 e.kind()
             );
         }
-        (Self::new(Some(file), value), loaded)
+        Self::new(Some(file), loaded, value)
     }
 
     /// A store that never touches the disk, starting at `value`: for an app's own tests and for a
     /// value that has no file (yet). Updates behave as on a file store, without the save.
     pub fn in_memory(value: T) -> Self {
-        Self::new(None, value)
+        Self::new(None, Loaded::Missing, value)
     }
 
-    fn new(file: Option<JsonFile>, value: T) -> Self {
+    fn open_file(file: JsonFile, repair: impl FnOnce(T) -> T) -> Self {
+        let (value, loaded) = file.load_reported();
+        Self::new(Some(file), loaded, repair(value.unwrap_or_default()))
+    }
+
+    fn new(file: Option<JsonFile>, loaded: Loaded, value: T) -> Self {
         Self {
             inner: Arc::new(Inner {
                 file,
+                loaded,
                 value: RwLock::new(value),
                 gate: Mutex::new(()),
             }),
         }
+    }
+
+    /// How the file loaded when the store opened, so the app can tell the owner a broken file it set up
+    /// was moved aside ([`Loaded::MovedAside`] names the copy); `Missing` for an in-memory store.
+    pub fn loaded(&self) -> &Loaded {
+        &self.inner.loaded
     }
 
     /// Gives `f` the current value; clone out of it what has to outlive the call.
@@ -320,6 +318,50 @@ mod tests {
     }
 
     #[test]
+    fn loaded_tells_how_each_way_of_opening_found_the_file() {
+        fn opened(how: &str, path: &Path) -> Loaded {
+            match how {
+                "open" => JsonStore::<Doc>::open(path).loaded().clone(),
+                "open_read_only" => JsonStore::<Doc>::open_read_only(path, |d| d)
+                    .loaded()
+                    .clone(),
+                "open_repairing" => JsonStore::<Doc>::open_repairing(path, |_| Doc::default())
+                    .loaded()
+                    .clone(),
+                other => panic!("unknown way {other}"),
+            }
+        }
+
+        for how in ["open", "open_read_only", "open_repairing"] {
+            let dir = temp_config_dir();
+            let path = dir.path().join("doc.json");
+            assert_eq!(opened(how, &path), Loaded::Missing, "{how} missing");
+
+            fs::write(&path, r#"{"items":["a"]}"#).unwrap();
+            assert_eq!(opened(how, &path), Loaded::Read, "{how} good");
+
+            fs::write(&path, "{ not json").unwrap();
+            let broken = opened(how, &path);
+            if how == "open_read_only" {
+                assert_eq!(broken, Loaded::Broken, "{how} broken");
+            } else {
+                assert!(
+                    matches!(broken, Loaded::MovedAside { .. }),
+                    "{how} broken: {broken:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_in_memory_store_says_missing() {
+        assert_eq!(
+            JsonStore::in_memory(Doc::default()).loaded(),
+            &Loaded::Missing
+        );
+    }
+
+    #[test]
     fn open_with_repairs_in_memory_and_the_file_changes_only_with_the_next_update() {
         let dir = temp_config_dir();
         let path = dir.path().join("doc.json");
@@ -346,35 +388,34 @@ mod tests {
         let path = dir.path().join("doc.json");
         let raw = write_doc(&path, &["a"]);
 
-        let (store, loaded) = JsonStore::<Doc>::open_reported(&path, add_fixed);
+        let store = JsonStore::<Doc>::open_with(&path, add_fixed);
 
-        assert_eq!(loaded, Loaded::Read);
+        assert_eq!(store.loaded(), &Loaded::Read);
         assert_eq!(current(&store), doc(&["a", "fixed"]));
         assert_eq!(fs::read_to_string(&path).unwrap(), raw);
     }
 
     #[test]
-    fn open_reported_on_a_missing_file_gives_the_repaired_default_and_says_missing() {
+    fn open_with_on_a_missing_file_gives_the_repaired_default_and_says_missing() {
         let dir = temp_config_dir();
 
-        let (store, loaded) =
-            JsonStore::<Doc>::open_reported(dir.path().join("doc.json"), add_fixed);
+        let store = JsonStore::<Doc>::open_with(dir.path().join("doc.json"), add_fixed);
 
-        assert_eq!(loaded, Loaded::Missing);
+        assert_eq!(store.loaded(), &Loaded::Missing);
         assert_eq!(current(&store), doc(&["fixed"]));
         assert!(folder_listing(dir.path()).is_empty());
     }
 
     #[test]
-    fn open_reported_on_a_broken_file_names_the_moved_copy_and_the_store_saves_normally() {
+    fn open_with_on_a_broken_file_names_the_moved_copy_and_the_store_saves_normally() {
         let dir = temp_config_dir();
         let path = dir.path().join("doc.json");
         fs::write(&path, "{ not json").unwrap();
 
-        let (store, loaded) = JsonStore::<Doc>::open_reported(&path, |d| d);
+        let store = JsonStore::<Doc>::open_with(&path, |d| d);
 
-        let Loaded::MovedAside { to } = loaded else {
-            panic!("expected MovedAside, got {loaded:?}");
+        let Loaded::MovedAside { to } = store.loaded().clone() else {
+            panic!("expected MovedAside, got {:?}", store.loaded());
         };
         assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");
         assert_eq!(current(&store), Doc::default());
@@ -872,6 +913,7 @@ mod tests {
 
         let store = JsonStore::<Doc>::open_keeping_dropped(&path, |_| (doc(&["a"]), false));
 
+        assert_eq!(store.loaded(), &Loaded::Read);
         assert_eq!(current(&store), doc(&["a"]));
         assert_eq!(fs::read_to_string(&path).unwrap(), raw);
         assert_eq!(folder_listing(dir.path()), ["doc.json"]);
@@ -885,39 +927,21 @@ mod tests {
             unreachable!("there is nothing to repair")
         });
 
+        assert_eq!(store.loaded(), &Loaded::Missing);
         assert_eq!(current(&store), Doc::default());
         assert!(folder_listing(dir.path()).is_empty());
     }
 
     #[test]
-    fn open_keeping_dropped_reported_on_a_good_file_says_read_and_makes_no_copy() {
-        let dir = temp_config_dir();
-        let path = dir.path().join("doc.json");
-        let raw = r#"{"items":["a"],"extra":1}"#;
-        fs::write(&path, raw).unwrap();
-
-        let (store, loaded) =
-            JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| (doc(&["a"]), false));
-
-        assert_eq!(loaded, Loaded::Read);
-        assert_eq!(current(&store), doc(&["a"]));
-        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
-        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
-    }
-
-    #[test]
-    fn open_keeping_dropped_reported_with_a_loss_says_read_keeps_the_original_and_saves_the_repair()
-    {
+    fn open_keeping_dropped_with_a_loss_says_read_keeps_the_original_and_saves_the_repair() {
         let dir = temp_config_dir();
         let path = dir.path().join("doc.json");
         let original = r#"{"items":["a"],"bogus":1}"#;
         fs::write(&path, original).unwrap();
 
-        let (store, loaded) = JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| {
-            (doc(&["a", "fixed"]), true)
-        });
+        let store = JsonStore::<Doc>::open_keeping_dropped(&path, |_| (doc(&["a", "fixed"]), true));
 
-        assert_eq!(loaded, Loaded::Read);
+        assert_eq!(store.loaded(), &Loaded::Read);
         assert_eq!(current(&store), doc(&["a", "fixed"]));
         let copies = dropped_copies(dir.path());
         assert_eq!(copies.len(), 1);
@@ -932,30 +956,17 @@ mod tests {
     }
 
     #[test]
-    fn open_keeping_dropped_reported_on_a_missing_file_says_missing_and_creates_nothing() {
-        let dir = temp_config_dir();
-
-        let (store, loaded) =
-            JsonStore::<Doc>::open_keeping_dropped_reported(dir.path().join("doc.json"), |_| {
-                unreachable!("there is nothing to repair")
-            });
-
-        assert_eq!(loaded, Loaded::Missing);
-        assert_eq!(current(&store), Doc::default());
-        assert!(folder_listing(dir.path()).is_empty());
-    }
-
-    #[test]
-    fn open_keeping_dropped_reported_on_a_file_that_is_no_json_names_the_moved_copy() {
+    fn open_keeping_dropped_on_a_file_that_is_no_json_names_the_moved_copy() {
         let dir = temp_config_dir();
         let path = dir.path().join("doc.json");
         fs::write(&path, "{ not json").unwrap();
 
-        let (store, loaded) = JsonStore::<Doc>::open_keeping_dropped_reported(&path, |_| {
+        let store = JsonStore::<Doc>::open_keeping_dropped(&path, |_| {
             unreachable!("there is no JSON to repair")
         });
 
-        let Loaded::MovedAside { to } = loaded else {
+        let Loaded::MovedAside { to } = store.loaded().clone() else {
+            let loaded = store.loaded();
             panic!("expected MovedAside, got {loaded:?}");
         };
         assert_eq!(fs::read_to_string(&to).unwrap(), "{ not json");

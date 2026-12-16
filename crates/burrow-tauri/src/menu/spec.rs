@@ -79,6 +79,7 @@ impl From<Native> for Entry {
 
 /// A menu item that runs the command its id names.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Item {
     pub label: String,
     /// The command's id, which is also the native item's id.
@@ -342,34 +343,21 @@ mod tests {
     fn item_builders_set_key_and_check() {
         let item = Item::new("Grid", "app:grid").key("Mod+G").check();
 
-        assert_eq!(
-            item,
-            Item {
-                label: "Grid".into(),
-                command: "app:grid".into(),
-                key: Some("Mod+G".into()),
-                check: true,
-                checked: None,
-                takes_key: true,
-                key_of: None,
-                enabled: None,
-                action: false,
-            }
-        );
+        assert_eq!(item.label, "Grid");
+        assert_eq!(item.command, "app:grid");
+        assert_eq!(item.key.as_deref(), Some("Mod+G"));
+        assert!(item.check);
+        assert!(!item.action);
     }
 
     #[test]
     fn an_action_item_takes_no_key_and_is_marked_as_an_action() {
         let item = Item::action("Status", "tray:status");
 
-        assert_eq!(
-            item,
-            Item {
-                takes_key: false,
-                action: true,
-                ..Item::new("Status", "tray:status")
-            }
-        );
+        assert!(item.action);
+        assert!(!item.takes_key);
+        assert_eq!(item.label, "Status");
+        assert_eq!(item.command, "tray:status");
         assert_eq!(item.enabled(false).enabled, Some(false));
     }
 

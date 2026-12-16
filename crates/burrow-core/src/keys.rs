@@ -63,7 +63,7 @@ const SYMBOLS: &[(&str, &str)] = &[
 ];
 
 /// One key with its modifiers, for an app's own rules about which keys a command may take.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chord {
     /// ⌘ is held (`Mod`).
     pub command: bool,
@@ -80,7 +80,13 @@ pub struct Chord {
 impl Chord {
     /// Reads a stored binding or a Tauri accelerator in any case and order; `None` without exactly one key.
     pub fn parse(binding: &str) -> Option<Self> {
-        let mut chord = Self::default();
+        let mut chord = Self {
+            command: false,
+            control: false,
+            option: false,
+            shift: false,
+            key: String::new(),
+        };
         for part in split(binding.trim()) {
             let part = part.trim();
             if let Some(flag) = chord.modifier(part) {

@@ -3,7 +3,7 @@ import { SYSTEM_ACCENT } from "../theme/theme";
 import { textsOf } from "../texts";
 import { APPEARANCE_TEXTS, type AppearanceTexts } from "./AppearanceRow";
 import { Row } from "./blocks";
-import { onRadioGroupKeyDown, radioTabIndex } from "./radioKeys";
+import { onRadioGroupKeyDown, radioTabIndex } from "../radio/radioKeys";
 
 /** The family's accent hues, in the order macOS lists its accent colors. */
 export const ACCENT_HUES = ["orange", "gold", "red", "magenta", "purple", "indigo", "blue", "teal", "graphite"] as const;

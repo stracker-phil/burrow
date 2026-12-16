@@ -195,6 +195,22 @@ mod tests {
     }
 
     #[test]
+    fn io_failures_expose_the_underlying_error_as_their_source() {
+        use std::error::Error;
+
+        let save = SaveError::Io(io_error());
+        let key = KeyError::Save(SaveError::Io(io_error()));
+        let spawn = RunError::Spawn {
+            program: "demo-tool".into(),
+            source: io_error(),
+        };
+
+        assert_eq!(save.source().unwrap().to_string(), "disk full");
+        assert_eq!(key.source().unwrap().to_string(), "disk full");
+        assert_eq!(spawn.source().unwrap().to_string(), "disk full");
+    }
+
+    #[test]
     fn launch_errors_are_io_or_unavailable() {
         let cases = [
             (LaunchError::Unreachable(io_error()), ErrorClass::Io),

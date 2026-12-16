@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { DataAttributes } from "../attributes";
+import { onRadioGroupKeyDown, radioTabIndex } from "../radio/radioKeys";
 
 export interface SegmentedControlProps<T extends string> {
   label: string;
@@ -24,20 +25,22 @@ export interface SegmentedControlProps<T extends string> {
 
 const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
-/** A row of mutually exclusive buttons; the pressed one is raised. */
+/** A `radiogroup` of mutually exclusive options; the chosen one is raised. */
 export function SegmentedControl<T extends string>({ label, options, value, onChange, labels, titles, disabled, disabledOptions, className, keepFocus = false, attributes, optionAttributes }: SegmentedControlProps<T>) {
+  const anyChecked = value !== null && options.includes(value);
   return (
-    <div {...attributes} className={className ? `segmented ${className}` : "segmented"} role="group" aria-label={label}>
-      {options.map((option) => (
+    <div {...attributes} className={className ? `segmented ${className}` : "segmented"} role="radiogroup" aria-label={label} onKeyDown={onRadioGroupKeyDown}>
+      {options.map((option, index) => (
         <button
           {...optionAttributes?.[option]}
           key={option}
           type="button"
+          role="radio"
           className="segmented__btn"
-          aria-pressed={value === option}
+          aria-checked={value === option}
           title={titles?.[option]}
           disabled={disabled || disabledOptions?.includes(option)}
-          tabIndex={keepFocus ? -1 : undefined}
+          tabIndex={keepFocus ? -1 : radioTabIndex(value === option, anyChecked, index === 0)}
           onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
           onClick={() => onChange(option)}
         >

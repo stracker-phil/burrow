@@ -11,7 +11,7 @@ use tauri::menu::Menu;
 use tauri::{AppHandle, Runtime};
 
 use super::build::{apply_changes, build, refill};
-use super::plan::{ItemChange, Plan, Update};
+use super::plan::{ItemChange, Plan, PlanOptions, Update};
 
 /// The app's menu bar, or a tray icon's menu, and what it was last built from; the app keeps one per menu
 /// (clones share it) and shows every new state through it.
@@ -83,6 +83,13 @@ impl MenuBar {
     /// Whether the keys rest; what the app passes as `PlanOptions::keys_paused`.
     pub fn keys_paused(&self) -> bool {
         self.inner.keys_paused.load(Ordering::Relaxed)
+    }
+
+    /// The options to plan the bar with now, so no app forgets the paused keys.
+    pub fn options(&self) -> PlanOptions {
+        PlanOptions {
+            keys_paused: self.keys_paused(),
+        }
     }
 
     /// Makes the bar show `plan`, on the main thread: right away when called there, else queued without
@@ -201,5 +208,24 @@ fn on_main_thread<R: Runtime>(
     });
     if let Err(e) = queued {
         log::warn!("Couldn't update the menu bar: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pausing_the_keys_shows_in_the_options_and_says_whether_it_changed_anything() {
+        let bar = MenuBar::new();
+        assert!(!bar.options().keys_paused);
+
+        assert!(bar.pause_keys(true));
+        assert!(bar.options().keys_paused);
+        assert!(!bar.pause_keys(true));
+
+        assert!(bar.pause_keys(false));
+        assert!(!bar.options().keys_paused);
+        assert!(!bar.pause_keys(false));
     }
 }

@@ -627,15 +627,14 @@ mod known_commands {
     }
 
     #[test]
-    fn open_reported_on_a_good_file_says_read_with_renames_applied_and_unknown_commands_dropped() {
+    fn open_known_on_a_good_file_says_read_with_renames_applied_and_unknown_commands_dropped() {
         let dir = temp_config_dir();
         let path = dir.path().join("keybindings.json");
         fs::write(&path, r#"{"old":"Mod+J","a":null,"retired":"Mod+L"}"#).unwrap();
 
-        let (store, loaded) =
-            KeybindingsStore::open_reported(&path, &[("old", "new")], knows_a_and_new);
+        let store = KeybindingsStore::open_known(&path, &[("old", "new")], knows_a_and_new);
 
-        assert!(matches!(loaded, Loaded::Read), "{loaded:?}");
+        assert_eq!(store.loaded(), &Loaded::Read);
         assert_eq!(
             store.overrides(),
             ov(&[("a", None), ("new", Some("Mod+J"))])
@@ -643,29 +642,26 @@ mod known_commands {
     }
 
     #[test]
-    fn open_reported_on_a_missing_file_says_missing_with_no_overrides() {
+    fn open_known_on_a_missing_file_says_missing_with_no_overrides() {
         let dir = temp_config_dir();
 
-        let (store, loaded) = KeybindingsStore::open_reported(
-            dir.path().join("keybindings.json"),
-            &[],
-            knows_a_and_new,
-        );
+        let store =
+            KeybindingsStore::open_known(dir.path().join("keybindings.json"), &[], knows_a_and_new);
 
-        assert!(matches!(loaded, Loaded::Missing), "{loaded:?}");
+        assert_eq!(store.loaded(), &Loaded::Missing);
         assert_eq!(store.overrides(), KeyOverrides::new());
     }
 
     #[test]
-    fn open_reported_on_a_file_that_is_not_an_object_names_the_moved_copy_and_still_saves() {
+    fn open_known_on_a_file_that_is_not_an_object_names_the_moved_copy_and_still_saves() {
         let dir = temp_config_dir();
         let path = dir.path().join("keybindings.json");
         fs::write(&path, r#"["Mod+J"]"#).unwrap();
 
-        let (store, loaded) = KeybindingsStore::open_reported(&path, &[], knows_a_and_new);
+        let store = KeybindingsStore::open_known(&path, &[], knows_a_and_new);
 
-        let Loaded::MovedAside { to } = loaded else {
-            panic!("expected MovedAside, got {loaded:?}");
+        let Loaded::MovedAside { to } = store.loaded().clone() else {
+            panic!("expected MovedAside, got {:?}", store.loaded());
         };
         assert!(to.exists());
         assert_eq!(to.parent(), path.parent());

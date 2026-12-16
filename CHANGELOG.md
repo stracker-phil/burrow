@@ -8,7 +8,8 @@ release collects under **Unreleased**.
 ## Unreleased
 
 - `burrow-core`: `VERSION`; `CommandBus::registered_id(id)`; `UsageLog::name_commands_by(f)`;
-  `JsonStore::open_keeping_dropped_reported` (from Launcher).
+  `JsonStore::loaded()` and `KeybindingsStore::loaded()`: how the file loaded, whichever opener opened it
+  (from Launcher's request for a reported `open_keeping_dropped`).
 - `burrow-tauri`: `menu::about_metadata()`; `Item::action(label, id)` and `Item::enabled(on)` for a tray's own
   rows (from TimeTracker); `MenuSpec::flat(entries)` puts its entries at the top level, for a flat tray menu
   (from Daybook).
@@ -49,11 +50,26 @@ release collects under **Unreleased**.
 
 ### Migration
 
-- A struct literal of `menu::Item` or `menu::PlannedItem` (in an app's tests) adds `enabled: None, action:
-  false` or `action: false`; building through `Item::new` and the plan needs nothing.
+- `menu::Item` and `menu::PlannedItem` are `#[non_exhaustive]`: a struct literal of either (in an app's tests)
+  becomes `Item::new(…)` with its builders, or a planned item taken from `plan(…).item(command)`, compared
+  field by field. Reading their fields is unchanged.
+- `PlannedItem.takes_key` is `owns_key`: rename the reads (Settings → Shortcuts code, palette filters).
+- `menu::{Update, ItemChange, SubmenuChange}` and `Plan::update_from` are internal to `MenuBar`: an app that
+  imported them drops the import; `MenuBar::show` does the update.
+- Plan with `bar.options()` in place of `PlanOptions { keys_paused: bar.keys_paused() }` (the literal still
+  compiles).
+- `JsonStore::open_reported` and `KeybindingsStore::open_reported` are deprecated, a warning under clippy's
+  `-D warnings`: open with `open_with` / `open_known` and read `store.loaded()`.
+- `SegmentedControl` is a `radiogroup` of `radio` buttons with `aria-checked`: an app's test that finds its
+  options by role `button` and `pressed` asks for role `radio` and `checked`; app CSS that styled
+  `.segmented__btn[aria-pressed="true"]` (Daybook's `settings.css` and `shell.css`) reads `[aria-checked="true"]`. Check: Tab reaches the chosen
+  segment once, the arrow keys switch.
+- `pending::NoReply::Dropped` is gone (it could not happen): drop its match arm.
+- `keybindings::KeyOverrides` is gone as a second path: import `keys::KeyOverrides`. `keys::Chord` has no
+  `Default`; build one with `Chord::parse`.
 - An app that named its usage log's commands itself (Daybook's `command_id`, Claude Manager's own cut) calls
-  `log.name_commands_by(|id| bus.registered_id(id).map(Into::into))` once the bus is managed and drops its
-  own naming.
+  `burrow_tauri::usage::name_commands_by(app, |id| bus.registered_id(id).map(Into::into))` once the bus is
+  managed and drops its own naming.
 
 ## 0.12.0 (2026-12-15)
 

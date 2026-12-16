@@ -14,7 +14,8 @@ use crate::fs::{create_private_dir, write_atomic};
 /// Why a [`JsonFile`] was not saved. An app turns it into its own error (and its own words).
 #[derive(Debug)]
 pub enum SaveError {
-    /// The file on disk could not be read or moved aside on load, so it is not overwritten.
+    /// The file on disk could not be read or moved aside on load, or a repair's copy could not be kept,
+    /// so it is not overwritten.
     Unreadable(PathBuf),
     /// The file was opened with [`JsonFile::read_only`]: it belongs to another process.
     ReadOnly(PathBuf),
@@ -46,7 +47,14 @@ impl SaveError {
     }
 }
 
-impl std::error::Error for SaveError {}
+impl std::error::Error for SaveError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 impl From<std::io::Error> for SaveError {
     fn from(e: std::io::Error) -> Self {

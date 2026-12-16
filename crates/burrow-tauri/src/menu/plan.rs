@@ -8,7 +8,7 @@ use burrow_core::keys::{binding_label, normalize};
 
 use super::keys::{KeyOverrides, effective_binding, menu_accelerator};
 use super::spec::{Entry, Item, MenuSpec, Native, Submenu};
-pub use super::update::{ItemChange, SubmenuChange, Update};
+pub(crate) use super::update::{ItemChange, SubmenuChange, Update};
 
 /// The whole bar as it is shown: what `MenuBar::show` takes and remembers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -46,8 +46,10 @@ pub struct PlannedSubmenu {
     pub entries: Vec<PlannedEntry>,
 }
 
-/// A command's item with everything the native item is built from, and its state.
+/// A command's item with everything the native item is built from, and its state. Read by the app; only
+/// the plan builds one, so a new field is no breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PlannedItem {
     pub command: String,
     /// As the table wrote it; `text` is what the native item shows.
@@ -62,8 +64,9 @@ pub struct PlannedItem {
     /// A key the menu cannot carry, as macOS writes it (`⇧Y`); shown after the label, since the page still
     /// handles it.
     pub key_hint: Option<String>,
-    /// Whether the owner may give the item a key.
-    pub takes_key: bool,
+    /// Whether the item has a key of its own the owner may change; false for `no_key`, `action` and
+    /// `key_of` items.
+    pub owns_key: bool,
     /// The item's own key in the stored form (`Mod+Shift+K`).
     pub default_key: Option<String>,
     /// The key the command has now, in the stored form, whether or not the menu can carry it.
@@ -250,7 +253,7 @@ impl Resolver<'_> {
                 .unwrap_or_else(|| item.action || self.commands.is_enabled(&item.command)),
             checked: item.check && checked,
             key_hint,
-            takes_key: own_key,
+            owns_key: own_key,
             default_key: item.key.as_deref().filter(|_| own_key).and_then(normalize),
             key: binding.and_then(normalize),
             action: item.action,

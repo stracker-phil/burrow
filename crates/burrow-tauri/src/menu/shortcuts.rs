@@ -74,7 +74,7 @@ impl Plan {
     pub fn shortcuts(&self) -> Vec<MenuShortcut> {
         let mut listed = BTreeSet::new();
         self.items()
-            .filter(|(_, item)| item.takes_key && listed.insert(item.command.as_str()))
+            .filter(|(_, item)| item.owns_key && listed.insert(item.command.as_str()))
             .map(|(menu, item)| MenuShortcut {
                 menu: menu.to_string(),
                 label: item.label.clone(),
@@ -97,7 +97,7 @@ impl Plan {
         // The item `shortcuts` lists for the command decides, as the page offers that one.
         let keyed = self
             .items()
-            .any(|(_, item)| item.command == command && item.takes_key);
+            .any(|(_, item)| item.command == command && item.owns_key);
         match self.item(command) {
             None => Ok(stored),
             Some(_) if !keyed => Err(KeyRefusal::TakesNoKey),

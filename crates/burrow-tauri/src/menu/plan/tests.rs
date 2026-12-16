@@ -60,7 +60,7 @@ fn planned_item_of(label: &str, command: &str) -> PlannedItem {
         enabled: true,
         checked: false,
         key_hint: None,
-        takes_key: true,
+        owns_key: true,
         default_key: None,
         key: None,
         action: false,
@@ -609,7 +609,7 @@ fn an_item_without_a_key_has_none_even_when_the_owner_bound_one() {
     assert_eq!(
         planned,
         PlannedItem {
-            takes_key: false,
+            owns_key: false,
             ..planned_item_of("Quit", "app:a")
         }
     );
@@ -1237,7 +1237,7 @@ fn a_borrowing_item_carries_the_default_key_of_its_lender() {
         planned,
         PlannedItem {
             accelerator: Some("CmdOrCtrl+Shift+K".into()),
-            takes_key: false,
+            owns_key: false,
             default_key: None,
             key: Some("Mod+Shift+K".into()),
             ..planned_item_of("Stop Timer", "app:stop")
@@ -1257,7 +1257,7 @@ fn a_borrowing_item_follows_the_owners_binding_for_its_lender() {
 
         assert_eq!(planned.accelerator.as_deref(), accelerator, "{binding:?}");
         assert_eq!(planned.key.as_deref(), key, "{binding:?}");
-        assert!(!planned.takes_key, "{binding:?}");
+        assert!(!planned.owns_key, "{binding:?}");
         assert_eq!(planned.default_key, None, "{binding:?}");
     }
 }
@@ -1320,7 +1320,7 @@ fn a_borrowing_item_with_a_lender_off_the_menu_defaults_to_its_own_key() {
         by_default,
         PlannedItem {
             accelerator: Some("CmdOrCtrl+Shift+K".into()),
-            takes_key: false,
+            owns_key: false,
             key: Some("Mod+Shift+K".into()),
             ..planned_item_of("Stop Timer", "app:stop")
         }
@@ -1366,7 +1366,7 @@ fn an_action_item_stays_in_the_plan_though_the_bus_does_not_know_it() {
     assert_eq!(
         shown.item("tray:status"),
         Some(&PlannedItem {
-            takes_key: false,
+            owns_key: false,
             action: true,
             ..planned_item_of("Status: idle", "tray:status")
         })

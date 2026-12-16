@@ -1,5 +1,5 @@
 import type { SchemePerMode } from "../theme/theme";
-import { onRadioGroupKeyDown, radioTabIndex } from "./radioKeys";
+import { onRadioGroupKeyDown, radioTabIndex } from "../radio/radioKeys";
 
 export interface SchemeTile<T extends string> {
   id: T;

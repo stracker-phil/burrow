@@ -11,7 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::json_file::{Loaded, SaveError};
 use crate::json_store::JsonStore;
-pub use crate::keys::KeyOverrides;
+use crate::keys::KeyOverrides;
 use crate::keys::{effective_binding, normalize};
 
 /// The app's default binding per command id, in any spelling `keys` reads; the table the store's
@@ -84,7 +84,14 @@ impl fmt::Display for KeyError {
     }
 }
 
-impl std::error::Error for KeyError {}
+impl std::error::Error for KeyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Save(e) => Some(e),
+            _ => None,
+        }
+    }
+}
 
 impl From<SaveError> for KeyError {
     fn from(e: SaveError) -> Self {
@@ -363,20 +370,27 @@ impl KeybindingsStore {
         renamed: &[(&str, &str)],
         knows: impl Fn(&str) -> bool,
     ) -> Self {
-        Self::open_reported(path, renamed, knows).0
+        let store = JsonStore::open_with(path, |stored: Stored| {
+            Stored(retain_known(repaired(stored.0, renamed), knows))
+        });
+        Self { store }
     }
 
-    /// [`open_known`](Self::open_known) that also says how the file loaded, so the app can tell the owner
-    /// that a broken file was moved aside and their keys start over (`Loaded::MovedAside` names the copy).
+    #[deprecated(since = "0.13.0", note = "use `open_known` and `loaded()`")]
     pub fn open_reported(
         path: impl Into<PathBuf>,
         renamed: &[(&str, &str)],
         knows: impl Fn(&str) -> bool,
     ) -> (Self, Loaded) {
-        let (store, loaded) = JsonStore::open_reported(path, |stored: Stored| {
-            Stored(retain_known(repaired(stored.0, renamed), knows))
-        });
-        (Self { store }, loaded)
+        let store = Self::open_known(path, renamed, knows);
+        let loaded = store.loaded().clone();
+        (store, loaded)
+    }
+
+    /// How the file loaded, so the app can tell the owner a broken file was moved aside and their keys start
+    /// over (`Loaded::MovedAside` names the copy).
+    pub fn loaded(&self) -> &Loaded {
+        self.store.loaded()
     }
 
     /// A store that never touches the disk, starting at `overrides`: for an app's own tests.

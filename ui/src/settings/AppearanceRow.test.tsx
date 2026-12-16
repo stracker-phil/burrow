@@ -38,24 +38,24 @@ function RowHarness({ initial = "light", look, options, label, texts, onChange }
 
 describe("AppearanceRow", () => {
   describe("segmented look", () => {
-    it("offers Automatic, Light and Dark in a group named Mode", () => {
+    it("offers Automatic, Light and Dark in a radio group named Mode", () => {
       render(<RowHarness />);
 
-      const group = screen.getByRole("group", { name: "Mode" });
-      expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["Automatic", "Light", "Dark"]);
+      const group = screen.getByRole("radiogroup", { name: "Mode" });
+      expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Automatic", "Light", "Dark"]);
     });
 
-    it("presses the chosen one", () => {
+    it("checks the chosen one", () => {
       render(<RowHarness initial="dark" />);
 
-      expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "Light" })).not.toBeChecked();
     });
 
-    it("presses none while the settings load", () => {
+    it("checks none while the settings load", () => {
       render(<RowHarness initial={null} />);
 
-      for (const name of ["Automatic", "Light", "Dark"]) expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+      for (const name of ["Automatic", "Light", "Dark"]) expect(screen.getByRole("radio", { name })).not.toBeChecked();
     });
 
     it.each([
@@ -66,7 +66,7 @@ describe("AppearanceRow", () => {
       const onChange = vi.fn();
       render(<RowHarness initial={id === "light" ? "dark" : "light"} onChange={onChange} />);
 
-      await userEvent.click(screen.getByRole("button", { name }));
+      await userEvent.click(screen.getByRole("radio", { name }));
 
       expect(onChange).toHaveBeenCalledWith(id);
     });
@@ -118,14 +118,14 @@ describe("AppearanceRow", () => {
     it("replaces the choices and their names", () => {
       render(<RowHarness options={SEPIA_OPTIONS} />);
 
-      expect(within(screen.getByRole("group", { name: "Mode" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["Match macOS", "Daylight", "Sepia"]);
+      expect(within(screen.getByRole("radiogroup", { name: "Mode" })).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Match macOS", "Daylight", "Sepia"]);
     });
 
     it("hands an added choice's id to onChange", async () => {
       const onChange = vi.fn();
       render(<RowHarness options={SEPIA_OPTIONS} onChange={onChange} />);
 
-      await userEvent.click(screen.getByRole("button", { name: "Sepia" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Sepia" }));
 
       expect(onChange).toHaveBeenCalledWith("sepia");
     });
@@ -158,14 +158,14 @@ describe("AppearanceRow", () => {
     it("names the row and the choices in the app's texts", () => {
       render(<RowHarness texts={{ mode: "Darstellung", system: "Automatisch", light: "Hell", dark: "Dunkel" }} />);
 
-      const group = screen.getByRole("group", { name: "Darstellung" });
-      expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual(["Automatisch", "Hell", "Dunkel"]);
+      const group = screen.getByRole("radiogroup", { name: "Darstellung" });
+      expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Automatisch", "Hell", "Dunkel"]);
     });
 
     it("prefers the label prop to the Mode text", () => {
       render(<RowHarness label="Window theme" texts={{ mode: "Darstellung" }} />);
 
-      expect(screen.getByRole("group", { name: "Window theme" })).toBeInTheDocument();
+      expect(screen.getByRole("radiogroup", { name: "Window theme" })).toBeInTheDocument();
     });
   });
 
@@ -173,7 +173,7 @@ describe("AppearanceRow", () => {
     const chosen: Appearance[] = [];
     render(<AppearanceRow value="light" onChange={(next) => chosen.push(next)} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
 
     expect(chosen).toEqual(["dark"]);
   });

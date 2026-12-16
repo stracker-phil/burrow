@@ -304,13 +304,13 @@ describe("Group", () => {
 });
 
 describe("SegmentedRow", () => {
-  it("renders a group named by its label with one button per option", () => {
+  it("renders a radio group named by its label with one radio per option", () => {
     render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" onChange={() => undefined} />);
 
-    const group = screen.getByRole("group", { name: "Density" });
-    expect(group).toContainElement(screen.getByRole("button", { name: "Compact" }));
-    expect(screen.getByRole("button", { name: "Roomy" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Compact" })).toHaveAttribute("aria-pressed", "false");
+    const group = screen.getByRole("radiogroup", { name: "Density" });
+    expect(group).toContainElement(screen.getByRole("radio", { name: "Compact" }));
+    expect(screen.getByRole("radio", { name: "Roomy" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Compact" })).not.toBeChecked();
   });
 
   it("reports the option that was picked", async () => {
@@ -318,7 +318,7 @@ describe("SegmentedRow", () => {
     const onChange = vi.fn();
     render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" onChange={onChange} />);
 
-    await user.click(screen.getByRole("button", { name: "Compact" }));
+    await user.click(screen.getByRole("radio", { name: "Compact" }));
 
     expect(onChange).toHaveBeenCalledWith("compact");
   });
@@ -327,19 +327,19 @@ describe("SegmentedRow", () => {
     render(<SegmentedRow label="Density" description="Row spacing" anchor="density" options={["compact", "roomy"]} value={null} onChange={() => undefined} />);
 
     expect(screen.getByText("Row spacing")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Density" }).closest("[data-anchor]")).toHaveAttribute("data-anchor", "density");
+    expect(screen.getByRole("radiogroup", { name: "Density" }).closest("[data-anchor]")).toHaveAttribute("data-anchor", "density");
   });
 
-  it("disables its buttons when disabled", () => {
+  it("disables its options when disabled", () => {
     render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" disabled onChange={() => undefined} />);
 
-    expect(screen.getByRole("button", { name: "Compact" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Compact" })).toBeDisabled();
   });
 
   it("disables only the options it is told to", () => {
     render(<SegmentedRow label="Density" options={["compact", "roomy"]} value="roomy" disabledOptions={["compact"]} onChange={() => undefined} />);
 
-    expect(screen.getByRole("button", { name: "Compact" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Roomy" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "Compact" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Roomy" })).toBeEnabled();
   });
 });

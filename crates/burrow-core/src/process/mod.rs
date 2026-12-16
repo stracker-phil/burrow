@@ -82,7 +82,14 @@ impl fmt::Display for RunError {
     }
 }
 
-impl std::error::Error for RunError {}
+impl std::error::Error for RunError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Spawn { source, .. } | Self::Wait { source, .. } => Some(source),
+            _ => None,
+        }
+    }
+}
 
 /// One program to run: `Run::program(…)` without a shell, `Run::login_shell(…)` through `zsh -l -c`.
 #[derive(Debug, Clone)]

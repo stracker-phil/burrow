@@ -2,6 +2,7 @@
 //! carries that id.
 
 use std::collections::HashMap;
+use std::fmt;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -14,10 +15,25 @@ use crate::lock::MutexExt;
 pub enum NoReply<E> {
     /// `send` failed, so nobody was asked.
     NotSent(E),
-    /// The waiting list went away before a reply came.
-    Dropped,
     /// No reply came within the timeout; one that comes later finds no one waiting.
     TimedOut,
+}
+
+impl<E: fmt::Display> fmt::Display for NoReply<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotSent(e) => write!(f, "the request could not be sent: {e}"),
+            Self::TimedOut => f.write_str("no reply came in time"),
+        }
+    }
+}
+
+impl<E: fmt::Debug + fmt::Display> std::error::Error for NoReply<E> {}
+
+impl<E: fmt::Display> crate::error::Classified for NoReply<E> {
+    fn class(&self) -> crate::error::ErrorClass {
+        crate::error::ErrorClass::Unavailable
+    }
 }
 
 /// The requests that wait for a reply, by id; `T` is the reply. One per kind of request, shared between
@@ -65,10 +81,11 @@ impl<T> PendingReplies<T> {
         self.waiting.lock_unpoisoned().insert(id.clone(), tx);
         let waiting = Waiting { replies: self, id };
         send(&waiting.id).map_err(NoReply::NotSent)?;
+        // The sender leaves the list only through `answer`, which sends, or once `ask` ended: a closed
+        // channel can only be the timeout.
         match tokio::time::timeout(timeout, rx).await {
             Ok(Ok(reply)) => Ok(reply),
-            Ok(Err(_)) => Err(NoReply::Dropped),
-            Err(_) => Err(NoReply::TimedOut),
+            Ok(Err(_)) | Err(_) => Err(NoReply::TimedOut),
         }
     }
 
@@ -156,6 +173,19 @@ mod tests {
 
         assert_eq!(reply, Err(NoReply::TimedOut));
         assert!(!replies.answer(&handed_out.borrow(), 1));
+    }
+
+    #[test]
+    fn no_reply_texts_are_given_and_the_error_is_unavailable() {
+        use crate::error::{Classified, ErrorClass};
+
+        let timed_out = NoReply::<&str>::TimedOut;
+        let not_sent = NoReply::NotSent("closed");
+
+        assert!(!timed_out.to_string().is_empty());
+        assert!(not_sent.to_string().contains("closed"));
+        assert_eq!(timed_out.class(), ErrorClass::Unavailable);
+        assert_eq!(not_sent.class(), ErrorClass::Unavailable);
     }
 
     #[test]
