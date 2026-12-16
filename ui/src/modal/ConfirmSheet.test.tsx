@@ -516,6 +516,51 @@ describe("ConfirmHost", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
 
+    describe("when another question is asked while it is pending", () => {
+      const later: Question = { title: "Delete the note “Plans”?", text: "Gone.", action: "Delete Plan" };
+
+      it("resolves the first question true once the run succeeds, and shows the second one afterwards", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        const { answer: first } = askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+
+        const second = ask(later);
+
+        expect(screen.getByRole("alertdialog", { name: question.title })).toBeInTheDocument();
+        expect(screen.queryByRole("alertdialog", { name: later.title })).not.toBeInTheDocument();
+        await act(async () => pending.resolve());
+        await expect(first).resolves.toBe(true);
+        expect(screen.getByRole("alertdialog", { name: later.title })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await expect(second).resolves.toBe(false);
+      });
+
+      it("resolves the second question with its own answer", async () => {
+        render(<ConfirmHost />);
+        const pending = deferred();
+        askToRun(() => pending.promise);
+        await userEvent.click(actionButton());
+        const second = ask(later);
+        await act(async () => pending.resolve());
+
+        await userEvent.click(screen.getByRole("button", { name: "Delete Plan" }));
+
+        await expect(second).resolves.toBe(true);
+      });
+    });
+
+    it("answers a waiting question false on resetConfirm", async () => {
+      render(<ConfirmHost />);
+      askToRun(() => deferred().promise);
+      await userEvent.click(actionButton());
+      const waiting = ask({ title: "Delete the note “Plans”?", text: "Gone.", action: "Delete Plan" });
+
+      act(() => resetConfirm());
+
+      await expect(waiting).resolves.toBe(false);
+    });
+
     describe("when it fails", () => {
       it("keeps the sheet, shows the message in an alert and enables the buttons again", async () => {
         render(<ConfirmHost />);

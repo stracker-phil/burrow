@@ -81,14 +81,18 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
     const text = multiline ? draft.trimEnd() : draft.trim();
     if (exit.current === "cancel" || text === value || (!text && required)) return close();
     const savedByReturn = exit.current === "save";
-    const settle = (reason: string | void) => {
-      if (!reason) return close();
-      setRefusal(reason);
+    const keepEditing = () => {
       exit.current = null;
       if (savedByReturn) field.current?.focus();
     };
+    const settle = (reason: string | void) => {
+      if (!reason) return close();
+      setRefusal(reason);
+      keepEditing();
+    };
     const verdict = onSave(text);
-    if (verdict instanceof Promise) void verdict.then(settle);
+    // A rejected save keeps the field open with the draft; reporting the failure is the app's.
+    if (verdict instanceof Promise) void verdict.then(settle, keepEditing);
     else settle(verdict);
   };
 

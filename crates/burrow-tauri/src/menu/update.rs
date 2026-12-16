@@ -115,6 +115,14 @@ impl Plan {
                 return Update::Rebuild;
             }
         }
+        // Native items are found by command id, so a change can't tell two items of one command apart.
+        if found
+            .states
+            .iter()
+            .any(|change| self.count_items(&change.command) > 1)
+        {
+            return Update::Rebuild;
+        }
         if found.submenus.is_empty() {
             return Update::InPlace(found.states);
         }

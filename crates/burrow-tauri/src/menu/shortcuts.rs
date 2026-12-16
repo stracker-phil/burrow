@@ -94,9 +94,13 @@ impl Plan {
         if let Some(native) = self.reserved.iter().find(held) {
             return Err(KeyRefusal::Reserved(*native));
         }
+        // The item `shortcuts` lists for the command decides, as the page offers that one.
+        let keyed = self
+            .items()
+            .any(|(_, item)| item.command == command && item.takes_key);
         match self.item(command) {
             None => Ok(stored),
-            Some(item) if !item.takes_key => Err(KeyRefusal::TakesNoKey),
+            Some(_) if !keyed => Err(KeyRefusal::TakesNoKey),
             Some(_) if menu_accelerator(&stored).is_none() => Err(KeyRefusal::NotOnMenu(stored)),
             Some(_) => Ok(stored),
         }

@@ -74,11 +74,17 @@ fn write_synced(
         .create_new(true)
         .mode(mode)
         .open(path)?;
-    file.write_all(bytes)?;
-    if let Some(mode) = exact_mode {
-        file.set_permissions(fs::Permissions::from_mode(mode))?;
+    let written = file.write_all(bytes).and_then(|()| {
+        if let Some(mode) = exact_mode {
+            file.set_permissions(fs::Permissions::from_mode(mode))?;
+        }
+        file.sync_all()
+    });
+    // A half-written file would refuse every retry, since the path must not exist.
+    if written.is_err() {
+        let _ = fs::remove_file(path);
     }
-    file.sync_all()
+    written
 }
 
 /// Without this a power cut after the rename can bring the old file back.

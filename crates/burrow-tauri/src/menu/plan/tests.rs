@@ -1442,6 +1442,119 @@ fn a_borrowing_item_is_not_offered_for_a_key() {
 }
 
 #[test]
+fn a_state_change_of_a_command_with_two_items_asks_for_a_rebuild() {
+    let shown = plan_with(vec![
+        planned_item_of("A", "app:a"),
+        planned_item_of("A again", "app:a"),
+    ]);
+    let next = plan_with(vec![
+        PlannedItem {
+            enabled: false,
+            ..planned_item_of("A", "app:a")
+        },
+        PlannedItem {
+            enabled: false,
+            ..planned_item_of("A again", "app:a")
+        },
+    ]);
+
+    assert_eq!(next.update_from(&shown), Update::Rebuild);
+}
+
+#[test]
+fn a_recorded_key_is_accepted_when_a_later_item_of_the_command_takes_one() {
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            Entry::Item(Item::new("Start", "app:a").no_key()),
+            Entry::Item(Item::new("Start again", "app:a")),
+        ],
+    )];
+    let shown = plan_of(&menus, &Fake::knowing(&["app:a"]));
+
+    assert_eq!(shown.check_key("app:a", "cmd+k"), Ok("Mod+K".to_string()));
+    assert_eq!(
+        shown
+            .shortcuts()
+            .into_iter()
+            .map(|s| s.label)
+            .collect::<Vec<_>>(),
+        vec!["Start again"]
+    );
+}
+
+#[test]
+fn a_command_whose_items_all_take_no_key_refuses_a_recorded_key() {
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            Entry::Item(Item::new("Quit", "app:q").no_key()),
+            Entry::Item(Item::action("Quit now", "app:q")),
+        ],
+    )];
+    let shown = plan_of(&menus, &Fake::knowing(&["app:q"]));
+
+    assert_eq!(
+        shown.check_key("app:q", "cmd+k"),
+        Err(KeyRefusal::TakesNoKey)
+    );
+}
+
+#[test]
+fn an_item_that_takes_no_key_borrows_none_even_from_a_lender_with_a_default() {
+    let status = Fake::knowing(&["app:start", "app:stop"]);
+    for (what, borrower) in [
+        (
+            "action",
+            Item::action("Status", "tray:status").key_of("app:start"),
+        ),
+        (
+            "no_key",
+            Item::new("Stop Timer", "app:stop")
+                .no_key()
+                .key_of("app:start"),
+        ),
+    ] {
+        let command = borrower.command.clone();
+        let menus = [MenuSpec::new(
+            "Menu",
+            [
+                Entry::Item(Item::new("Start Timer", "app:start").key("Mod+Shift+K")),
+                Entry::Item(borrower),
+            ],
+        )];
+
+        let shown = plan_of(&menus, &status);
+
+        let planned = shown.item(&command).unwrap();
+        assert_eq!(planned.accelerator, None, "{what}");
+        assert_eq!(planned.key, None, "{what}");
+        assert_eq!(planned.key_hint, None, "{what}");
+    }
+}
+
+#[test]
+fn a_borrowing_item_whose_lender_has_no_key_carries_its_own_key() {
+    let menus = [MenuSpec::new(
+        "Menu",
+        [
+            Entry::Item(Item::new("Start Timer", "app:start")),
+            Entry::Item(
+                Item::new("Stop Timer", "app:stop")
+                    .key("Mod+J")
+                    .key_of("app:start"),
+            ),
+        ],
+    )];
+
+    let shown = plan_of(&menus, &Fake::knowing(&["app:start", "app:stop"]));
+
+    let planned = shown.item("app:stop").unwrap();
+    assert_eq!(planned.accelerator.as_deref(), Some("CmdOrCtrl+J"));
+    assert_eq!(planned.key.as_deref(), Some("Mod+J"));
+}
+
+#[test]
 fn a_reserved_refusal_names_the_native_item() {
     assert_eq!(
         KeyRefusal::Reserved(Native::Hide).to_string(),

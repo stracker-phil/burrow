@@ -94,28 +94,39 @@ impl MenuBar {
     }
 
     /// Tells the bar that the item of command `id` was clicked. macOS has already flipped a checkbox
-    /// item's checkmark by then; this puts back what the last plan said, so only the bus decides it.
+    /// item's checkmark by then; this puts back what the last plan said, so only the bus decides it. A command
+    /// with several items gets the bar built again, as its items can't be told apart.
     pub fn clicked<R: Runtime>(&self, app: &AppHandle<R>, id: &str) {
-        let Some(checked) = self.shown_check(id) else {
-            return;
+        let bar = self.clone();
+        let id = id.to_string();
+        // Read on the main thread, after any `show` queued before the click.
+        on_main_thread(app, move |app| bar.restore_check(app, &id));
+    }
+
+    /// Main thread only.
+    fn restore_check<R: Runtime>(&self, app: &AppHandle<R>, id: &str) -> tauri::Result<()> {
+        let Some(shown) = self.shown() else {
+            return Ok(());
         };
+        let Some(checked) = shown
+            .item(id)
+            .filter(|item| item.check)
+            .map(|item| item.checked)
+        else {
+            return Ok(());
+        };
+        if shown.count_items(id) > 1 {
+            return self.set_menu(app, build(app, &shown)?);
+        }
         let change = ItemChange {
             command: id.to_string(),
             checked: Some(checked),
             ..ItemChange::default()
         };
-        let bar = self.clone();
-        on_main_thread(app, move |app| match bar.menu(app) {
+        match self.menu(app) {
             Some(menu) => apply_changes(menu.items()?, &[change]),
             None => Ok(()),
-        });
-    }
-
-    /// The checkmark the shown plan gives the checkbox item of `id`.
-    fn shown_check(&self, id: &str) -> Option<bool> {
-        let shown = self.inner.shown.lock_unpoisoned();
-        let item = shown.as_ref()?.item(id)?;
-        item.check.then_some(item.checked)
+        }
     }
 
     fn shown(&self) -> Option<Plan> {

@@ -23,11 +23,30 @@ interface Tip {
 /** Marks an `aria-label` the tooltip set from the title, so a new title (another language) replaces it. */
 const LABEL_FROM_TITLE = "data-tooltip-label";
 
+const patched = new WeakSet<Element>();
+
+/** React drops a removed `title` prop by `removeAttribute("title")`, which finds nothing once the title moved
+ *  (no mutation is reported either): the element's own `removeAttribute` clears what the title became. */
+function clearTooltipOnTitleRemoval(element: Element) {
+  if (patched.has(element)) return;
+  patched.add(element);
+  const remove = element.removeAttribute.bind(element);
+  element.removeAttribute = (name: string) => {
+    remove(name);
+    if (name.toLowerCase() !== "title") return;
+    remove("data-tooltip");
+    if (!element.hasAttribute(LABEL_FROM_TITLE)) return;
+    remove("aria-label");
+    remove(LABEL_FROM_TITLE);
+  };
+}
+
 /** Moves an element's `title` to `data-tooltip`; an element named only by its title keeps it as `aria-label`. */
 function takeTitle(element: Element) {
   const title = element.getAttribute("title");
   if (!title) return;
   element.removeAttribute("title");
+  clearTooltipOnTitleRemoval(element);
   element.setAttribute("data-tooltip", title);
   const namedByApp = element.hasAttribute("aria-label") && !element.hasAttribute(LABEL_FROM_TITLE);
   if (namedByApp || element.textContent?.trim()) return;

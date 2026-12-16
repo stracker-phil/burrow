@@ -25,11 +25,13 @@ pub struct UsageLog {
 type CommandNames = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 impl UsageLog {
-    /// Starts the writer on `dir` and deletes the month files older than 12 months.
+    /// Starts the writer on `dir` and deletes the month files older than 12 months, now and whenever a
+    /// new month begins.
     pub fn start(dir: PathBuf, source: UsageSource, enabled: bool) -> Self {
-        files::prune(&dir, chrono::Local::now().date_naive());
+        let today = chrono::Local::now().date_naive();
+        files::prune(&dir, today);
         Self {
-            writer: Writer::start(dir.clone()),
+            writer: Writer::start(dir.clone(), today),
             dir,
             source,
             enabled: AtomicBool::new(enabled),
@@ -57,10 +59,11 @@ impl UsageLog {
         if !self.enabled.load(Ordering::Relaxed) {
             return;
         }
+        let at = chrono::Local::now();
         if let Some(event) = self.named(event)
-            && let Some(line) = event::line(self.source, &event.cleaned(), chrono::Local::now())
+            && let Some(line) = event::line(self.source, &event.cleaned(), at)
         {
-            self.writer.send(line);
+            self.writer.send(at.date_naive(), line);
         }
     }
 

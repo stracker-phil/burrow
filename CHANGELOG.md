@@ -19,8 +19,31 @@ release collects under **Unreleased**.
 
 - The About panel reads `Version <app version> (Burrow <version>)`. Check: open About in the app.
 - `usage_id` drops a second segment that holds a path: `switch:/demo/site` is recorded as `switch`.
-- `Item::key_of(lender)` for a lender with no item on the menu now carries the item's own `key`, where it
-  had none. Check: the item shows its key in the menu.
+- `Item::key_of(lender)` carries the item's own `key` while the lender has no default key on the menu (a page
+  command, or an item without one), where it had none. Check: the item shows its key in the menu. A
+  `key_of` item that takes no key (`no_key`, `action`) no longer borrows one.
+- Fixes from the library audit:
+  - `Running::finish` reads stdout the caller left while the program ends, up to `max_output`: a program
+    that printed more than the pipe holds is no longer stopped as hung.
+  - `fs::write_new` leaves no half-written file behind when a write fails, so a retry succeeds.
+  - The usage log files a line under the month it was recorded in, and prunes old files when a month
+    begins, not only at launch.
+  - `RotatingLog` refuses a link planted under the log's name (`O_NOFOLLOW`).
+  - `Remembered` no longer keeps a value read while a `set` or `remove` of it was under way.
+  - `restart_on_panic`, dropped or aborted, stops its current run too.
+  - `user_tool_folders` lists `/opt/homebrew/bin` before `/usr/local/bin`, the order of
+    `path_with_tools`, so both find the same copy of a tool.
+  - `burrow-tauri` menus: two items of one command no longer overwrite each other's state (the bar is built
+    again instead); `check_key` refuses a key only when no item of the command takes one, as
+    `shortcuts` lists it; a checkbox click reads the shown checkmark on the main thread.
+  - `useDraft` fields (`DraftField`, `TextField`, `NumberField`, `TimeField`, `DateField`) and `InlineText`:
+    an `onCommit`/`onSave` promise that rejects keeps the draft for another try, with no unhandled
+    rejection.
+  - `TooltipHost`: an element whose `title` prop is removed loses its tooltip and the name it gave.
+  - `confirm`: a question asked while another's `run` is under way waits until that one is answered,
+    rather than telling its caller "cancelled" after the action ran.
+  - `SwitchInput readOnly` stays enabled and focusable (`aria-readonly`); a click doesn't change it.
+    Check: a read-only switch in Settings is reached by Tab.
 - A Status row with a long detail keeps its value: the label takes at least half the row and wraps, the
   value is cut past that. Check: Settings → Status with a long description.
 

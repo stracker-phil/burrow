@@ -220,6 +220,7 @@ impl Resolver<'_> {
 
     fn item(&self, item: &Item) -> PlannedItem {
         let binding = match &item.key_of {
+            _ if !item.takes_key => None,
             Some(lender) => {
                 let default = self
                     .default_keys
@@ -228,10 +229,7 @@ impl Resolver<'_> {
                     .or(item.key.as_deref());
                 effective_binding(lender, default, self.overrides)
             }
-            None => item
-                .takes_key
-                .then(|| effective_binding(&item.command, item.key.as_deref(), self.overrides))
-                .flatten(),
+            None => effective_binding(&item.command, item.key.as_deref(), self.overrides),
         };
         let own_key = item.owns_key();
         let on_menu = binding.and_then(menu_accelerator);
@@ -272,6 +270,13 @@ impl Plan {
         self.all_items()
             .map(|(_, item)| item)
             .find(|item| item.command == command)
+    }
+
+    /// How many items run `command`, actions included.
+    pub(crate) fn count_items(&self, command: &str) -> usize {
+        self.all_items()
+            .filter(|(_, item)| item.command == command)
+            .count()
     }
 
     fn all_items(&self) -> impl Iterator<Item = (&str, &PlannedItem)> {

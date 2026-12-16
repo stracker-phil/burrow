@@ -112,13 +112,33 @@ describe("SwitchInput", () => {
   });
 
   describe("readOnly", () => {
-    it("is disabled and marked read-only", () => {
+    it("is marked read-only and stays enabled", () => {
       render(<SwitchInput aria-label="Show tray icon" checked readOnly onChange={() => undefined} />);
 
       const control = screen.getByRole("switch", { name: "Show tray icon" });
-      expect(control).toBeDisabled();
+      expect(control).toBeEnabled();
       expect(control).toHaveAttribute("aria-readonly", "true");
       expect(control).toBeChecked();
+    });
+
+    it("can take the focus", async () => {
+      const user = userEvent.setup();
+      render(<SwitchInput aria-label="Show tray icon" checked readOnly onChange={() => undefined} />);
+
+      await user.tab();
+
+      expect(screen.getByRole("switch", { name: "Show tray icon" })).toHaveFocus();
+    });
+
+    it("stays checked when clicked while on", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<SwitchInput aria-label="Show tray icon" checked readOnly onChange={onChange} />);
+
+      await user.click(screen.getByRole("switch", { name: "Show tray icon" }));
+
+      expect(screen.getByRole("switch", { name: "Show tray icon" })).toBeChecked();
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it("does not toggle when clicked", async () => {

@@ -9,7 +9,7 @@ use super::{
 
 impl Run {
     /// Starts it and returns at once; the timeout does not apply. Its stdout is the caller's to read
-    /// (`take_stdout`), its stderr is kept up to `max_output`.
+    /// (`take_stdout`); stderr, and stdout the caller leaves, are kept up to `max_output`.
     pub fn start(&self) -> Result<Running, RunError> {
         let mut child = self.spawn_named(&self.name())?;
         let stdout = child.stdout.take();
@@ -18,6 +18,7 @@ impl Run {
             child: Some(child),
             stdout,
             stderr: Some(stderr),
+            max_output: self.max_output,
         })
     }
 }
@@ -27,6 +28,7 @@ pub struct Running {
     child: Option<Child>,
     stdout: Option<ChildStdout>,
     stderr: Option<Printed>,
+    max_output: usize,
 }
 
 impl Running {
@@ -36,14 +38,15 @@ impl Running {
     }
 
     /// Waits up to `grace` for the program to end on its own, then stops its process group. The output has
-    /// its exit status and stderr; stdout is what was not taken, read to its end.
+    /// its exit status and stderr; stdout is what was not taken, up to `max_output`.
     pub fn finish(mut self, grace: Duration) -> Output {
-        let status = self.end_within(grace);
+        // Drained during the grace, so a program that fills the pipe can still end on its own.
         let stdout = self
             .stdout
             .take()
-            .map(|pipe| finish_reading(read_alone(Some(pipe), usize::MAX)))
-            .unwrap_or_default();
+            .map(|pipe| read_alone(Some(pipe), self.max_output));
+        let status = self.end_within(grace);
+        let stdout = stdout.map(finish_reading).unwrap_or_default();
         let stderr = self.stderr.take().map(finish_reading).unwrap_or_default();
         let combined = format!("{stdout}{stderr}");
         Output {

@@ -6,14 +6,17 @@ use std::time::Duration;
 
 /// Runs `task` and starts it again `delay` after each panic; a run that returns ends it. Each run is a task of
 /// its own on the current Tokio runtime, so a panic stays inside it. Await it inside the app's spawned task,
-/// after any one-time setup the loop needs first.
+/// after any one-time setup the loop needs first; dropping or aborting it stops the current run too.
 pub async fn restart_on_panic<F, Fut>(name: &'static str, delay: Duration, mut task: F)
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = ()> + Send + 'static,
 {
     loop {
-        match tokio::spawn(task()).await {
+        let mut run = AbortOnDrop {
+            handle: tokio::spawn(task()),
+        };
+        match (&mut run.handle).await {
             Err(e) if e.is_panic() => {
                 log::error!("The {name} task panicked; restarting it");
                 tokio::time::sleep(delay).await;
@@ -23,9 +26,21 @@ where
     }
 }
 
+/// Tokio's handle lets the task run on when dropped; the loop's run must end with the loop.
+struct AbortOnDrop {
+    handle: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.handle.abort();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
     #[tokio::test]
@@ -53,6 +68,47 @@ mod tests {
             *runs.lock().unwrap(),
             vec!["started", "started", "finished"]
         );
+    }
+
+    struct SetOnDrop(Arc<AtomicBool>);
+
+    impl Drop for SetOnDrop {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    #[tokio::test]
+    async fn aborting_the_loop_stops_the_run_in_progress() {
+        let stopped = Arc::new(AtomicBool::new(false));
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+        let started_tx = Arc::new(Mutex::new(Some(started_tx)));
+        let flag = stopped.clone();
+
+        let outer = tokio::spawn(restart_on_panic("test", Duration::ZERO, move || {
+            let guard = SetOnDrop(flag.clone());
+            let started = started_tx.lock().unwrap().take();
+            async move {
+                let _guard = guard;
+                if let Some(started) = started {
+                    let _ = started.send(());
+                }
+                std::future::pending::<()>().await;
+            }
+        }));
+        started_rx.await.unwrap();
+        assert!(!stopped.load(Ordering::SeqCst));
+
+        outer.abort();
+        let _ = outer.await;
+        for _ in 0..100 {
+            if stopped.load(Ordering::SeqCst) {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+
+        assert!(stopped.load(Ordering::SeqCst));
     }
 
     #[tokio::test]

@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
 import { usePresentValue } from "../motion/motion";
-import { useConfirmation, type Confirmation } from "./confirm";
+import { runConfirmed, useConfirmation, type Confirmation } from "./confirm";
 import { Modal } from "./Modal";
 
 export interface ConfirmTexts {
@@ -102,7 +102,7 @@ function OpenConfirmation({ confirmation, leaving, texts }: { confirmation: Conf
     setBusy(true);
     setError(undefined);
     try {
-      await run();
+      await runConfirmed(confirmation, run);
       confirmation.answer(true);
     } catch (failure) {
       setBusy(false);

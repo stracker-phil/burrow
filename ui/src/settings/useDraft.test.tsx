@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -111,6 +111,32 @@ describe("useDraft", () => {
       expect(due()).toHaveValue("2026-03-05");
     });
 
+  });
+
+  describe("when the app's save rejects", () => {
+    function FailingField({ onCommit }: { onCommit: (draft: string) => Promise<void> }) {
+      const draft = useDraft({ value: "Groceries", onCommit });
+      return <input aria-label="Name" value={draft.text} onChange={draft.onChange} onBlur={draft.onBlur} onKeyDown={draft.onKeyDown} />;
+    }
+
+    it("hands the same draft over again on the next Return", async () => {
+      const attempts: string[] = [];
+      const onCommit = (draft: string) => {
+        attempts.push(draft);
+        return Promise.reject(new Error("Disk full"));
+      };
+      render(<FailingField onCommit={onCommit} />);
+      const name = screen.getByLabelText("Name");
+      await userEvent.click(name);
+      fireEvent.change(name, { target: { value: "Errands" } });
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(attempts).toEqual(["Errands"]));
+
+      await userEvent.keyboard("{Enter}");
+
+      await waitFor(() => expect(attempts).toEqual(["Errands", "Errands"]));
+      expect(name).toHaveValue("Errands");
+    });
   });
 
   describe("Escape", () => {

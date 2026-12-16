@@ -61,11 +61,13 @@ impl RotatingLog {
     }
 }
 
+/// `O_NOFOLLOW`: a link planted under the log's name is refused, never written through.
 fn open_private(path: &Path) -> io::Result<File> {
     let file = OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
         .open(path)?;
     // `mode` applies only to a file this call creates.
     file.set_permissions(fs::Permissions::from_mode(0o600))?;
@@ -138,6 +140,21 @@ mod tests {
 
         assert_eq!(mode_of(&path), 0o600);
         assert_eq!(text(dir.path(), "app.log"), "before\nafter\n");
+    }
+
+    #[test]
+    fn a_link_planted_at_the_log_name_is_refused_and_its_target_stays_untouched() {
+        let dir = temp_config_dir();
+        let target = dir.path().join("elsewhere.txt");
+        fs::write(&target, "keep me").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o644)).unwrap();
+        std::os::unix::fs::symlink(&target, dir.path().join("app.log")).unwrap();
+
+        let result = RotatingLog::open(dir.path(), "app", 100, 2);
+
+        assert!(result.is_err());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "keep me");
+        assert_eq!(mode_of(&target), 0o644);
     }
 
     #[test]

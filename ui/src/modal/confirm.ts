@@ -33,7 +33,14 @@ export interface Confirmation extends Question {
   answer: (confirmed: boolean) => void;
 }
 
+interface Pending {
+  question: Question;
+  resolve: (confirmed: boolean) => void;
+}
+
 let asked: Confirmation | null = null;
+let running: Confirmation | null = null;
+const waiting: Pending[] = [];
 const listeners = new Set<() => void>();
 
 function set(next: Confirmation | null) {
@@ -46,20 +53,41 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+function ask({ question, resolve }: Pending) {
+  const previous = asked;
+  const confirmation: Confirmation = {
+    ...question,
+    answer: (confirmed) => {
+      resolve(confirmed);
+      if (asked !== confirmation) return;
+      set(null);
+      const next = waiting.shift();
+      if (next) ask(next);
+    },
+  };
+  // Shown before the previous one is answered, so that answer doesn't let a waiting question in.
+  set(confirmation);
+  previous?.answer(false);
+}
+
 /** Shows the sheet (through the window's `ConfirmHost`); resolves true when the person confirms, false on
- *  Cancel, Escape or a press on the scrim. A new question answers the one still open with false. */
+ *  Cancel, Escape or a press on the scrim. A new question answers the one still open with false; while that
+ *  one's `run` is under way, the new one waits until it is answered. */
 export function confirm(question: Question): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    asked?.answer(false);
-    const confirmation: Confirmation = {
-      ...question,
-      answer: (confirmed) => {
-        if (asked === confirmation) set(null);
-        resolve(confirmed);
-      },
-    };
-    set(confirmation);
+    if (running) waiting.push({ question, resolve });
+    else ask({ question, resolve });
   });
+}
+
+/** Runs the question's action; for `ConfirmHost`. */
+export async function runConfirmed(confirmation: Confirmation, run: () => Promise<void>) {
+  running = confirmation;
+  try {
+    await run();
+  } finally {
+    running = null;
+  }
 }
 
 /** The open question, or null; for an app's debug hooks, which can also answer it. */
@@ -68,8 +96,10 @@ export const askedConfirmation = (): Confirmation | null => asked;
 /** The open question, for `ConfirmHost`. */
 export const useConfirmation = (): Confirmation | null => useSyncExternalStore(subscribe, askedConfirmation);
 
-/** Answers an open question with false and forgets it; for an app's test setup. */
+/** Answers the open question and any waiting one with false and forgets them; for an app's test setup. */
 export function resetConfirm() {
+  running = null;
+  for (const { resolve } of waiting.splice(0)) resolve(false);
   asked?.answer(false);
   set(null);
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InlineText, type InlineTextProps } from "./../index";
@@ -232,6 +232,32 @@ describe("InlineText", () => {
       await userEvent.click(button());
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(field()).toBeValid();
+    });
+  });
+
+  describe("a save that rejects", () => {
+    it("keeps the field open with the typed draft, and saves again on the next Return", async () => {
+      const attempts: string[] = [];
+      render(
+        <InlineText
+          label="List name"
+          value="Groceries"
+          onSave={(text) => {
+            attempts.push(text);
+            return Promise.reject(new Error("Disk full"));
+          }}
+        />,
+      );
+      await userEvent.click(button());
+
+      await userEvent.keyboard("Errands{Enter}");
+
+      await waitFor(() => expect(field()).toHaveFocus());
+      expect(field()).toHaveValue("Errands");
+      expect(attempts).toEqual(["Errands"]);
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(attempts).toEqual(["Errands", "Errands"]));
+      expect(field()).toHaveValue("Errands");
     });
   });
 

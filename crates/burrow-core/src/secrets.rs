@@ -135,47 +135,77 @@ impl SecretStore for Keychain {
 /// and update it; `forget` drops it, so the next read asks `inner`. A failed read is not kept.
 pub struct Remembered {
     inner: Arc<dyn SecretStore>,
-    known: Mutex<HashMap<String, Option<Secret>>>,
+    cache: Mutex<Cache>,
+}
+
+#[derive(Default)]
+struct Cache {
+    known: HashMap<String, Option<Secret>>,
+    /// Counts writes and forgets, so a read that raced one doesn't keep the value it saw before.
+    writes: u64,
 }
 
 impl Remembered {
     pub fn new(inner: Arc<dyn SecretStore>) -> Self {
         Self {
             inner,
-            known: Mutex::default(),
+            cache: Mutex::default(),
         }
     }
 
     pub fn forget(&self) {
-        self.known.lock_unpoisoned().clear();
+        self.invalidate(None);
+    }
+
+    /// Drops `account`'s value, or all of them, and outdates every read under way.
+    fn invalidate(&self, account: Option<&str>) {
+        let mut cache = self.cache.lock_unpoisoned();
+        cache.writes += 1;
+        match account {
+            Some(account) => cache.known.remove(account),
+            None => {
+                cache.known.clear();
+                None
+            }
+        };
+    }
+
+    fn keep(&self, account: &str, secret: Option<Secret>) {
+        self.cache
+            .lock_unpoisoned()
+            .known
+            .insert(account.into(), secret);
     }
 }
 
 impl SecretStore for Remembered {
     fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
-        if let Some(known) = self.known.lock_unpoisoned().get(account) {
-            return Ok(known.clone());
-        }
+        let writes = {
+            let cache = self.cache.lock_unpoisoned();
+            if let Some(known) = cache.known.get(account) {
+                return Ok(known.clone());
+            }
+            cache.writes
+        };
         let secret = self.inner.get(account)?;
-        self.known
-            .lock_unpoisoned()
-            .insert(account.into(), secret.clone());
+        let mut cache = self.cache.lock_unpoisoned();
+        if cache.writes == writes {
+            cache.known.insert(account.into(), secret.clone());
+        }
         Ok(secret)
     }
 
     fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
-        self.known.lock_unpoisoned().remove(account);
+        self.invalidate(Some(account));
         self.inner.set(account, secret)?;
-        self.known
-            .lock_unpoisoned()
-            .insert(account.into(), Some(secret.clone()));
+        self.keep(account, Some(secret.clone()));
         Ok(())
     }
 
     fn remove(&self, account: &str) -> Result<(), SecretError> {
-        self.known.lock_unpoisoned().remove(account);
+        self.invalidate(Some(account));
         self.inner.remove(account)?;
-        self.known.lock_unpoisoned().insert(account.into(), None);
+        self.keep(account, None);
         Ok(())
     }
 }
@@ -479,6 +509,68 @@ mod tests {
 
         inner.set(ACCOUNT, &secret("token-2")).unwrap();
         assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    #[test]
+    fn remembered_get_after_set_returns_the_new_value() {
+        let inner = Arc::new(MemorySecrets::with(ACCOUNT, "token-1"));
+        let store = Remembered::new(inner);
+        store.get(ACCOUNT).unwrap();
+
+        store.set(ACCOUNT, &secret("token-2")).unwrap();
+
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-2"))));
+    }
+
+    /// Answers a read with what it held, then holds that answer until the test lets it go.
+    struct HeldRead {
+        inner: MemorySecrets,
+        entered: Mutex<std::sync::mpsc::Sender<()>>,
+        release: Mutex<std::sync::mpsc::Receiver<()>>,
+    }
+
+    impl SecretStore for HeldRead {
+        fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+            let seen = self.inner.get(account);
+            self.entered.lock().unwrap().send(()).unwrap();
+            let _ = self
+                .release
+                .lock()
+                .unwrap()
+                .recv_timeout(std::time::Duration::from_secs(2));
+            seen
+        }
+
+        fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+            self.inner.set(account, secret)
+        }
+
+        fn remove(&self, account: &str) -> Result<(), SecretError> {
+            self.inner.remove(account)
+        }
+    }
+
+    #[test]
+    fn remembered_get_that_raced_a_set_does_not_bring_the_old_value_back() {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let store = Remembered::new(Arc::new(HeldRead {
+            inner: MemorySecrets::with(ACCOUNT, "token-1"),
+            entered: Mutex::new(entered_tx),
+            release: Mutex::new(release_rx),
+        }));
+
+        std::thread::scope(|scope| {
+            let reading = scope.spawn(|| store.get(ACCOUNT));
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .unwrap();
+            store.set(ACCOUNT, &secret("token-2")).unwrap();
+            release_tx.send(()).unwrap();
+            reading.join().unwrap().unwrap();
+        });
+
+        assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-2"))));
     }
 
     #[test]

@@ -18,10 +18,13 @@ use std::time::{Duration, Instant};
 
 use crate::lock::MutexExt;
 
+/// Apple Silicon's Homebrew ahead of the Intel one's, so both lookups pick the same copy of a tool.
+const HOMEBREW_PATH: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
+
 /// An app started from Finder has a bare `PATH`; Homebrew's and the system's folders go ahead of it.
 const EXTRA_PATH: &[&str] = &[
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
+    HOMEBREW_PATH[0],
+    HOMEBREW_PATH[1],
     "/usr/bin",
     "/bin",
     "/usr/sbin",
@@ -258,7 +261,7 @@ pub fn user_tool_folders() -> Vec<PathBuf> {
     std::env::home_dir()
         .map(|home| home.join(".local/bin"))
         .into_iter()
-        .chain(["/usr/local/bin", "/opt/homebrew/bin"].map(PathBuf::from))
+        .chain(HOMEBREW_PATH.map(PathBuf::from))
         .collect()
 }
 
@@ -683,6 +686,25 @@ mod tests {
     }
 
     #[test]
+    fn a_started_program_with_a_large_untaken_stdout_finishes_on_its_own_with_capped_output() {
+        let running = sh("yes | head -c 200000").max_output(10).start().unwrap();
+
+        let output = running.finish(Duration::from_secs(2));
+
+        assert!(output.success);
+        assert_eq!(output.stdout, "y\n".repeat(5));
+    }
+
+    #[test]
+    fn user_tool_folders_keep_the_homebrew_order_of_the_path() {
+        let path = path_with_tools();
+        let on_path: Vec<PathBuf> = path.split(':').take(2).map(PathBuf::from).collect();
+        let folders = user_tool_folders();
+
+        assert_eq!(folders[folders.len() - 2..], on_path[..]);
+    }
+
+    #[test]
     fn the_working_directory_reaches_the_program() {
         let folder = tempfile::tempdir().unwrap();
         let output = Run::program("/bin/pwd").cwd(folder.path()).run().unwrap();
@@ -816,14 +838,14 @@ mod tests {
     }
 
     #[test]
-    fn user_tool_folders_end_with_the_usr_local_and_homebrew_folders() {
+    fn user_tool_folders_end_with_the_homebrew_folders_in_path_order() {
         let folders = user_tool_folders();
 
         assert_eq!(
             folders[folders.len() - 2..],
             [
-                PathBuf::from("/usr/local/bin"),
-                PathBuf::from("/opt/homebrew/bin")
+                PathBuf::from("/opt/homebrew/bin"),
+                PathBuf::from("/usr/local/bin")
             ]
         );
     }

@@ -82,7 +82,11 @@ export function useDraft({ value, onCommit, check, required = false, commitSteps
     const known = check?.(draft);
     if (known) return settle(known);
     const verdict = onCommit(draft);
-    if (verdict instanceof Promise) void verdict.then(settle);
+    // A rejected save keeps the draft for another try; reporting the failure is the app's.
+    const retry = () => {
+      if (mine === turn.current) awaited.current = null;
+    };
+    if (verdict instanceof Promise) void verdict.then(settle, retry);
     else settle(verdict);
   };
 

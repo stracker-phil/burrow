@@ -158,8 +158,9 @@ impl Item {
 
     /// Shows and carries the key of the command `lender`, whatever the owner gives it: for a command that
     /// stands in for another while that one is off (their scopes never apply together), so macOS sends the key
-    /// to whichever item is enabled. The item has no key of its own and is not offered for one. A lender with
-    /// no item on the menu (a page command) has no default key there: the item's `key(…)` stands in for it.
+    /// to whichever item is enabled. The item has no key of its own and is not offered for one. While the
+    /// lender has no default key on the menu (a page command, or an item without one), the item's `key(…)`
+    /// stands in for it. An item that takes no key (`no_key`, `action`) borrows none either.
     pub fn key_of(mut self, lender: impl Into<String>) -> Self {
         self.key_of = Some(lender.into());
         self

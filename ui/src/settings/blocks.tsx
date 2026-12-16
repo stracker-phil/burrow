@@ -82,7 +82,8 @@ export interface SwitchInputProps {
   id?: string;
   "aria-label"?: string;
   disabled?: boolean;
-  /** A value shown as a switch: it can't be changed, yet stays at full strength, unlike `disabled`. */
+  /** A value shown as a switch: it can't be changed, yet stays at full strength and focusable, unlike
+   *  `disabled`. */
   readOnly?: boolean;
   checked: boolean;
   onChange: (on: boolean) => void;
@@ -97,9 +98,12 @@ export function SwitchInput({ checked, onChange, readOnly, disabled, ...input }:
       type="checkbox"
       role="switch"
       checked={checked}
-      disabled={disabled || readOnly}
+      disabled={disabled}
       aria-readonly={readOnly || undefined}
-      onChange={(e) => onChange(e.target.checked)}
+      // React puts a controlled switch back after a click; preventing the click leaves it out of step.
+      onChange={(e) => {
+        if (!readOnly) onChange(e.target.checked);
+      }}
     />
   );
 }

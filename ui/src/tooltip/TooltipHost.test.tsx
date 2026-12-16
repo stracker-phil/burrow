@@ -98,6 +98,56 @@ describe("TooltipHost", () => {
     });
   });
 
+  describe("when the app drops a title", () => {
+    function Harness({ title }: { title?: string }) {
+      return (
+        <>
+          <button type="button" title={title}>
+            Sort
+          </button>
+          <button type="button" title={title} />
+          <TooltipHost />
+        </>
+      );
+    }
+
+    it("leaves no data-tooltip behind, and no aria-label on an element with text", () => {
+      const { rerender } = render(<Harness title="Why it is off" />);
+      const sort = screen.getByRole("button", { name: "Sort" });
+      fireEvent.pointerOver(sort);
+      expect(sort).toHaveAttribute("data-tooltip", "Why it is off");
+
+      rerender(<Harness />);
+
+      expect(sort).not.toHaveAttribute("data-tooltip");
+      expect(sort).not.toHaveAttribute("aria-label");
+    });
+
+    it("takes the name it got from the title away from an icon-only element", () => {
+      const { rerender } = render(<Harness title="Why it is off" />);
+      const icon = screen.getByRole("button", { name: "Why it is off" });
+      fireEvent.pointerOver(icon);
+
+      rerender(<Harness />);
+
+      expect(icon).not.toHaveAttribute("data-tooltip");
+      expect(icon).not.toHaveAttribute("aria-label");
+    });
+
+    it("shows no tooltip when hovered", async () => {
+      const { rerender } = render(<Harness title="Why it is off" />);
+      fireEvent.pointerOver(screen.getByRole("button", { name: "Sort" }));
+      rerender(<Harness />);
+      fireEvent.pointerDown(document.body);
+      await wait(700);
+
+      fireEvent.pointerOver(screen.getByRole("button", { name: "Sort" }));
+      await wait(450);
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+  });
+
   describe("pointer timing", () => {
     it("shows the title as a tooltip only after the pointer has rested 450ms", async () => {
       renderHost();
