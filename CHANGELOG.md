@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.13.0 (2026-12-16)
+
 - `burrow-core`: `VERSION`; `CommandBus::registered_id(id)`; `UsageLog::name_commands_by(f)`;
   `JsonStore::loaded()` and `KeybindingsStore::loaded()`: how the file loaded, whichever opener opened it
   (from Launcher's request for a reported `open_keeping_dropped`).
