@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-20: hardening.md, every-debounce-has-a-maximum-wait: the reference names `burrow-core`
+  `watch::FolderWatch::start` (`MAX_WAIT`), which Daybook now uses, instead of its gone `vault/watch.rs`.
+  From Daybook.
 - 2026-12-20: template rule agents.md and the Process entry: every subagent names its model (haiku to run
   and distill, sonnet to write and judge, opus only with a reason), app-written agents and ad-hoc spawns
   included; forks only when the whole conversation is needed. From Squish Party, whose general-purpose,
