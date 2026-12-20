@@ -756,10 +756,12 @@ options and recording which. **Optional** capabilities are adopted only when the
   timeout) is stated on one page and named by its constant elsewhere; a module list is checked against the
   folder when a module is added.
 - **Rules:** `commits.md`, `testing.md`, `demo-data.md`, `stable-controls.md`, `robustness.md` (the short
-  form of `hardening.md`), path-scoped
+  form of `hardening.md`), `agents.md` (each subagent's model), path-scoped
   `rust-test-conventions.md` and `ts-test-conventions.md` (test files only through the writer agents).
 - **Agents:** `ci` (runs suites, distills pass/fail), `review-code-cleanliness` (read-only),
-  `write-rust-unit-test`, `write-ts-unit-test`. Tests and lint never run at the same time (both regenerate
+  `write-rust-unit-test`, `write-ts-unit-test`. Every agent, the templates', an app's own and an ad-hoc
+  spawn, names its model: `haiku` to run and distill, `sonnet` to write and judge against a brief, `opus` only
+  with a reason; an agent without one inherits Opus from the main session. Tests and lint never run at the same time (both regenerate
   `types.gen.ts`), and neither starts while an edit is in flight. Tests pin behavior through public
   interfaces only; no log assertions or call counts. A comment is not a spec: a finding that contradicts a
   test goes to the owner.

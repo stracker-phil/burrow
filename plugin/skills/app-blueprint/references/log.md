@@ -2,6 +2,10 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-20: template rule agents.md and the Process entry: every subagent names its model (haiku to run
+  and distill, sonnet to write and judge, opus only with a reason), app-written agents and ad-hoc spawns
+  included; forks only when the whole conversation is needed. From Squish Party, whose general-purpose,
+  fork, Explore and art-director runs all inherited Opus.
 - 2026-12-16: hardening.md helper table: the rows for the instance lock and connection cap, `JsonStore`, the
   process helper, the query client, `useApiResult`, `invalidate`/`refreshed`/`catchUpOnShow`, the page keys
   and `isDocumentVisible` name Burrow's export instead of an app's copy; closing-keeps-running names
