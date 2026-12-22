@@ -164,6 +164,8 @@ release collects under **Unreleased**.
 - `lenient`, `lenient_or`, `lenient_list` log an ignored value by the field's type and the error's category,
   no longer by serde's message, which quoted the value. Check: put a word into a numeric settings field; the
   log line names the type only.
+- `RotatingLog` with `keep == 0` starts a new file after its log was deleted, where every flush failed and
+  the process wrote into the deleted file until quit.
 
 ### Migration
 

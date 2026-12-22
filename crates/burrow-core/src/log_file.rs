@@ -44,9 +44,14 @@ impl RotatingLog {
         }
     }
 
+    /// A log the owner deleted counts as rotated away. Once the files are shifted the count starts over even
+    /// when the new file cannot be opened, so a retry on the next flush does not shift them again.
     fn rotate(&mut self) -> io::Result<()> {
         if self.keep == 0 {
-            fs::remove_file(self.numbered(0))?;
+            match fs::remove_file(self.numbered(0)) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+                _ => {}
+            }
         } else {
             for n in (0..self.keep).rev() {
                 let from = self.numbered(n);
@@ -55,8 +60,8 @@ impl RotatingLog {
                 }
             }
         }
-        self.file = open_private(&self.numbered(0))?;
         self.size = 0;
+        self.file = open_private(&self.numbered(0))?;
         Ok(())
     }
 }
@@ -249,5 +254,18 @@ mod tests {
 
         assert_eq!(text(dir.path(), "app.1.log"), "0123456789ab");
         assert_eq!(text(dir.path(), "app.log"), "");
+    }
+
+    #[test]
+    fn keeping_none_starts_a_new_log_after_the_file_was_deleted() {
+        let dir = temp_config_dir();
+        let mut log = RotatingLog::open(dir.path(), "app", 10, 0).unwrap();
+        fs::remove_file(dir.path().join("app.log")).unwrap();
+
+        write_and_flush(&mut log, "into the deleted file\n");
+        write_and_flush(&mut log, "after\n");
+
+        assert_eq!(names_in(dir.path()), ["app.log"]);
+        assert_eq!(text(dir.path(), "app.log"), "after\n");
     }
 }
