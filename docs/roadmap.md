@@ -18,7 +18,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 |---|---|---|
 | Accent swatches | `AccentSwatches`/`AccentDot` in Daybook, TimeTracker, DataBee `components/Accent.tsx`; Taskboard `components/look/LookEditor.tsx`; Launcher `main/detail/IconPicker.tsx` | the swatch part of `AccentRow` split out |
 | `useLook({ schemes, accent, textSize })` over a system-dark hook | Daybook `lib/theme.ts`, TimeTracker `lib/appearance.ts`, DataBee `lib/theme.ts` | the three agree on what a look holds |
-| A recorded command wrapper | `recorded(command)` around `recordCommand` in all seven | `registerPageCommands(list, { record: true })` or an exported `recorded()` |
 | Settings window commands | `settings.search` (⌘F) and `settings.close` (Escape) page commands in five apps | `settingsWindowCommands({ close })` |
 | `setMenuKeys` from a `MenuShortcut[]` | `setMenuKeys(Object.fromEntries(list.map(…)))` in Taskboard, Daybook, Claude Manager | an overload that takes the list |
 | Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |

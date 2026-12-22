@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   recordCommand,
   recordUsage,
+  recorded,
   resetOverlays,
   runVia,
   setUsageRecorder,
@@ -71,6 +72,35 @@ describe("recordCommand", () => {
 
   it("returns what the callback returns", () => {
     expect(runVia("palette", () => 42)).toBe(42);
+  });
+});
+
+describe("recorded", () => {
+  it("records the command each time it runs, then runs it", () => {
+    const events = recordInto();
+    const ran: string[] = [];
+    const command = recorded({ id: "note.archive", title: "Archive", run: () => void ran.push("archive") });
+
+    void command.run();
+    runVia("palette", () => void command.run());
+
+    expect(ran).toEqual(["archive", "archive"]);
+    expect(events).toEqual([
+      { event: "command", id: "note.archive", via: "key" },
+      { event: "command", id: "note.archive", via: "palette" },
+    ]);
+  });
+
+  it("keeps everything else of the command", () => {
+    const command = { id: "view.zoom", title: "Zoom", defaultBinding: "Mod+=", repeatable: true, run: () => {} };
+    const { run: _run, ...rest } = recorded(command);
+    const { run: _original, ...expected } = command;
+    expect(rest).toEqual(expected);
+  });
+
+  it("passes on what the run returns", async () => {
+    const command = recorded({ id: "note.save", run: () => Promise.reject(new Error("disk full")) });
+    await expect(command.run()).rejects.toThrow("disk full");
   });
 });
 

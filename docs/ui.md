@@ -44,7 +44,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | Settings → Appearance | `AppearanceRow`, `SchemePicker`, `AccentRow` (`ACCENT_HUES`), `TextSizeRow`, `textSizeCommands` |
 | Settings → About, Status | `AboutPage`, `DataFolderRow`, `LogFolderRow`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `statusDiagnostics`, `StatusValue` |
 | Scheme and accent | `useAppearance`, `applyAppearance` |
-| The usage log | `setUsageRecorder`, `recordCommand`, `runVia`, `useRecordedView` |
+| The usage log | `setUsageRecorder`, `recorded`, `recordCommand`, `runVia`, `useRecordedView` |
 | A Markdown editor | `MarkdownEditor` (`@burrow/ui/markdown`) |
 | TanStack Query defaults, invalidation | `createQueryClient`, `invalidate`, `catchUpOnShow` (`@burrow/ui/query`) |
 | Test setup, a mocked `api`, Rust's events in a test | `resetWindowState`, `installDomStubs`, `mockApi`, `createEventHub` (`@burrow/ui/testing`) |
@@ -495,6 +495,7 @@ recorded.
 | `setUsageRecorder(record)` | Sets what hands an event to Rust, the app's `usage_record` command (`(e) => api.usageRecord(e)`); null takes it away, for test setup |
 | `recordUsage(event)` | Records one `UsageEvent`; a recorder that throws or rejects never reaches the page. The app's request helpers record `{ event: "error", kind }` for every failure the owner sees |
 | `recordCommand(id)`, `runVia(via, run)` | Records a page command as started by its key, or by the `via` of the surrounding `runVia` (`"palette"` for a palette row). `runVia(null, …)` records nothing: the app's `page_command` listener wraps its run in it, since Rust recorded the menu click already. The app records in one wrapper around the commands it registers, so a new command needs no code of its own |
+| `recorded(command)` | That wrapper: the same command (any shape with `id` and `run`), calling `recordCommand(id)` before each run; `registerPageCommands(commands.map(recorded))` |
 | `useRecordedView(route)` | Records the kind of page shown (`list/board`, `settings/shortcuts`) each time it changes; null records nothing. Never which item or list |
 | `useRecordedOverlays()` | Records each sheet and popover (menus too) opening and closing by its kind, from the overlay registry; once per window |
 | `UsageEvent`, `UsageVia`, `UsageLaunchHow`, `UsageWindowAction`, `UsageOverlayAction` | The event types, as `burrow_core::usage` serializes them; with the crates' feature `ts` the app's generated types name these |

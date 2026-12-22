@@ -50,6 +50,18 @@ export function recordCommand(id: string) {
   if (currentVia) recordUsage({ event: "command", id, via: currentVia });
 }
 
+/** The command, recording itself each time it runs (`recordCommand`): wrap the list an app registers,
+ *  `registerPageCommands(commands.map(recorded))`, so a new command needs no code of its own. */
+export function recorded<C extends { id: string; run: () => void | Promise<void> }>(command: C): C {
+  return {
+    ...command,
+    run: () => {
+      recordCommand(command.id);
+      return command.run();
+    },
+  };
+}
+
 /** Records the kind of page shown (`list/board`) each time it changes; null records nothing. */
 export function useRecordedView(route: string | null) {
   useEffect(() => {

@@ -245,6 +245,7 @@ export { WindowRoot, type WindowRootProps, type WindowRootTexts } from "./window
 export {
   recordCommand,
   recordUsage,
+  recorded,
   runVia,
   setUsageRecorder,
   useRecordedOverlays,
