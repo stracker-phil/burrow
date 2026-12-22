@@ -17,6 +17,8 @@ pub mod notifications;
 #[cfg(feature = "panel")]
 pub mod panel;
 pub mod remote;
+#[cfg(feature = "screens")]
+pub mod screens;
 pub mod settings_window;
 pub mod task;
 pub mod usage;

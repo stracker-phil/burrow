@@ -12,6 +12,7 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | `launch` | `PageLaunches`: the app's launch events held until the page listens, then emitted to its window |
 | `folders` | `reveal`, `reveal_log_folder`: the app's folders in Finder |
 | `file_panel` | Feature `dialog`: the native file panels, awaited |
+| `screens` | Feature `screens`: the screens and the pointer, and where a window goes on them |
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
 | `usage` | `manage`, `record`, `record_command`, `set_enabled`, `folder`, `close`: the usage log as Tauri state; a no-op while none is managed |
 | `remote` | `quit_after_reply`: the app exits once the reply to `quit` went out |

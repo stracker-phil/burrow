@@ -19,6 +19,8 @@ tray = ["tauri/tray-icon"]
 dialog = ["dep:tauri-plugin-dialog"]
 # `hotkeys`: system-wide keys through `tauri-plugin-global-shortcut`, registered in release builds only.
 global-shortcut = ["dep:tauri-plugin-global-shortcut"]
+# `screens`: the screens and the pointer, for placing a window where the owner works.
+screens = ["dep:objc2", "dep:objc2-foundation"]
 # `panel`: a window as a non-activating `NSPanel`.
 panel = ["dep:objc2"]
 # `notifications`: what System Settings allows the app's notifications, and macOS's question.

@@ -169,6 +169,9 @@ release collects under **Unreleased**.
 - `burrow-core`: `dates` (feature `dates`): `DateLocale` writes dates and times through `NSDateFormatter` from
   an ICU template, in the Mac's locale, a named one or English in the Mac's region; `DateOrder` (from
   TimeTracker, Hamster, Claude Manager and Daybook).
+- `burrow-tauri`: `screens` (feature `screens`): the screens, the pointer and the screen under it, and
+  `top_center` for an overlay placed like Spotlight (from Daybook `window/display.rs` and TimeTracker
+  `timers/screen.rs`).
 
 ### Behavior changes
 
