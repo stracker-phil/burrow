@@ -47,6 +47,17 @@ release collects under **Unreleased**.
   `ShortcutRow` leave the focus on the row's recorder, where it fell to the page. Check: press Remove with
   the keyboard, then Tab.
 - `ShortcutRecorder` ignores key repeats: a held key that began before the recording records nothing.
+- `burrow-core`: `process::stop_all()` stops every live run; an app calls it at quit beside `UsageLog::close`. `Run::run` waits for the exit without
+  polling (a short program no longer costs 20 ms); a stop sends `SIGKILL` to members left after the leader
+  obeyed `SIGTERM`; the pipes of a run close 500 ms after it ended; `Duration::MAX` as a timeout or grace
+  no longer panics. `process/mod.rs` split into `group`, `reading`, `tools` and `tests`.
+
+### Behavior changes
+
+- A process group a `Run` stops gets `SIGKILL` for members still alive 2 s after `SIGTERM`, also when the
+  program itself ended at once; a background process a run left behind loses its stdout and stderr 500 ms
+  after the run (its next write fails). Check: an app that starts a daemon through `Run` redirects its
+  output (`> /dev/null 2>&1 &`).
 
 ### Migration
 

@@ -29,7 +29,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `undo` | `UndoStack<T>`: the undo and redo history of one run, bounded |
 | `log_dir` | `prepare`: a private log folder with private log files |
 | `log_file` | `RotatingLog`: a log file that stays 0600 through its rotations |
-| `process` | `Run`: another program with a timeout, capped output and the tool folders on `PATH`, stopped with its process group |
+| `process` | `Run`: another program with a timeout, capped output and the tool folders on `PATH`, stopped with its process group; `stop_all` at quit |
 | `secrets` | `Secret`, `SecretStore`, `Keychain`, `Remembered`, `MemorySecrets`: secrets in the login Keychain that never show in logs |
 | `status` | `StatusGroup`, `StatusRow`, `CliLink`: a Status page as data for `DiagnosticsGroups` |
 | `task` | `restart_on_panic`: a background loop that starts again after a panic |

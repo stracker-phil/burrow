@@ -1,31 +1,30 @@
 //! Runs other programs with a time limit, capped output and the usual tool folders on the `PATH`. Each run
 //! gets its own process group, so a timeout stops what the program started too: `SIGTERM`, then `SIGKILL`
-//! after a grace. `Run::start` keeps a program running and hands over its stdout (`running`).
+//! after a grace. `Run::start` keeps a program running and hands over its stdout (`running`); `stop_all`
+//! stops every run still going at the app's quit.
 
+mod group;
+mod reading;
 mod running;
 mod tools;
 
+pub use group::stop_all;
 pub use running::Running;
 pub use tools::{find_tool, is_executable, path_with_tools, user_tool_folders};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
 use std::fmt;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::PathBuf;
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::sync::{Arc, Mutex};
+use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::lock::MutexExt;
+use group::Leader;
+use reading::Reading;
 
 const DEFAULT_MAX_OUTPUT: usize = 4 * 1024 * 1024;
-const POLL: Duration = Duration::from_millis(20);
-const STOP_GRACE: Duration = Duration::from_secs(2);
-/// How long the output of an ended program is still read: a background process it left running may hold
-/// the pipe open for as long as it lives.
-const OUTPUT_GRACE: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Output {
@@ -174,34 +173,31 @@ impl Run {
     /// Runs it to its end, or stops it with its process group once the timeout passes.
     pub fn run(&self) -> Result<Output, RunError> {
         let name = self.name();
-        let mut child = self.spawn_named(&name)?;
-        let reading = Reading::start(&mut child, self.max_output);
-        let status = match exit_by(&mut child, Instant::now() + self.timeout) {
-            Ok(Some(status)) => status,
-            Ok(None) => {
-                let status = stop_group(&mut child);
-                return Err(RunError::TimedOut {
-                    program: name,
-                    timeout: self.timeout,
-                    output: Box::new(reading.finish(status)),
-                });
-            }
-            Err(source) => {
-                stop_group(&mut child);
-                return Err(RunError::Wait {
-                    program: name,
-                    source,
-                });
-            }
-        };
-        Ok(reading.finish(Some(status)))
+        let mut leader = self.spawn_named(&name)?;
+        let reading = Reading::start(leader.child(), self.max_output);
+        // A timeout too long for the clock is no limit.
+        if !leader.exited_by(Instant::now().checked_add(self.timeout)) {
+            let status = leader.stop();
+            return Err(RunError::TimedOut {
+                program: name,
+                timeout: self.timeout,
+                output: Box::new(reading.finish(status)),
+            });
+        }
+        match leader.reap() {
+            Ok(status) => Ok(reading.finish(Some(status))),
+            Err(source) => Err(RunError::Wait {
+                program: name,
+                source,
+            }),
+        }
     }
 
     fn name(&self) -> String {
         self.program.display().to_string()
     }
 
-    fn spawn_named(&self, name: &str) -> Result<Child, RunError> {
+    fn spawn_named(&self, name: &str) -> Result<Leader, RunError> {
         let mut child = self.spawn().map_err(|source| RunError::Spawn {
             program: name.to_owned(),
             source,
@@ -212,7 +208,7 @@ impl Run {
                 let _ = pipe.write_all(&bytes);
             });
         }
-        Ok(child)
+        Ok(Leader::new(child))
     }
 
     fn spawn(&self) -> io::Result<Child> {
@@ -240,111 +236,6 @@ impl Run {
         }
         command.spawn()
     }
-}
-
-/// What a pipe printed so far, as bytes: a character can arrive in two reads, so the text is made at the end.
-struct Printed {
-    bytes: Bytes,
-    reader: thread::JoinHandle<()>,
-}
-
-type Bytes = Arc<Mutex<Vec<u8>>>;
-
-/// The readers of a program's stdout and stderr, each also writing to the combined text.
-struct Reading {
-    stdout: Printed,
-    stderr: Printed,
-    combined: Bytes,
-}
-
-impl Reading {
-    fn start(child: &mut Child, max: usize) -> Self {
-        let combined = Bytes::default();
-        Self {
-            stdout: read_capped(child.stdout.take(), max, combined.clone()),
-            stderr: read_capped(child.stderr.take(), max, combined.clone()),
-            combined,
-        }
-    }
-
-    fn finish(self, status: Option<ExitStatus>) -> Output {
-        let stdout = finish_reading(self.stdout);
-        let stderr = finish_reading(self.stderr);
-        Output {
-            success: status.is_some_and(|status| status.success()),
-            code: status.and_then(|status| status.code()),
-            stdout,
-            stderr,
-            combined: text_of(&self.combined),
-        }
-    }
-}
-
-/// Keeps up to `max` bytes, in its own buffer and in `combined` (which holds up to twice that), and reads
-/// on past that, so a chatty program never blocks on a full pipe.
-fn read_capped(pipe: Option<impl Read + Send + 'static>, max: usize, combined: Bytes) -> Printed {
-    let bytes = Bytes::default();
-    let target = bytes.clone();
-    let reader = thread::spawn(move || {
-        let Some(mut pipe) = pipe else { return };
-        let mut buffer = [0u8; 8192];
-        while let Ok(n) = pipe.read(&mut buffer) {
-            if n == 0 {
-                break;
-            }
-            let mut kept = target.lock_unpoisoned();
-            let room = max.saturating_sub(kept.len()).min(n);
-            kept.extend_from_slice(&buffer[..room]);
-            combined
-                .lock_unpoisoned()
-                .extend_from_slice(&buffer[..room]);
-        }
-    });
-    Printed { bytes, reader }
-}
-
-/// The text printed so far, after waiting at most `OUTPUT_GRACE` for the pipe to close.
-fn finish_reading(printed: Printed) -> String {
-    let deadline = Instant::now() + OUTPUT_GRACE;
-    while !printed.reader.is_finished() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(5));
-    }
-    text_of(&printed.bytes)
-}
-
-fn text_of(bytes: &Bytes) -> String {
-    let bytes = std::mem::take(&mut *bytes.lock_unpoisoned());
-    // A character may be cut at the cap, and not every tool prints UTF-8.
-    String::from_utf8_lossy(&bytes).into_owned()
-}
-
-fn exit_by(child: &mut Child, deadline: Instant) -> io::Result<Option<ExitStatus>> {
-    loop {
-        if let Some(status) = child.try_wait()? {
-            return Ok(Some(status));
-        }
-        if Instant::now() >= deadline {
-            return Ok(None);
-        }
-        thread::sleep(POLL);
-    }
-}
-
-fn signal_group(child: &Child, signal: libc::c_int) {
-    // SAFETY: killpg only sends a signal; the group id is the child's own pid (`process_group(0)`).
-    unsafe {
-        libc::killpg(child.id() as libc::pid_t, signal);
-    }
-}
-
-/// `SIGTERM` to the group, `SIGKILL` after `STOP_GRACE`; the status it ended with.
-fn stop_group(child: &mut Child) -> Option<ExitStatus> {
-    signal_group(child, libc::SIGTERM);
-    if let Ok(Some(status)) = exit_by(child, Instant::now() + STOP_GRACE) {
-        return Some(status);
-    }
-    signal_group(child, libc::SIGKILL);
-    child.wait().ok()
 }
 
 #[cfg(test)]

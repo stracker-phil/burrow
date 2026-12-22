@@ -537,3 +537,94 @@ fn run_errors_say_which_program_and_what_went_wrong() {
         assert_eq!(error.to_string(), expected);
     }
 }
+
+fn wait_for_pid(pid_file: &Path) -> libc::pid_t {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        if let Some(pid) = fs::read_to_string(pid_file)
+            .ok()
+            .and_then(|text| text.trim().parse().ok())
+        {
+            return pid;
+        }
+        assert!(Instant::now() < deadline, "no pid in {pid_file:?}");
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
+fn dies_within(pid: libc::pid_t, limit: Duration) -> bool {
+    let deadline = Instant::now() + limit;
+    while is_alive(pid) {
+        if Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    true
+}
+
+#[test]
+fn twenty_short_runs_cost_far_less_than_a_poll_each() {
+    let started = Instant::now();
+    for _ in 0..20 {
+        assert!(Run::program("/usr/bin/true").run().unwrap().success);
+    }
+
+    // Polling every 20 ms cost at least 400 ms for these.
+    let took = started.elapsed();
+    assert!(took < Duration::from_millis(300), "{took:?}");
+}
+
+#[test]
+fn a_timeout_kills_a_member_that_ignores_sigterm_after_the_leader_obeyed_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let pid_file = folder.path().join("member.pid");
+    let script =
+        "sh -c 'trap \"\" TERM; echo $$ > \"$1\"; while :; do sleep 0.1; done' sh \"$1\" & wait";
+    let started = Instant::now();
+
+    let result = Run::program("/bin/sh")
+        .args(["-c", script, "sh", pid_file.to_str().unwrap()])
+        .timeout(Duration::from_millis(500))
+        .run();
+
+    timed_out(result);
+    let pid = wait_for_pid(&pid_file);
+    assert!(
+        dies_within(pid, Duration::from_secs(1)),
+        "the member {pid} outlived the stop"
+    );
+    assert!(started.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn the_pipe_closes_after_the_output_grace_while_a_left_process_still_holds_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let failed = folder.path().join("write-failed");
+    let script = "(trap '' PIPE; sleep 1.5; echo late || touch \"$1\") & echo started";
+
+    let output = Run::program("/bin/sh")
+        .args(["-c", script, "sh", failed.to_str().unwrap()])
+        .run()
+        .unwrap();
+
+    assert_eq!(output.stdout, "started\n");
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while !failed.exists() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert!(failed.exists(), "the late write still found a reader");
+}
+
+#[test]
+fn the_longest_timeout_and_grace_mean_no_limit() {
+    let output = Run::program("/bin/echo")
+        .args(["done"])
+        .timeout(Duration::MAX)
+        .run()
+        .unwrap();
+    let finished = sh("exit 2").start().unwrap().finish(Duration::MAX);
+
+    assert_eq!(output.stdout, "done\n");
+    assert_eq!(finished.code, Some(2));
+}

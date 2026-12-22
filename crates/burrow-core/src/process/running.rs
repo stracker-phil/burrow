@@ -1,21 +1,21 @@
 //! A program that runs until it ends or is stopped, such as one that streams lines.
 
-use std::process::{Child, ChildStdout, ExitStatus};
+use std::process::{ChildStdout, ExitStatus};
 use std::time::{Duration, Instant};
 
-use super::{
-    Bytes, Output, Printed, Run, RunError, exit_by, finish_reading, read_capped, stop_group,
-};
+use super::group::Leader;
+use super::reading::{Bytes, Printed, finish_reading, read_capped};
+use super::{Output, Run, RunError};
 
 impl Run {
     /// Starts it and returns at once; the timeout does not apply. Its stdout is the caller's to read
     /// (`take_stdout`); stderr, and stdout the caller leaves, are kept up to `max_output`.
     pub fn start(&self) -> Result<Running, RunError> {
-        let mut child = self.spawn_named(&self.name())?;
-        let stdout = child.stdout.take();
-        let stderr = read_alone(child.stderr.take(), self.max_output);
+        let mut leader = self.spawn_named(&self.name())?;
+        let stdout = leader.child().stdout.take();
+        let stderr = read_alone(leader.child().stderr.take(), self.max_output);
         Ok(Running {
-            child: Some(child),
+            leader: Some(leader),
             stdout,
             stderr: Some(stderr),
             max_output: self.max_output,
@@ -23,9 +23,10 @@ impl Run {
     }
 }
 
-/// A started program. `finish` ends it with its exit status and stderr; dropping it stops its group.
+/// A started program. `finish` ends it with its exit status and stderr; dropping it stops its group, which
+/// blocks the dropping thread for up to 2 s while the group obeys `SIGTERM`.
 pub struct Running {
-    child: Option<Child>,
+    leader: Option<Leader>,
     stdout: Option<ChildStdout>,
     stderr: Option<Printed>,
     max_output: usize,
@@ -60,23 +61,16 @@ impl Running {
 
     /// A wait that fails stops the group as a timeout would: either way the program is gone afterwards.
     fn end_within(&mut self, grace: Duration) -> Option<ExitStatus> {
-        let mut child = self.child.take()?;
-        match exit_by(&mut child, Instant::now() + grace) {
-            Ok(Some(status)) => Some(status),
-            _ => stop_group(&mut child),
+        let mut leader = self.leader.take()?;
+        if leader.exited_by(Instant::now().checked_add(grace)) {
+            leader.reap().ok()
+        } else {
+            leader.stop()
         }
     }
 }
 
 /// A pipe read on its own, with no combined text beside it.
-fn read_alone(pipe: Option<impl std::io::Read + Send + 'static>, max: usize) -> Printed {
+fn read_alone(pipe: Option<impl Into<std::os::fd::OwnedFd>>, max: usize) -> Printed {
     read_capped(pipe, max, Bytes::default())
-}
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        if let Some(mut child) = self.child.take() {
-            stop_group(&mut child);
-        }
-    }
 }
