@@ -136,6 +136,8 @@ impl SecretStore for Keychain {
 pub struct Remembered {
     inner: Arc<dyn SecretStore>,
     cache: Mutex<Cache>,
+    /// One `set` or `remove` at a time, so the value kept is the one written last.
+    writer: Mutex<()>,
 }
 
 #[derive(Default)]
@@ -150,6 +152,7 @@ impl Remembered {
         Self {
             inner,
             cache: Mutex::default(),
+            writer: Mutex::default(),
         }
     }
 
@@ -196,6 +199,7 @@ impl SecretStore for Remembered {
     }
 
     fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+        let _writer = self.writer.lock_unpoisoned();
         self.invalidate(Some(account));
         self.inner.set(account, secret)?;
         self.keep(account, Some(secret.clone()));
@@ -203,6 +207,7 @@ impl SecretStore for Remembered {
     }
 
     fn remove(&self, account: &str) -> Result<(), SecretError> {
+        let _writer = self.writer.lock_unpoisoned();
         self.invalidate(Some(account));
         self.inner.remove(account)?;
         self.keep(account, None);
@@ -612,5 +617,61 @@ mod tests {
             Err(SecretError::Keychain("The Keychain is locked".into()))
         );
         assert_eq!(store.get(ACCOUNT), Ok(Some(secret("token-1"))));
+    }
+
+    /// Writes a `set` of `held`, then holds that call until the test lets it go (or half a second passed).
+    struct HeldSet {
+        inner: MemorySecrets,
+        held: &'static str,
+        entered: Mutex<std::sync::mpsc::Sender<()>>,
+        release: Mutex<std::sync::mpsc::Receiver<()>>,
+    }
+
+    impl SecretStore for HeldSet {
+        fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+            self.inner.get(account)
+        }
+
+        fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+            self.inner.set(account, secret)?;
+            if secret.expose() == self.held {
+                self.entered.lock().unwrap().send(()).unwrap();
+                let _ = self
+                    .release
+                    .lock()
+                    .unwrap()
+                    .recv_timeout(std::time::Duration::from_millis(500));
+            }
+            Ok(())
+        }
+
+        fn remove(&self, account: &str) -> Result<(), SecretError> {
+            self.inner.remove(account)
+        }
+    }
+
+    #[test]
+    fn remembered_keeps_the_value_of_the_set_that_reached_the_store_last() {
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let inner = Arc::new(HeldSet {
+            inner: MemorySecrets::default(),
+            held: "token-1",
+            entered: Mutex::new(entered_tx),
+            release: Mutex::new(release_rx),
+        });
+        let store = Remembered::new(inner.clone());
+
+        std::thread::scope(|scope| {
+            let first = scope.spawn(|| store.set(ACCOUNT, &secret("token-1")));
+            entered_rx
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .unwrap();
+            store.set(ACCOUNT, &secret("token-2")).unwrap();
+            let _ = release_tx.send(());
+            first.join().unwrap().unwrap();
+        });
+
+        assert_eq!(store.get(ACCOUNT), inner.get(ACCOUNT));
     }
 }

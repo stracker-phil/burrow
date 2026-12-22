@@ -166,6 +166,8 @@ release collects under **Unreleased**.
   log line names the type only.
 - `RotatingLog` with `keep == 0` starts a new file after its log was deleted, where every flush failed and
   the process wrote into the deleted file until quit.
+- `Remembered` runs its `set` and `remove` calls one at a time, so two concurrent writes of one account
+  leave the value written last in memory, as in the Keychain.
 
 ### Migration
 
