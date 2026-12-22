@@ -133,20 +133,23 @@ impl JsonFile {
     /// that a broken file was moved aside (settings that held a folder, say).
     pub fn load_reported<T: DeserializeOwned>(&self) -> (Option<T>, Loaded) {
         let reason = match fs::read(&self.path) {
-            Ok(raw) => match serde_json::from_slice(&raw) {
-                Ok(value) => {
-                    if !self.read_only {
-                        self.sweep();
+            // A byte order mark some editors put in front is no reason to move the owner's file aside.
+            Ok(raw) => {
+                match serde_json::from_slice(raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw)) {
+                    Ok(value) => {
+                        if !self.read_only {
+                            self.sweep();
+                        }
+                        return (Some(value), Loaded::Read);
                     }
-                    return (Some(value), Loaded::Read);
+                    Err(e) => format!(
+                        "invalid JSON ({:?} at line {}, column {})",
+                        e.classify(),
+                        e.line(),
+                        e.column()
+                    ),
                 }
-                Err(e) => format!(
-                    "invalid JSON ({:?} at line {}, column {})",
-                    e.classify(),
-                    e.line(),
-                    e.column()
-                ),
-            },
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 if !self.read_only {
                     self.sweep();

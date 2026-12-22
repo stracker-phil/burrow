@@ -86,9 +86,12 @@ release collects under **Unreleased**.
 - `burrow-core`: `JsonStore::open_reported` and `KeybindingsStore::open_reported`, deprecated since 0.13.0, are gone.
 - `burrow-core`: `sanitize_log_text` escapes tabs, control characters and Unicode's line separators and marks a
   cut with `…`.
+- `burrow-core`: `JsonFile` reads a file with a UTF-8 byte order mark in front.
 
 ### Behavior changes
 
+- A JSON file an editor saved with a byte order mark loads, where it was moved aside as `.corrupt` and the
+  app started on defaults. Check: nothing.
 - Text logged through `sanitize_log_text` shows a tab as `\t`, an escape or NUL as `\u{1b}`/`\u{0}`, and a
   cut text ends in `…`. Check: nothing, unless a test of the app compares such a line.
 - A program `Run` starts finds the family's CLIs in `~/.local/bin` by name (after Homebrew's folders, before

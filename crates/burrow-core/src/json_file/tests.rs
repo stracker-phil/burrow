@@ -746,3 +746,17 @@ fn saving_through_a_link_to_a_missing_file_creates_the_target() {
     let saved: Doc = serde_json::from_slice(&fs::read(&target).unwrap()).unwrap();
     assert_eq!(saved, doc("new"));
 }
+
+#[test]
+fn a_file_that_starts_with_a_byte_order_mark_loads_and_stays_in_place() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    fs::write(&path, b"\xEF\xBB\xBF{\"items\":[\"hand edited\"]}").unwrap();
+    let file = JsonFile::new(&path);
+
+    let (value, loaded) = file.load_reported::<Doc>();
+
+    assert_eq!(value, Some(doc("hand edited")));
+    assert_eq!(loaded, Loaded::Read);
+    assert!(backups(dir.path()).is_empty());
+}
