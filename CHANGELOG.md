@@ -84,9 +84,13 @@ release collects under **Unreleased**.
 - `burrow-core` `process`: `path_with_tools()` returns an `OsString`, keeps an inherited `PATH` that is no UTF-8,
   and puts `~/.local/bin` after Homebrew's folders, so a run finds the family's CLIs by name.
 - `burrow-core`: `JsonStore::open_reported` and `KeybindingsStore::open_reported`, deprecated since 0.13.0, are gone.
+- `burrow-core`: `sanitize_log_text` escapes tabs, control characters and Unicode's line separators and marks a
+  cut with `…`.
 
 ### Behavior changes
 
+- Text logged through `sanitize_log_text` shows a tab as `\t`, an escape or NUL as `\u{1b}`/`\u{0}`, and a
+  cut text ends in `…`. Check: nothing, unless a test of the app compares such a line.
 - A program `Run` starts finds the family's CLIs in `~/.local/bin` by name (after Homebrew's folders, before
   the system's), and keeps an inherited `PATH` that is no UTF-8 where it was dropped. Check: a script the app
   runs that calls a sibling app's CLI by name.
