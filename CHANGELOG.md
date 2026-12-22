@@ -36,6 +36,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `ErrorBoundary.resetKey` clears the crash screen when the shown page changes; the boundary
   shows a thrown `null`, `undefined` or string instead of giving up.
 - `burrow-core`: `fs::is_temp_file(path)`, the temp names of `write_atomic`.
+- `burrow-core` `watch`: `FolderWatch` reports `Changes::Rescan` when FSEvents dropped events, survives a
+  panic in `on_change`, starts no batch after its drop, reports paths in the form of the given root, skips
+  `write_atomic` temp files, and `start` keeps an error's kind (`NotFound` for a missing folder).
 
 ### Behavior changes
 
@@ -175,6 +178,8 @@ release collects under **Unreleased**.
 - Loading a writable `JsonFile` (every writable `JsonStore`) removes temp files a crashed save left, empty
   backups and all but the newest three `.corrupt` and three `.dropped` copies; `keep_copy` makes no copy when
   the newest one holds the same bytes. Check: the config folder holds at most three copies of each kind.
+- `FolderWatch` reports a path under the root as the app gave it (a linked folder, `/var/…`), where it
+  reported FSEvents' real path. Check: a change in a watched folder still reaches the app.
 
 ### Migration
 
@@ -208,6 +213,11 @@ release collects under **Unreleased**.
 - An app that told menus from popovers by `isMenuOpen()` beside `openOverlays()` reads `topOverlay()?.kind`
   (`"menu"`) instead (Launcher's `heldBack`; TimeTracker's `editorTakesKeys` is `topOverlay()`). A check for
   `kind === "popover"` that meant a menu too adds `"menu"`.
+- `FolderWatch::start`'s `on_change` takes `Changes` instead of `Vec<PathBuf>`: write
+  `|changes| match changes { Changes::Paths(paths) => …what the closure did…, Changes::Rescan => …read every
+  root again… }` (import `burrow_core::watch::Changes`). A closure that ignores its argument (`|_| …`) stays.
+  An app that canonicalized the root before `start` only to match the reported paths may pass the root as
+  it is.
 
 ## 0.13.0 (2026-12-16)
 
