@@ -36,6 +36,13 @@ describe("AccentRow", () => {
       expect(names()).toEqual(["System", "Orange", "Gold", "Red", "Magenta", "Purple", "Indigo", "Blue", "Teal", "Graphite"]);
     });
 
+    it("shows the System swatch once when the app's hues already hold it", () => {
+      render(<Harness initial={SYSTEM_ACCENT} hues={[SYSTEM_ACCENT, "teal", "gold"]} />);
+
+      expect(names()).toEqual(["System", "Teal", "Gold"]);
+      expect(swatches().filter((radio) => radio.getAttribute("aria-checked") === "true")).toHaveLength(1);
+    });
+
     it("leaves System out with withSystem={false}", () => {
       render(<Harness withSystem={false} />);
 

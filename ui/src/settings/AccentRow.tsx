@@ -41,7 +41,7 @@ export function AccentRow<T extends string = string>({ value, onChange, hues = A
   const text = textsOf(APPEARANCE_TEXTS, texts);
   const name = label ?? text.accent;
   const swatchLabels = labels ?? names;
-  const system = { id: SYSTEM_ACCENT as T, name: swatchLabels?.[SYSTEM_ACCENT] ?? text.systemAccent, background: wheelOf(hues) };
+  const system = { id: SYSTEM_ACCENT as T, name: swatchLabels?.[SYSTEM_ACCENT] ?? text.systemAccent, background: wheelOf(hues.filter((hue) => hue !== SYSTEM_ACCENT)) };
   return (
     <Row label={name} description={description} anchor={anchor}>
       <AccentSwatches value={value} onChange={onChange} label={name} hues={withSystem ? [system, ...hues] : hues} labels={swatchLabels} />

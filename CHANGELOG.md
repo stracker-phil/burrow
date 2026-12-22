@@ -178,6 +178,8 @@ release collects under **Unreleased**.
   it twice.
 - Repository: Burrow's UI tests render under StrictMode, as the apps do.
 - `@burrow/ui`: `useAutosave`/`createAutosave` `isDirty()` stays true while a save is queued or running.
+- `@burrow/ui`: `AccentSwatches` shows a hue given twice once, and `AccentRow` with `withSystem` and a
+  `"system"` in `hues` one System swatch, where both gave React a duplicate key and two checked radios.
 
 ### Behavior changes
 

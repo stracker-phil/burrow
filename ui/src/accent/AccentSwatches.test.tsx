@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,12 @@ const group = () => screen.getByRole("radiogroup", { name: "Project color" });
 const chosen = () => screen.getByRole("status", { name: "Chosen" }).textContent;
 
 describe("AccentSwatches", () => {
+  it("shows a hue given twice once, as first given", () => {
+    render(<ProjectColor initial="teal" hues={["teal", "gold", { id: "teal", name: "Lagoon" }]} />);
+
+    expect(within(group()).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual(["Petrol", "Gold"]);
+  });
+
   it("offers the family's nine hues by name, a translation where given", () => {
     render(<ProjectColor />);
     const names = screen.getAllByRole("radio").map((swatch) => swatch.getAttribute("aria-label"));

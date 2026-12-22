@@ -18,7 +18,7 @@ export interface AccentSwatchesProps<T extends string = string> {
   /** What the group is called. */
   label: string;
   /** The hues offered; the family's nine without them. A swatch given as an object brings its own name or
-   *  paint (a system swatch, a shade). */
+   *  paint (a system swatch, a shade). A hue given twice shows once, as first given. */
   hues?: readonly (T | AccentSwatch<T>)[];
   /** What a hue's swatch is called (a translation); the capitalized hue without one. */
   labels?: Partial<Record<string, string>>;
@@ -31,7 +31,9 @@ export interface AccentSwatchesProps<T extends string = string> {
 /** A row of accent swatches, the chosen one ringed; the arrow keys move the choice, as a radio group's do. A
  *  swatch takes its color from the app's palette (`accentHueToken`), e.g. a project's or a database's color. */
 export function AccentSwatches<T extends string = string>({ value, onChange, label, hues = ACCENT_HUES as readonly string[] as readonly T[], labels, small, attributes }: AccentSwatchesProps<T>) {
-  const swatches = hues.map((hue) => (typeof hue === "string" ? { id: hue, name: labels?.[hue] ?? capitalize(hue) } : hue));
+  const swatches = hues
+    .map((hue) => (typeof hue === "string" ? { id: hue, name: labels?.[hue] ?? capitalize(hue) } : hue))
+    .filter((swatch, at, all) => all.findIndex((other) => other.id === swatch.id) === at);
   const anyChecked = swatches.some((swatch) => swatch.id === value);
   return (
     <div {...attributes} className={small ? "accent-swatches accent-swatches--small" : "accent-swatches"} role="radiogroup" aria-label={label} onKeyDown={onRadioGroupKeyDown}>
