@@ -81,9 +81,14 @@ release collects under **Unreleased**.
 - `burrow-core`: `JsonFile::save` (and every store on it) writes a file that is a link at the link's target.
 - `burrow-tauri` `panel`: `show` after `hide` makes the panel seen again, where it stayed an invisible key
   window; `make` refuses a window that is key-value observed instead of swapping it under its observers.
+- `burrow-core` `process`: `path_with_tools()` returns an `OsString`, keeps an inherited `PATH` that is no UTF-8,
+  and puts `~/.local/bin` after Homebrew's folders, so a run finds the family's CLIs by name.
 
 ### Behavior changes
 
+- A program `Run` starts finds the family's CLIs in `~/.local/bin` by name (after Homebrew's folders, before
+  the system's), and keeps an inherited `PATH` that is no UTF-8 where it was dropped. Check: a script the app
+  runs that calls a sibling app's CLI by name.
 - `Panel::show` after `Panel::hide` sets the alpha back to 1 unless the app called `set_alpha` in between, so
   `set_alpha(0.0)` then `show` still fades in after paint. `Panel::make` returns false for a window under
   key-value observation. Check: open, close and reopen the panel; it shows its fresh page, and the log has no
@@ -253,6 +258,8 @@ release collects under **Unreleased**.
 
 ### Migration
 
+- `burrow_core::process::path_with_tools()` returns `OsString` instead of `String`: `Command::env("PATH", …)`
+  takes it as it is; where the app needs text, call `.to_string_lossy()` on it.
 - `ShortcutsPage` `onChange(item, binding, takenFrom)` becomes `onChange(edit, item)` with one `ShortcutEdit`
   (`set` with `binding` and `takenFrom`, `clear`, `reset` with `takenFrom`). Keys are saved one edit per action
   and conflicts are resolved in Rust:

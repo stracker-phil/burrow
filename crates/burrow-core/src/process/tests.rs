@@ -310,7 +310,12 @@ fn a_started_program_with_a_large_untaken_stdout_finishes_on_its_own_with_capped
 #[test]
 fn user_tool_folders_keep_the_homebrew_order_of_the_path() {
     let path = path_with_tools();
-    let on_path: Vec<PathBuf> = path.split(':').take(2).map(PathBuf::from).collect();
+    let on_path: Vec<PathBuf> = path
+        .to_string_lossy()
+        .split(':')
+        .take(2)
+        .map(PathBuf::from)
+        .collect();
     let folders = user_tool_folders();
 
     assert_eq!(folders[folders.len() - 2..], on_path[..]);
@@ -446,7 +451,11 @@ fn a_login_shell_runs_the_command_through_zsh() {
 
 #[test]
 fn the_path_starts_with_the_homebrew_and_usr_local_folders() {
-    assert!(path_with_tools().starts_with("/opt/homebrew/bin:/usr/local/bin:"));
+    assert!(
+        path_with_tools()
+            .to_string_lossy()
+            .starts_with("/opt/homebrew/bin:/usr/local/bin:")
+    );
 }
 
 #[test]
