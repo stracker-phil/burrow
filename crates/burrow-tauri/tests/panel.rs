@@ -118,13 +118,139 @@ fn a_panel_name_declared_for_one_layout_refuses_a_window_of_the_other() {
     assert!(other.class() == other_class);
 }
 
+fn ns_string(text: &CStr) -> &'static AnyObject {
+    // SAFETY: an NSString from a C string, retained and kept until the process ends.
+    unsafe {
+        let string: *mut AnyObject =
+            msg_send![class!(NSString), stringWithUTF8String: text.as_ptr()];
+        let _: *mut AnyObject = msg_send![string, retain];
+        &*string
+    }
+}
+
+/// Starts key-value observing the window's title, as AppKit or WebKit may observe a window; nothing changes
+/// the title while it is observed.
+fn observe(window: &AnyObject, observer: &AnyObject) {
+    // SAFETY: KVO registration on live objects.
+    unsafe {
+        let _: () = msg_send![
+            window,
+            addObserver: observer,
+            forKeyPath: ns_string(c"title"),
+            options: 0usize,
+            context: std::ptr::null_mut::<c_void>()
+        ];
+    }
+}
+
+/// Ends what `observe` started; KVO throws (and the process aborts) when it no longer finds it.
+fn unobserve(window: &AnyObject, observer: &AnyObject) {
+    // SAFETY: removes the registration `observe` made.
+    unsafe {
+        let _: () = msg_send![window, removeObserver: observer, forKeyPath: ns_string(c"title")];
+    }
+}
+
+fn reported_class(window: &AnyObject) -> &'static AnyClass {
+    // SAFETY: `-class`, which a KVO subclass answers with the class it observes.
+    unsafe { msg_send![window, class] }
+}
+
+fn a_window_under_observation_stays_a_plain_window_its_observer_can_leave() {
+    let window_class = tao_0_38_window(c"DemoWindowObserved");
+    let window = window_of(window_class);
+    let observer = window_of(class!(NSObject));
+    observe(window, observer);
+
+    assert!(!panel_of(window).make(c"DemoPanelObserved", Keyboard::Takes));
+
+    assert!(reported_class(window) == window_class);
+    unobserve(window, observer);
+}
+
+fn a_panel_observed_after_it_was_made_stays_a_panel_its_observer_can_leave() {
+    let window = window_of(tao_0_38_window(c"DemoWindowMadeFirst"));
+    let observer = window_of(class!(NSObject));
+    assert!(panel_of(window).make(c"DemoPanelMadeFirst", Keyboard::Takes));
+    observe(window, observer);
+
+    assert!(panel_of(window).make(c"DemoPanelMadeFirst", Keyboard::Takes));
+
+    assert_eq!(reported_class(window).name(), c"DemoPanelMadeFirst");
+    unobserve(window, observer);
+}
+
+fn alpha(window: &AnyObject) -> f64 {
+    // SAFETY: plain NSWindow getter.
+    unsafe { msg_send![window, alphaValue] }
+}
+
+fn made_panel(window_name: &CStr, panel_name: &CStr) -> &'static AnyObject {
+    let window = window_of(tao_0_38_window(window_name));
+    assert!(panel_of(window).make(panel_name, Keyboard::Takes));
+    window
+}
+
+fn a_hidden_panel_shown_again_is_seen() {
+    let window = made_panel(c"DemoWindowReshown", c"DemoPanelReshown");
+    let panel = panel_of(window);
+    panel.show(Keyboard::Takes);
+
+    panel.hide();
+    panel.show(Keyboard::Takes);
+
+    assert_eq!(alpha(window), 1.0);
+}
+
+fn a_hidden_panel_the_app_shows_unseen_stays_unseen_until_it_says_so() {
+    let window = made_panel(c"DemoWindowFadesIn", c"DemoPanelFadesIn");
+    let panel = panel_of(window);
+    panel.show(Keyboard::Takes);
+    panel.hide();
+
+    panel.set_alpha(0.0);
+    panel.show(Keyboard::Takes);
+    assert_eq!(alpha(window), 0.0);
+
+    panel.set_alpha(1.0);
+    assert_eq!(alpha(window), 1.0);
+}
+
+fn showing_a_panel_again_keeps_the_alpha_the_app_set() {
+    let window = made_panel(c"DemoWindowRefocused", c"DemoPanelRefocused");
+    let panel = panel_of(window);
+    panel.set_alpha(0.0);
+    panel.show(Keyboard::Takes);
+
+    panel.show(Keyboard::Takes);
+
+    assert_eq!(alpha(window), 0.0);
+}
+
 fn main() {
     let asked = std::env::args().any(|arg| arg == "--ignored" || arg == "--include-ignored");
     if !asked {
         println!("panel: ignored (needs the window server; run with -- --ignored)");
         return;
     }
-    let tests: [(&str, fn()); 4] = [
+    let tests: [(&str, fn()); 9] = [
+        ("hide then show", a_hidden_panel_shown_again_is_seen),
+        (
+            "shown unseen",
+            a_hidden_panel_the_app_shows_unseen_stays_unseen_until_it_says_so,
+        ),
+        (
+            "shown again",
+            showing_a_panel_again_keeps_the_alpha_the_app_set,
+        ),
+        (
+            "observed",
+            a_window_under_observation_stays_a_plain_window_its_observer_can_leave,
+        ),
+        (
+            "observed after",
+            a_panel_observed_after_it_was_made_stays_a_panel_its_observer_can_leave,
+        ),
         (
             "either layout",
             a_window_of_either_layout_becomes_a_panel_and_keeps_its_variables,

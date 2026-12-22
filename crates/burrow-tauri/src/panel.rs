@@ -12,6 +12,9 @@ use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, Sel};
 use objc2::{class, ffi, msg_send, sel};
 
 const NONACTIVATING_PANEL: usize = 1 << 7;
+
+/// The association key that marks a window `hide` made invisible; only its address counts.
+static HIDDEN_UNSEEN: u8 = 0;
 const CAN_JOIN_ALL_SPACES: usize = 1 << 0;
 const MOVE_TO_ACTIVE_SPACE: usize = 1 << 1;
 const IGNORES_CYCLE: usize = 1 << 6;
@@ -202,14 +205,20 @@ impl Panel<'_> {
 
     /// Turns the window into a non-activating panel of the class `class` (named after the app, e.g.
     /// `c"TasksPanel"`; one name per `keyboard`). False, and nothing changes, when the window's class has an
-    /// unexpected layout: the caller logs that the window stays a plain one.
+    /// unexpected layout or the window is key-value observed: the caller logs that it stays a plain one.
     pub fn make(&self, class: &CStr, keyboard: Keyboard) -> bool {
         let window = self.0;
-        let Some(panel) = panel_class(class, keyboard, window.class()) else {
-            return false;
-        };
-        if window.class() != panel {
-            if !same_layout(window.class(), panel) {
+        // SAFETY: `-class` on a live object.
+        let reported: &AnyClass = unsafe { msg_send![window, class] };
+        if reported.name() != class {
+            // Key-value observing put its own subclass in; swapped away, its observers could never leave.
+            if reported != window.class() {
+                return false;
+            }
+            let Some(panel) = panel_class(class, keyboard, reported) else {
+                return false;
+            };
+            if !same_layout(reported, panel) {
                 return false;
             }
             // SAFETY: checked above that the panel class matches the window's size and variables.
@@ -240,7 +249,12 @@ impl Panel<'_> {
     }
 
     /// Brings the window to the front and, with `Keyboard::Takes`, gives it the keys without activating the app.
+    /// A panel `hide` made invisible is seen again; an alpha the app set since (0 until its page has
+    /// painted) stays.
     pub fn show(&self, keyboard: Keyboard) {
+        if self.hidden_unseen() {
+            self.set_alpha(1.0);
+        }
         // SAFETY: plain NSWindow calls on a live window.
         unsafe {
             let _: () = msg_send![self.0, orderFrontRegardless];
@@ -253,6 +267,7 @@ impl Panel<'_> {
     /// Invisible first, so whatever macOS does with the window afterwards, a closed panel isn't seen.
     pub fn hide(&self) {
         self.set_alpha(0.0);
+        self.mark_hidden_unseen(true);
         let none: Option<&AnyObject> = None;
         // SAFETY: plain NSWindow call on a live window.
         unsafe {
@@ -262,9 +277,33 @@ impl Panel<'_> {
 
     /// The window's opacity: 0 keeps a freshly made panel unseen until its page has painted.
     pub fn set_alpha(&self, alpha: f64) {
+        self.mark_hidden_unseen(false);
         // SAFETY: plain NSWindow setter on a live window.
         unsafe {
             let _: () = msg_send![self.0, setAlphaValue: alpha];
+        }
+    }
+
+    /// Kept on the window itself, since a `Panel` is made anew for every call.
+    fn mark_hidden_unseen(&self, hidden: bool) {
+        let window = std::ptr::from_ref(self.0).cast_mut();
+        let marker = if hidden { window } else { std::ptr::null_mut() };
+        // SAFETY: an unretained (assign) association of a live window with itself, only ever compared to nil.
+        unsafe {
+            ffi::objc_setAssociatedObject(
+                window,
+                std::ptr::from_ref(&HIDDEN_UNSEEN).cast(),
+                marker,
+                ffi::OBJC_ASSOCIATION_ASSIGN,
+            );
+        }
+    }
+
+    fn hidden_unseen(&self) -> bool {
+        // SAFETY: reads the association `mark_hidden_unseen` sets on a live window.
+        unsafe {
+            !ffi::objc_getAssociatedObject(self.0, std::ptr::from_ref(&HIDDEN_UNSEEN).cast())
+                .is_null()
         }
     }
 

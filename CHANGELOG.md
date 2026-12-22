@@ -79,9 +79,15 @@ release collects under **Unreleased**.
 - `burrow-core`: `ClearOnDrop::try_begin(&flag)` sets a busy flag and returns its guard in one step, or `None`
   while the flag is set.
 - `burrow-core`: `JsonFile::save` (and every store on it) writes a file that is a link at the link's target.
+- `burrow-tauri` `panel`: `show` after `hide` makes the panel seen again, where it stayed an invisible key
+  window; `make` refuses a window that is key-value observed instead of swapping it under its observers.
 
 ### Behavior changes
 
+- `Panel::show` after `Panel::hide` sets the alpha back to 1 unless the app called `set_alpha` in between, so
+  `set_alpha(0.0)` then `show` still fades in after paint. `Panel::make` returns false for a window under
+  key-value observation. Check: open, close and reopen the panel; it shows its fresh page, and the log has no
+  "stays a plain window" line.
 - A settings file the owner linked into a dotfiles folder stays a link when the app saves it; the target gets
   the new content (atomically, 0600), where the link was replaced by a plain file. Check: link a settings
   file elsewhere, change a setting, `ls -l` the config folder.
