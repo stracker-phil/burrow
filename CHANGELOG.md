@@ -112,6 +112,10 @@ release collects under **Unreleased**.
   `HistoryButtons` (Back and Forward on two page commands).
 - `@burrow/ui`: `SheetForm`, `FormField` and `fieldErrors` (from TimeTracker and Hamster): a form sheet that
   keeps what was typed through a stray click and a refused save, a field whose error line keeps its height.
+- `@burrow/ui`: Settings glue every app retyped: `useSettingsRoute` (the `?page=` route and the
+  `open_settings` requests), `commandShortcutGroups` (Shortcuts rows from page commands, from Daybook),
+  `settingsIndexRows` (the search rows of About and Launch at login), `statusDiagnostics` (a Status row's
+  command as its button).
 
 ### Behavior changes
 
