@@ -135,6 +135,8 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `AccentSwatches` and `AccentDot` (from Daybook, TimeTracker, DataBee `components/Accent.tsx`):
   the accent swatch row outside Settings, as a radio group, and the dot before a colored name. `AccentRow`
   draws its swatches with it.
+- `@burrow/ui`: `useLook({ scheme, accent, textSize })` and `useSystemDark()` (from Daybook, TimeTracker,
+  DataBee): a window's scheme, accent and text size in one call; Dark Mode for code outside CSS.
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).

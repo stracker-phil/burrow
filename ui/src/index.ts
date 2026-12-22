@@ -243,6 +243,7 @@ export {
   type TextSize,
 } from "./theme/theme";
 export { useAppearance } from "./theme/useAppearance";
+export { useLook, useSystemDark, type Look } from "./theme/useLook";
 export { isDocumentVisible } from "./window/documentVisible";
 export { installNativeMenuGuard } from "./window/nativeMenu";
 export { useDocumentVisible } from "./window/useDocumentVisible";

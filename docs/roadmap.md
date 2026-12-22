@@ -16,7 +16,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 
 | Candidate | Copies | Holds it back |
 |---|---|---|
-| `useLook({ schemes, accent, textSize })` over a system-dark hook | Daybook `lib/theme.ts`, TimeTracker `lib/appearance.ts`, DataBee `lib/theme.ts` | the three agree on what a look holds |
 | Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |
 | Palette glue | `parsePrefix` in Taskboard, Launcher, Claude Manager; Settings pages and the menu plan as palette rows in four apps | the menu plan's palette rows from Rust (`Plan::items()`) in one key notation |
 | CSS utilities and control variants | `.grow-text`, `.spacer`, a skeleton pulse (DataBee `Loading.tsx`, Taskboard `BodySkeleton.tsx`), checkbox and inline-switch styles; `.btn:hover`, a small button size, `.btn--danger` filled, `.icon-btn:disabled` | a look decision in `ux.md` for each |

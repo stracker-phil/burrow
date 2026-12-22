@@ -44,7 +44,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | Settings → Appearance | `AppearanceRow`, `SchemePicker`, `AccentRow` (`ACCENT_HUES`), `TextSizeRow`, `textSizeCommands` |
 | An item's color: swatches in a form, a dot before its name | `AccentSwatches`, `AccentDot` |
 | Settings → About, Status | `AboutPage`, `DataFolderRow`, `LogFolderRow`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `statusDiagnostics`, `StatusValue` |
-| Scheme and accent | `useAppearance`, `applyAppearance` |
+| Scheme, accent and text size; macOS dark in code | `useLook`, `useAppearance`, `applyAppearance`, `useSystemDark` |
 | The usage log | `setUsageRecorder`, `recorded`, `recordCommand`, `runVia`, `useRecordedView` |
 | A Markdown editor | `MarkdownEditor` (`@burrow/ui/markdown`) |
 | TanStack Query defaults, invalidation | `createQueryClient`, `invalidate`, `catchUpOnShow` (`@burrow/ui/query`) |
@@ -395,6 +395,7 @@ app's. While either changes, `<html>` carries `data-restyling` for one frame, so
 ```ts
 applyRememberedAppearance();                         // each window's entry file, before the first render
 useAppearance(settings?.appearance, settings?.accent);   // the window root; undefined while loading
+useLook({ scheme, accent, textSize: TEXT_SIZES.find((size) => size.id === settings?.textSize) });  // or all three at once
 ```
 
 | Export | Does |
@@ -405,6 +406,8 @@ useAppearance(settings?.appearance, settings?.accent);   // the window root; und
 | `useAppearance(scheme?, accent?)` | The same as a hook for a window root, before paint. A loaded `scheme` is remembered for the next window; while `scheme` is undefined (the settings are loading) the remembered look stays |
 | `applyRememberedAppearance(scheme?, accent?)` | The look the last window remembered, else the given defaults, applied before the first render, so a window with a stored Dark scheme or another accent never paints the defaults first |
 | `rememberAppearance(scheme, accent?)`, `rememberedAppearance()`, `RememberedAppearance` | Keep and read that look (`localStorage`, per app); for a window without React that follows the settings itself |
+| `useLook({ scheme?, accent?, textSize? })` (`Look`) | A window root's one call for its look: `useAppearance(scheme, accent)` and the text size step (`applyTextSize`), before paint; a part left undefined while the settings load keeps what shows |
+| `useSystemDark()` | Whether macOS is in Dark Mode, re-rendering when it switches, for code that cannot read the palette (an editor's light or dark base) |
 | `resolveScheme(choice, systemDark)`, `systemIsDark()` | The scheme name for a mode, for previews and code outside CSS |
 | `applyLook(scheme, accent?)` | Sets an already resolved scheme and accent, under the `data-restyling` guard |
 | `applyTextSize({ ui, data })` | Sets `--ui-font-size` and `--data-font-size` in px for a Text size setting; the size table is the app's |
