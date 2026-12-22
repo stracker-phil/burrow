@@ -45,16 +45,16 @@ export function resolveScheme(choice: SchemeChoice, systemDark: boolean): string
 
 /** Puts a resolved scheme and accent on `<html>` (`data-scheme`, `data-accent`) for the app's palettes.
  *  WebKit leaves a transitioning color stale when only an inherited custom property changes, so
- *  transitions are off (`restyling`) until the next frame. */
+ *  transitions are off (`data-restyling`) until the next frame. */
 export function applyLook(scheme: string, accent: string = SYSTEM_ACCENT): void {
   const root = document.documentElement;
   if (root.dataset.scheme === scheme && root.dataset.accent === accent) return;
-  root.classList.add("restyling");
+  root.setAttribute("data-restyling", "");
   root.dataset.scheme = scheme;
   root.dataset.accent = accent;
   // Restyles now, while nothing transitions.
   void root.offsetHeight;
-  requestAnimationFrame(() => root.classList.remove("restyling"));
+  requestAnimationFrame(() => root.removeAttribute("data-restyling"));
 }
 
 /** Applies a scheme setting for the current macOS mode. Call it before the first render (with the app's

@@ -80,7 +80,8 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `.keycap` | One key of a shortcut |
 | `.scroller`, `.scroller--x`, `.scroller--bare` | The one scroll box, see Scroll boxes |
 | `.keycaps` | A row of key caps (`KeyCaps`) |
-| `.visually-hidden`, `.mono`, `.flash`, `.motion-off`, `.restyling` | Utilities |
+| `.visually-hidden`, `.mono` | Utilities |
+| `[data-flash]`, `[data-motion-off]`, `[data-restyling]`, `:root[data-window-blurred]` | State attributes: a row's accent wash (`useFlash`; held, not faded, under reduced motion), transitions off for an element and its children, transitions off while the look switches (`applyLook`), the window is not key (`trackWindowFocus`) |
 
 ## Motion (`motion/`)
 
@@ -91,7 +92,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `useGlide(rowRef, scope?)` | A row's children glide to a new place; a new child fades in |
 | `useHeightGlide(rowRef, state)` | Children glide to a new height when `state` changes |
 | `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place, measured in the list's content, so the ref may go on the scroller itself; a row that moves again mid-glide glides on from where it shows; `anchor: "bottom"`, `whenRowsChange` |
-| `useFlash(value)` | True for a moment after `value` changes, for the `.flash` class: as long as `--motion-highlight` (1200ms where no stylesheet sets it) |
+| `useFlash(value)` | True for a moment after `value` changes, for `data-flash={flashing || undefined}`: as long as `--motion-highlight` (1200ms where no stylesheet sets it) |
 | `motionMs(token)` | A motion token's duration in ms (0 under reduced motion): `--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight` |
 
 ## Keys (`keys/`)
@@ -312,7 +313,7 @@ The highlight starts on the first enabled row and starts over when the set of ro
 
 Which of the app's palettes applies. Burrow sets `data-scheme` and `data-accent` on `<html>` and knows no
 scheme or hue name beyond `light`, `dark` and the accent `system`; the palettes that key on them are the
-app's. While either changes, `<html>` carries `restyling` for one frame, so no color is caught mid-transition.
+app's. While either changes, `<html>` carries `data-restyling` for one frame, so no color is caught mid-transition.
 
 ```ts
 applyAppearance();                                   // each window's entry file, before the first render
@@ -326,7 +327,7 @@ useAppearance(settings?.appearance, settings?.accent);   // the window root, onc
 | `followAppearance(scheme?, accent?)` | Applies it and again whenever macOS switches mode; returns the stop function. For a window without React |
 | `useAppearance(scheme?, accent?)` | The same as a hook for a window root, before paint |
 | `resolveScheme(choice, systemDark)`, `systemIsDark()` | The scheme name for a mode, for previews and code outside CSS |
-| `applyLook(scheme, accent?)` | Sets an already resolved scheme and accent, under the `restyling` guard |
+| `applyLook(scheme, accent?)` | Sets an already resolved scheme and accent, under the `data-restyling` guard |
 | `applyTextSize({ ui, data })` | Sets `--ui-font-size` and `--data-font-size` in px for a Text size setting; the size table is the app's |
 | `SYSTEM_ACCENT` | `"system"`: the accent that follows macOS; what it looks like is the app's `[data-accent="system"]` rule |
 
@@ -416,7 +417,7 @@ recorded.
 
 | Export | Does |
 |---|---|
-| `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
+| `trackWindowFocus()` | Keeps `data-window-blurred` on `<html>` while the window is not key; returns the stop function |
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
 | `useDebounced(value, ms, { maxWaitMs }?)`, `DebounceOptions` | The value once it has stopped changing for `ms`, or at most `maxWaitMs` after the first change it has not settled yet, so steady typing still sends |
 | `useAutosave({ delayMs, maxWaitMs?, save, onError })` → `{ change, flush, reset, isDirty }` | Saves a draft `delayMs` after its last change, and during steady changes at least every `maxWaitMs`; saves run one at a time, a failed one stays dirty and is tried again with the next change or `flush`. A draft goes to the `save` passed when it was made, also when it is saved after the document changed; `reset` drops it, also while it waits behind a running save. A waiting draft is saved at once when the window hides, the page unloads or the component unmounts |

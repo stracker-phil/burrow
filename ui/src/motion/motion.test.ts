@@ -308,7 +308,7 @@ describe("useGlide", () => {
     rerender({ scope: "view-1" });
 
     expect(animate).toHaveBeenCalledWith([{ transform: "translateX(-30px)" }, { transform: "none" }], expect.objectContaining({ duration: 200 }));
-    expect(row).not.toHaveClass("motion-off");
+    expect(row).not.toHaveAttribute("data-motion-off");
   });
 
   it("does not animate children that stayed in place", () => {
@@ -341,19 +341,19 @@ describe("useGlide", () => {
     rerender({ scope: "view-2" });
 
     expect(animate).not.toHaveBeenCalled();
-    expect(row).toHaveClass("motion-off");
+    expect(row).toHaveAttribute("data-motion-off");
   });
 
   it("turns the row's transitions back on two frames after the scope changed", () => {
     const { rerender } = renderRow("view-1");
     rerender({ scope: "view-2" });
 
-    expect(row).toHaveClass("motion-off");
+    expect(row).toHaveAttribute("data-motion-off");
     vi.advanceTimersByTime(16);
-    expect(row).toHaveClass("motion-off");
+    expect(row).toHaveAttribute("data-motion-off");
     vi.advanceTimersByTime(16);
 
-    expect(row).not.toHaveClass("motion-off");
+    expect(row).not.toHaveAttribute("data-motion-off");
   });
 
   it("glides again on the render after a scope change", () => {

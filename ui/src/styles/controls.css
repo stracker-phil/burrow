@@ -96,12 +96,13 @@
   }
   .switch:checked { background: var(--accent); }
   .switch:checked::after { transform: translateX(calc(var(--switch-h) - 4 * var(--px))); }
+  @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
   .switch:disabled { opacity: 0.45; }
   /* A value shown as a switch, not a setting: it can't change, yet stays readable. */
   .switch[aria-readonly="true"] { cursor: default; }
   .switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring-color); }
   /* An inactive window's controls lose the accent, as in macOS (trackWindowFocus). */
-  :root.window-blurred .switch:checked { background: var(--text-muted); }
+  :root[data-window-blurred] .switch:checked { background: var(--text-muted); }
 
   /* A key of a shortcut, as a small filled cap. */
   .keycap {

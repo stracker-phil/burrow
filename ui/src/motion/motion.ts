@@ -116,15 +116,15 @@ function heightsOf(element: HTMLElement | null): Map<Element, number> {
 
 /** Turns off `element`'s transitions until the frame with its new state is drawn. */
 function instantly(element: HTMLElement) {
-  element.classList.add("motion-off");
-  requestAnimationFrame(() => requestAnimationFrame(() => element.classList.remove("motion-off")));
+  element.setAttribute("data-motion-off", "");
+  requestAnimationFrame(() => requestAnimationFrame(() => element.removeAttribute("data-motion-off")));
 }
 
 /** How long a flashed row keeps its highlight where no stylesheet sets `--motion-highlight`. */
 const FLASH_MS = 1200;
 
 /** True for a moment after `value` changes while mounted, never on mount: a row flashes when what it shows
- *  changed. */
+ *  changed (`data-flash={flashing || undefined}`). */
 export function useFlash(value: string): boolean {
   const previous = useRef(value);
   const [flashing, setFlashing] = useState(false);
@@ -132,7 +132,7 @@ export function useFlash(value: string): boolean {
     if (previous.current === value) return;
     previous.current = value;
     setFlashing(true);
-    // As long as `.flash` fades: the app's `--motion-highlight`.
+    // As long as `[data-flash]` fades: the app's `--motion-highlight`.
     const timer = setTimeout(() => setFlashing(false), motionMs("--motion-highlight") || FLASH_MS);
     return () => clearTimeout(timer);
   }, [value]);

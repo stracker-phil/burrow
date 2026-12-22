@@ -60,7 +60,7 @@ afterEach(() => {
   window.requestAnimationFrame = originalRaf;
   delete root.dataset.scheme;
   delete root.dataset.accent;
-  root.classList.remove("restyling");
+  root.removeAttribute("data-restyling");
   root.removeAttribute("style");
 });
 
@@ -109,23 +109,23 @@ describe("applyLook", () => {
 
   it("turns transitions off after a change until the next animation frame", () => {
     applyLook("dark", "teal");
-    expect(root.classList.contains("restyling")).toBe(true);
+    expect(root.hasAttribute("data-restyling")).toBe(true);
     nextFrame();
-    expect(root.classList.contains("restyling")).toBe(false);
+    expect(root.hasAttribute("data-restyling")).toBe(false);
   });
 
   it("leaves transitions alone when the values are already applied", () => {
     applyLook("dark", "teal");
     nextFrame();
     applyLook("dark", "teal");
-    expect(root.classList.contains("restyling")).toBe(false);
+    expect(root.hasAttribute("data-restyling")).toBe(false);
   });
 
   it("restyles when only the accent changes", () => {
     applyLook("dark", "teal");
     nextFrame();
     applyLook("dark", "gold");
-    expect(root.classList.contains("restyling")).toBe(true);
+    expect(root.hasAttribute("data-restyling")).toBe(true);
     expect(root.dataset.accent).toBe("gold");
     expect(root.dataset.scheme).toBe("dark");
   });
@@ -134,7 +134,7 @@ describe("applyLook", () => {
     applyLook("dark", "teal");
     nextFrame();
     applyLook("light", "teal");
-    expect(root.classList.contains("restyling")).toBe(true);
+    expect(root.hasAttribute("data-restyling")).toBe(true);
     expect(root.dataset.scheme).toBe("light");
     expect(root.dataset.accent).toBe("teal");
   });

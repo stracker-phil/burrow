@@ -41,7 +41,7 @@ afterEach(() => {
   window.requestAnimationFrame = originalRaf;
   delete root.dataset.scheme;
   delete root.dataset.accent;
-  root.classList.remove("restyling");
+  root.removeAttribute("data-restyling");
   root.removeAttribute("style");
 });
 

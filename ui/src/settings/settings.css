@@ -32,7 +32,7 @@
   /* The current page is filled; gray while another window is in front. */
   .settings-nav__item[aria-current="page"] { background: var(--settings-current); color: var(--settings-current-text); }
   .settings-nav__item[aria-current="page"] .settings-nav__icon { color: inherit; }
-  :root.window-blurred .settings-nav__item[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
+  :root[data-window-blurred] .settings-nav__item[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
   .settings-nav__text { display: flex; flex-direction: column; min-width: 0; }
   .settings-nav__title, .settings-nav__row { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A row hit: the page as listed, the row's title under it. */
@@ -65,7 +65,7 @@
   .settings__intro { margin: 0; line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
   /* System Settings' push buttons and fields are taller than a toolbar's. */
   .settings__pane :is(.btn, .input, .popup-button) { height: var(--settings-control-h); border-radius: var(--settings-control-radius); }
-  :root.window-blurred .settings .btn--primary { background: var(--text-muted); }
+  :root[data-window-blurred] .settings .btn--primary { background: var(--text-muted); }
 
   /* An inset group: the heading above, a quiet fill, hairlines between the rows. */
   .settings-group { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: var(--space-2); }
@@ -111,7 +111,8 @@
     0%, 35% { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 15%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .settings-row[data-found]::before, .settings-group[data-found] > .settings-group__card { animation: none; }
+    /* A held tint that ends at once, so a found row is still marked. */
+    .settings-row[data-found]::before, .settings-group[data-found] > .settings-group__card { animation-timing-function: step-end; }
   }
 
   /* A read-only value, e.g. the version: selectable, cut off with an ellipsis. */

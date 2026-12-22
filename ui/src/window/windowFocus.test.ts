@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { trackWindowFocus } from "../index";
 
-const blurred = () => document.documentElement.classList.contains("window-blurred");
+const blurred = () => document.documentElement.hasAttribute("data-window-blurred");
 
 describe("trackWindowFocus", () => {
   afterEach(() => vi.restoreAllMocks());

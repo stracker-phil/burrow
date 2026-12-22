@@ -81,6 +81,12 @@ describe("shared stylesheets", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("name no bare state class: window and motion states are attributes", () => {
+    const bare = /\.(?:window-blurred|restyling|motion-off|flash)(?![\w-])/g;
+    const offenders = sources.flatMap(({ file, css }) => [...css.matchAll(bare)].map((match) => `${file}: ${match[0]}`));
+    expect(offenders).toEqual([]);
+  });
+
   it("follow the scroll rule: native overlay scrollbars and every scrolling box a .scroller", () => {
     const problems = sources.flatMap(({ file, css }) => scrollRuleProblems(css, file));
     expect(problems).toEqual([]);
@@ -154,6 +160,42 @@ describe("shared stylesheet rules", () => {
 
     expect(declaration).toBeDefined();
     expect(declaration).not.toMatch(/inter(?![\w-])/i);
+  });
+
+  describe("under reduced motion", () => {
+    const reducedBlocks = (css: string) => {
+      const blocks: string[] = [];
+      for (const match of css.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{/g)) {
+        let depth = 1;
+        let at = match.index + match[0].length;
+        const start = at;
+        while (depth > 0 && at < css.length) {
+          if (css[at] === "{") depth++;
+          if (css[at] === "}") depth--;
+          at++;
+        }
+        blocks.push(css.slice(start, at - 1));
+      }
+      return blocks.join("\n");
+    };
+    const reduced = (file: string) => reducedBlocks(stripComments(readText(join(root, file))));
+
+    it("let rise-in only fade", () => {
+      const rise = reduced("ui/src/styles/motion.css").match(/@keyframes\s+rise-in\s*\{([\s\S]*?\})\s*\}/)?.[1];
+
+      expect(rise).toBeDefined();
+      expect(rise).not.toMatch(/transform/);
+    });
+
+    it("stop the switch knob's glide", () => {
+      expect(reduced("ui/src/styles/controls.css")).toMatch(/\.switch::after\s*\{[^}]*transition\s*:\s*none/);
+    });
+
+    it("keep a mark on a flashed or found row", () => {
+      const css = reduced("ui/src/styles/motion.css") + reduced("ui/src/settings/settings.css");
+
+      expect(css).not.toMatch(/animation\s*:\s*none/);
+    });
   });
 
   it("keep a disabled control inside a disabled settings row at full opacity", () => {

@@ -115,6 +115,9 @@ release collects under **Unreleased**.
   Status row with a long path.
 - The Settings search announces its hit count and "No Results" in a status line (VoiceOver). Check: search
   with VoiceOver on.
+- Reduced motion: the switch knob no longer glides and `rise-in` (menus, popovers, sheets, the palette) only
+  fades; a flashed row (`data-flash`) and a found Settings row keep their wash for `--motion-highlight` and
+  drop it at once instead of showing nothing. Check: turn on Reduce motion, toggle a switch, open a menu.
 
 ### Migration
 
@@ -131,6 +134,16 @@ release collects under **Unreleased**.
 - `fromMenuBar` is for CLI requests, links and notifications only: Taskboard and DataBee drop it from their
   `page_command` listener (`runPageCommand(id)` there). A native menu click then runs a command under an open
   sheet only when it is `aboveOverlays`, as the menu's enabled state already says.
+- The window and motion states are attributes now (ADR 0010), no bare classes:
+  - CSS: `:root.window-blurred` → `:root[data-window-blurred]` (Daybook `settings.css`, `shell.css`; DataBee
+    `theme.css`); `.restyling` → `[data-restyling]`; `.motion-off` → `[data-motion-off]`; Burrow's `.flash`
+    → `[data-flash]`.
+  - Code that set the class: `classList.add("flash")` → `setAttribute("data-flash", "")` and
+    `classList.remove("flash")` → `removeAttribute("data-flash")` (Hamster `AccountPage.tsx`, Claude Manager
+    `issues/reveal.ts`); a `flash` in a `className` list from `useFlash` → `data-flash={flashing || undefined}`
+    (Taskboard `BoardCard`, `TableRow`, `IssueRow`). DataBee's own `.flash` and `.motion-off` rules are its
+    own and need no change.
+  - Tests that read `classList.contains("window-blurred")` or `"restyling"` read `hasAttribute("data-…")`.
 
 ## 0.13.0 (2026-12-16)
 
