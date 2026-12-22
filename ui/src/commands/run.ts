@@ -10,8 +10,10 @@ export interface RunPageCommandOptions {
   /** The request comes from an overlay itself (a palette row, a shortcuts sheet), so an open overlay does
    *  not hold the command back. */
   fromOverlay?: boolean;
-  /** The request is a click in the native menu bar or on a notification: deliberate, so an open overlay does
-   *  not hold it back either. The app's `page_command` listener and its notification handler pass it. */
+  /** The request comes from outside the window (a CLI request, a link, a notification): deliberate, so an open
+   *  overlay does not hold it back either. The app's `page_command` listener (a click in the native menu bar)
+   *  does not pass it: the menu greys out what an open sheet holds back, so the flag would only let a stale
+   *  click through. */
   fromMenuBar?: boolean;
 }
 
@@ -50,7 +52,8 @@ export function canRunPageCommand(id: string, options: RunPageCommandOptions = {
 }
 
 /** Runs a command by id when it can run now (`canRunPageCommand`) and says whether it did; this is what the
- *  app's `page_command` listener and its palette call. A failure goes to the error handler. */
+ *  app's `page_command` listener (without options), its palette (`fromOverlay`) and its CLI, link and
+ *  notification handlers (`fromMenuBar`) call. A failure goes to the error handler. */
 export function runPageCommand(id: string, options: RunPageCommandOptions = {}): boolean {
   const command = getPageCommand(id);
   if (!command || !canRunPageCommand(id, options)) return false;

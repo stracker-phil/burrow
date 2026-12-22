@@ -60,6 +60,9 @@ release collects under **Unreleased**.
   3. Whole-map apps (Taskboard, Daybook, TimeTracker, DataBee): drop the page's `withBinding` call and the
      `KeyEdit::replace` command. Per-action apps (Hamster, Claude Manager, Launcher): drop the `save` helper
      that chose between set, reset and reassign; Hamster keeps its own checks in its command before `apply`.
+- `fromMenuBar` is for CLI requests, links and notifications only: Taskboard and DataBee drop it from their
+  `page_command` listener (`runPageCommand(id)` there). A native menu click then runs a command under an open
+  sheet only when it is `aboveOverlays`, as the menu's enabled state already says.
 
 ## 0.13.0 (2026-12-16)
 
