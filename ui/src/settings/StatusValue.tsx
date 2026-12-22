@@ -39,14 +39,16 @@ export interface StatusValueProps {
 }
 
 /** A Status row's value: a click copies it and says so in a toast. Only ok, warning and error carry an icon;
- *  on hover or focus a clipboard icon takes its place. */
+ *  on hover or focus a clipboard icon takes its place, in a slot every tone keeps, so hover moves nothing. */
 export function StatusValue({ label, value, tone = "info", copyText, texts }: StatusValueProps) {
   const text = textsOf(TEXTS, texts);
   const ToneIcon = TONE_ICONS[tone];
   return (
     <button type="button" className="settings-status" data-tone={tone} title={text.clickToCopy} onClick={() => void copyWithToast(copyText ?? value, text.copied(label), text.copyFailed)}>
-      {ToneIcon && tone !== "info" && <ToneIcon className="settings-status__tone" size={14} role="img" aria-label={text[tone]} />}
-      <Copy className="settings-status__copy" size={14} aria-hidden="true" />
+      <span className="settings-status__icon">
+        {ToneIcon && tone !== "info" && <ToneIcon className="settings-status__tone" size={14} role="img" aria-label={text[tone]} />}
+        <Copy className="settings-status__copy" size={14} aria-hidden="true" />
+      </span>
       <span className="settings-status__value">{value}</span>
     </button>
   );

@@ -163,9 +163,13 @@
   .settings-status[data-tone="ok"] .settings-status__tone { color: var(--positive-text); }
   .settings-status[data-tone="warning"] .settings-status__tone { color: var(--warning-text); }
   .settings-status[data-tone="error"] .settings-status__tone { color: var(--danger-text); }
-  .settings-status__copy { display: none; color: var(--text-muted); animation: fade-in var(--motion-fast) var(--ease-out); }
-  .settings-status:is(:hover, :focus-visible) .settings-status__copy { display: block; }
-  .settings-status:is(:hover, :focus-visible) .settings-status__tone { display: none; }
+  /* One slot for the tone icon and the copy icon on top of it, kept for every tone: hover swaps them by opacity
+     and moves nothing. */
+  .settings-status__icon { display: grid; flex: none; }
+  .settings-status__icon > svg { grid-area: 1 / 1; transition: opacity var(--motion-fast) var(--ease-out); }
+  .settings-status__copy { opacity: 0; color: var(--text-muted); }
+  .settings-status:is(:hover, :focus-visible) .settings-status__copy { opacity: 1; }
+  .settings-status:is(:hover, :focus-visible) .settings-status__tone { opacity: 0; }
   /* The value takes its width while it fits; past that the label keeps at least half the row, its detail
      wraps, and the value is cut. */
   .settings-row__control:has(.settings-status) { flex: 0 1 auto; min-width: 0; margin-left: auto; }

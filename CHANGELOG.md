@@ -83,6 +83,7 @@ release collects under **Unreleased**.
 - `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
 - `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
 - `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
+- Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
 
 ### Behavior changes
 
@@ -108,6 +109,9 @@ release collects under **Unreleased**.
 - `SettingsWindow`: a reveal or a picked search hit expires once its page is left, and a row that shows up
   after the row it sits `under` was revealed is washed without scrolling. Check: search a row that shows only
   behind a switch, pick it, go to another page and back, turn the switch on: the page does not jump.
+- `StatusValue` keeps its icon slot for every tone: a plain value sits one icon width further left, and
+  hover only fades the copy icon in, so a long value or a row's description no longer re-wraps. Check: hover a
+  Status row with a long path.
 
 ### Migration
 

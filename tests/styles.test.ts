@@ -71,6 +71,16 @@ describe("shared stylesheets", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("change no layout on hover: a hover rule sets color, opacity or visibility, never size or place", () => {
+    const layout = /(?:^|;|\{)\s*(display|width|height|min-width|max-width|margin[\w-]*|padding[\w-]*|position|inset|top|left|right|bottom|flex[\w-]*|gap|font-size|font-weight|border-width|line-height)\s*:/;
+    const offenders = sources.flatMap(({ file, css }) =>
+      [...css.matchAll(/([^{}]*:hover[^{}]*)\{([^}]*)\}/g)]
+        .filter((rule) => layout.test(`;${rule[2]}`))
+        .map((rule) => `${file}: ${rule[1].trim()}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("follow the scroll rule: native overlay scrollbars and every scrolling box a .scroller", () => {
     const problems = sources.flatMap(({ file, css }) => scrollRuleProblems(css, file));
     expect(problems).toEqual([]);

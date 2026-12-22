@@ -203,7 +203,7 @@ const pages: SettingsPage[] = [
 | `LaunchAtLoginRow` | The switch with the family's wording: `appName`, `checked`, `onChange` |
 | `DiagnosticsGroups` | A Status page from data: `groups` of `{ title, anchor?, rows, empty?, action? }` (`empty`: the text in the card while there are no rows, without it an empty group is left out; `action`: a control for the whole group at the card's foot), a row `{ label, description?, value, tone?, copyText?, action?, anchor? }` drawn with `StatusValue`; a row's `anchor` lets the Settings search reveal that row |
 | `StatusGroup`, `StatusRow` (types) | A Status page as `burrow_core::status` sends it (`command`, `commandLabel`, `anchor`); an app's generated types name them through the `ts` feature. The page maps each row's `command` to its `action` button for `DiagnosticsGroups` |
-| `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover |
+| `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover in a slot every tone keeps, so hover moves nothing |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
 or a click opens the page at the row; ⌘F focuses the field; Escape clears it. Texts: `SettingsTexts`,
