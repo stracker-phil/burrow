@@ -129,6 +129,14 @@ pub fn hide<R: Runtime>(app: &AppHandle<R>, label: &str) {
     }
 }
 
+/// Shows or hides the app's Dock icon (a menu bar app shows it while a regular window is open); a refusal is
+/// logged, since the app goes on either way.
+pub fn set_dock_icon<R: Runtime>(app: &AppHandle<R>, shown: bool) {
+    if let Err(e) = app.set_dock_visibility(shown) {
+        log::warn!("Couldn't change the Dock icon: {e}");
+    }
+}
+
 /// The window in front, if one of the app's is.
 pub fn focused_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
     app.webview_windows()

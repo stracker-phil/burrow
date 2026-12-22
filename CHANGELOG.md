@@ -162,6 +162,10 @@ release collects under **Unreleased**.
   (from Taskboard, DataBee, TimeTracker); the metric `--toasts-lift`, how much higher the toast stack sits
   over a status bar, which it glides along (from Taskboard, DataBee, TimeTracker). Repository: a check that
   every palette token is read by a shared stylesheet.
+- The small commands every app wrote: `burrow-tauri` `launch::PageLaunches<T>` (the `LaunchQueue` with its
+  delivery to the page and `launch_listen`'s body), `folders::{reveal, reveal_log_folder}`,
+  `log::page_error` (`log_frontend_error`'s body), `window::set_dock_icon`, `file_panel` (feature `dialog`:
+  the file panels awaited); `burrow-core` `chosen_paths::ChosenPaths` (from TimeTracker and DataBee).
 
 ### Behavior changes
 

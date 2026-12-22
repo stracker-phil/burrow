@@ -182,3 +182,9 @@ where
         .setup(move |app, _| open(app))
         .build()
 }
+
+/// Logs an error the page reports, under the target `frontend` and made safe for one log line: the body of
+/// the app's `log_frontend_error` command.
+pub fn page_error(message: &str) {
+    log::error!(target: "frontend", "{}", burrow_core::log_text::sanitize_log_text(message));
+}

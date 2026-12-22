@@ -22,6 +22,7 @@ macro_rules! ts_from_burrow_ui {
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod bus;
+pub mod chosen_paths;
 pub mod cli;
 pub mod error;
 pub mod error_json;

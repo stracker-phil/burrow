@@ -15,6 +15,8 @@ workspace = true
 ts = ["dep:ts-rs", "burrow-core/ts"]
 # `MenuBar::tray`: a tray icon's menu kept like the bar.
 tray = ["tauri/tray-icon"]
+# `file_panel`: the native file panels of `tauri-plugin-dialog`, awaited.
+dialog = ["dep:tauri-plugin-dialog"]
 # `hotkeys`: system-wide keys through `tauri-plugin-global-shortcut`, registered in release builds only.
 global-shortcut = ["dep:tauri-plugin-global-shortcut"]
 # `panel`: a window as a non-activating `NSPanel`.
@@ -36,6 +38,7 @@ objc2-web-kit = { version = "0.3", optional = true, default-features = false, fe
 serde = { version = "1", features = ["derive"] }
 tauri = "2"
 tauri-plugin-autostart = "2"
+tauri-plugin-dialog = { version = "2", optional = true }
 tauri-plugin-global-shortcut = { version = "2", optional = true }
 tauri-plugin-log = "2"
 ts-rs = { version = "12", optional = true, features = ["serde-compat", "no-serde-warnings"] }

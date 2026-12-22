@@ -3,8 +3,12 @@
 pub mod autostart;
 #[cfg(debug_assertions)]
 pub mod dev;
+#[cfg(feature = "dialog")]
+pub mod file_panel;
+pub mod folders;
 #[cfg(feature = "global-shortcut")]
 pub mod hotkeys;
+pub mod launch;
 pub mod log;
 pub mod menu;
 pub mod navigation;

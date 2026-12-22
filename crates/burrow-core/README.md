@@ -35,6 +35,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `task` | `restart_on_panic`: a background loop that starts again after a panic |
 | `usage` | `UsageLog`, `UsageEvent`: the usage log, one JSON line per thing the owner did, ids and kinds only |
 | `log_text` | `sanitize_log_text`: bounds outside text and escapes line breaks and control characters before it is logged |
+| `chosen_paths` | `ChosenPaths`: the paths a save or folder panel answered, each allowing one write |
 | `links` | `is_web_url`: an `http`/`https` address with a host and no credentials, the only kind the browser gets |
 | `panic_log` | `install_hook`: every panic logged with its message, place and thread |
 | `no_network` | `declared_network_dependencies`, `resolved_network_crates`, `NETWORK_CRATES`: the check behind an app's network decision |
