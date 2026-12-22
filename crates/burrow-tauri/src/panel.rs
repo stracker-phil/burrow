@@ -11,6 +11,8 @@ use objc2::encode::Encode;
 use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, Sel};
 use objc2::{class, ffi, msg_send, sel};
 
+mod observers;
+
 const NONACTIVATING_PANEL: usize = 1 << 7;
 
 /// The association key that marks a window `hide` made invisible; only its address counts.
@@ -156,6 +158,7 @@ fn panel_class(name: &CStr, keyboard: Keyboard, window: &AnyClass) -> Option<&'s
             types.as_ptr(),
         );
         ffi::class_addMethod(class, sel!(canBecomeMainWindow), answer(no), types.as_ptr());
+        observers::add_methods(class);
         ffi::objc_registerClassPair(class);
         Some(&*class)
     }
@@ -205,22 +208,19 @@ impl Panel<'_> {
 
     /// Turns the window into a non-activating panel of the class `class` (named after the app, e.g.
     /// `c"TasksPanel"`; one name per `keyboard`). False, and nothing changes, when the window's class has an
-    /// unexpected layout or the window is key-value observed: the caller logs that it stays a plain one.
+    /// unexpected layout: the caller logs that it stays a plain one.
     pub fn make(&self, class: &CStr, keyboard: Keyboard) -> bool {
         let window = self.0;
         // SAFETY: `-class` on a live object.
         let reported: &AnyClass = unsafe { msg_send![window, class] };
         if reported.name() != class {
-            // Key-value observing put its own subclass in; swapped away, its observers could never leave.
-            if reported != window.class() {
-                return false;
-            }
             let Some(panel) = panel_class(class, keyboard, reported) else {
                 return false;
             };
-            if !same_layout(reported, panel) {
+            if !same_layout(window.class(), panel) {
                 return false;
             }
+            observers::before_swap(window);
             // SAFETY: checked above that the panel class matches the window's size and variables.
             unsafe { AnyObject::set_class(window, panel) };
         }

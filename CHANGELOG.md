@@ -9,10 +9,15 @@ release collects under **Unreleased**.
 
 - Plugin: `burrow:clean-up-code` takes a git ref as its scope (`git diff <ref>`); a release first runs it on
   the diff since the last tag.
+- `burrow-tauri` `panel`: `Panel::make` makes a panel of a real window again. 0.14.0 refused every window that
+  is key-value observed, and AppKit and WebKit observe each one from the moment it is built. The observers from
+  before can still leave, where up to 0.13.0 one that left (the webview taken out of the panel) aborted the app.
 
 ### Behavior changes
 
-None yet.
+- Panels are panels again, where 0.14.0 left them ordinary windows that activated the app and could switch
+  Spaces. Check: open each panel over another app, also over a full-screen one; that app stays in front, and
+  the log has no "stays a plain window" line.
 
 ### Migration
 
