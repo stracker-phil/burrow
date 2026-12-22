@@ -96,6 +96,23 @@ describe("withKey", () => {
       expect(withKey("Find", "app.find")).toBe("Find (⌘F)");
     });
 
+    it("takes the menu shortcuts as the list Rust sends", () => {
+      setMenuKeys([
+        { menu: "Edit", label: "Find", command: "app.find", defaultKey: "CmdOrCtrl+F", key: "CmdOrCtrl+Shift+F" },
+        { menu: "View", label: "Inspector", command: "page:inspector", defaultKey: null, key: null },
+      ]);
+      registerPageCommands([command("inspector")]);
+      expect(withKey("Find", "app.find")).toBe("Find (⇧⌘F)");
+      expect(withKey("Inspector", "inspector")).toBe("Inspector");
+    });
+
+    it("replaces the keys of an earlier list", () => {
+      setMenuKeys([{ menu: "Edit", label: "Find", command: "app.find", defaultKey: "CmdOrCtrl+F", key: "CmdOrCtrl+F" }]);
+      setMenuKeys([{ menu: "File", label: "Print", command: "app.print", defaultKey: "CmdOrCtrl+P", key: "CmdOrCtrl+P" }]);
+      expect(withKey("Find", "app.find")).toBe("Find");
+      expect(withKey("Print", "app.print")).toBe("Print (⌘P)");
+    });
+
     it("gives the text alone for a menu command without a key", () => {
       setMenuKeys({ "app.find": null });
       expect(withKey("Find", "app.find")).toBe("Find");

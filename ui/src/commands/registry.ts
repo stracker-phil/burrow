@@ -1,4 +1,5 @@
 import { formatBinding, parseBinding } from "../keys/chord";
+import type { MenuShortcut } from "../settings/menuShortcuts";
 import { clearScopes, getPageScope, scopesOverlap } from "./scopes";
 
 /** Something the page does on a key or when a menu item sends its id (`page:<id>`); app-level actions stay
@@ -114,11 +115,14 @@ export function bindingOf(id: string, custom: BindingOverrides = overrides): str
 export const boundKeyOf = (id: string): string | null => (keys.has(id) ? (keys.get(id) ?? null) : bindingOf(id));
 
 /** Takes the keys of commands that live in the native menu (their accelerators, in any spelling), so a
- *  tooltip or key cap can show them like a page command's; replaces the earlier ones. */
-export function setMenuKeys(next: BindingOverrides) {
-  menuKeys = { ...next };
+ *  tooltip or key cap can show them like a page command's; replaces the earlier ones. Takes them by command
+ *  id, or as the list of menu shortcuts Rust sends (`MenuShortcut[]`). */
+export function setMenuKeys(next: BindingOverrides | readonly MenuShortcut[]) {
+  menuKeys = isList(next) ? Object.fromEntries(next.map(({ command, key }) => [command, key])) : { ...next };
   changed();
 }
+
+const isList = (keys: BindingOverrides | readonly MenuShortcut[]): keys is readonly MenuShortcut[] => Array.isArray(keys);
 
 const menuKeyOf = (id: string): string | null => stored(Object.hasOwn(menuKeys, id) ? menuKeys[id] : null);
 
