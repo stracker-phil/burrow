@@ -87,6 +87,7 @@ release collects under **Unreleased**.
 - `burrow-core`: `sanitize_log_text` escapes tabs, control characters and Unicode's line separators and marks a
   cut with `…`.
 - `burrow-core`: `JsonFile` reads a file with a UTF-8 byte order mark in front.
+- `burrow-core`: a `RotatingLog` rotation removes files numbered past `keep`, left by a larger `keep` before.
 
 ### Behavior changes
 

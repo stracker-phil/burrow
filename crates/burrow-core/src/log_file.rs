@@ -55,6 +55,14 @@ impl RotatingLog {
         }
     }
 
+    /// Files an earlier, larger `keep` left; the first number missing ends the run.
+    fn remove_past_keep(&self) {
+        let mut n = self.keep + 1;
+        while fs::remove_file(self.numbered(n)).is_ok() {
+            n += 1;
+        }
+    }
+
     fn reopen(&mut self) -> io::Result<()> {
         self.file = open_private(&self.numbered(0))?;
         Ok(())
@@ -88,6 +96,7 @@ impl RotatingLog {
                 }
             }
         }
+        self.remove_past_keep();
         self.reopen()
     }
 }
@@ -339,5 +348,20 @@ mod tests {
         assert_eq!(names_in(dir.path()), ["app.1.log", "app.log"]);
         assert_eq!(text(dir.path(), "app.1.log"), "aaaaaaaaaabbbbbbbbbb");
         assert_eq!(text(dir.path(), "app.log"), "");
+    }
+
+    #[test]
+    fn a_rotation_removes_files_numbered_past_a_lowered_keep() {
+        let dir = temp_config_dir();
+        for old in ["app.1.log", "app.2.log", "app.3.log", "app.4.log"] {
+            fs::write(dir.path().join(old), old).unwrap();
+        }
+        let mut log = RotatingLog::open(dir.path(), "app", 4, 2).unwrap();
+
+        write_and_flush(&mut log, "aaaa");
+
+        assert_eq!(names_in(dir.path()), ["app.1.log", "app.2.log", "app.log"]);
+        assert_eq!(text(dir.path(), "app.1.log"), "aaaa");
+        assert_eq!(text(dir.path(), "app.2.log"), "app.1.log");
     }
 }
