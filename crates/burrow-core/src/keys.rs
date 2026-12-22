@@ -45,6 +45,35 @@ const NAMED: &[(&str, &str)] = &[
     ("PageDown", "PageDown"),
 ];
 
+/// `(shifted character, key)` for the US digit and punctuation keys. With ⌘ or ⌃ held a key is named by its
+/// unshifted character, so ⇧⌘. is `Mod+Shift+.` however it was written; the page reads key presses the same way.
+const UNSHIFTED: &[(&str, &str)] = &[
+    ("~", "`"),
+    ("!", "1"),
+    ("@", "2"),
+    ("#", "3"),
+    ("$", "4"),
+    ("%", "5"),
+    ("^", "6"),
+    ("&", "7"),
+    ("*", "8"),
+    ("(", "9"),
+    (")", "0"),
+    ("_", "-"),
+    ("+", "="),
+    ("{", "["),
+    ("}", "]"),
+    ("|", "\\"),
+    (":", ";"),
+    ("\"", "'"),
+    ("<", ","),
+    (">", "."),
+    ("?", "/"),
+];
+
+/// Key names a browser reports for a press that is no key of its own.
+const NOT_A_KEY: &[&str] = &["CapsLock", "Fn", "Dead", "Unidentified", "Process"];
+
 /// `(stored name, symbol)` for the keys a label shows as a symbol; the page's `chordLabel` has the same table.
 const SYMBOLS: &[(&str, &str)] = &[
     ("Enter", "↩"),
@@ -97,7 +126,15 @@ impl Chord {
                 return None;
             }
         }
-        (!chord.key.is_empty()).then_some(chord)
+        if chord.key.is_empty() {
+            return None;
+        }
+        if chord.shift && (chord.command || chord.control) {
+            if let Some((_, key)) = UNSHIFTED.iter().find(|(shifted, _)| *shifted == chord.key) {
+                chord.key = (*key).to_string();
+            }
+        }
+        Some(chord)
     }
 
     fn modifier(&mut self, part: &str) -> Option<&mut bool> {
@@ -185,6 +222,9 @@ fn stored_key(part: &str) -> Option<String> {
             _ => Some(c.to_string()),
         };
     }
+    if NOT_A_KEY.iter().any(|name| name.eq_ignore_ascii_case(part)) {
+        return None;
+    }
     let known = PUNCTUATION
         .iter()
         .map(|(typed, name)| (*name, *typed))
@@ -215,7 +255,11 @@ fn accelerator_key(key: &str) -> Option<&str> {
 
 /// `F1` to `F24`, in upper case.
 fn function_key(part: &str) -> Option<String> {
-    let number: u8 = part.strip_prefix(['F', 'f'])?.parse().ok()?;
+    let digits = part.strip_prefix(['F', 'f'])?;
+    if !(1..=2).contains(&digits.len()) {
+        return None;
+    }
+    let number: u8 = digits.parse().ok()?;
     (1..=24).contains(&number).then(|| format!("F{number}"))
 }
 
@@ -244,6 +288,36 @@ pub fn effective_binding<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The table `tests/keys-fixture.test.ts` reads for the page too, so both sides agree on every binding in it.
+    fn shared_fixture() -> Vec<serde_json::Value> {
+        let text = include_str!("../../../tests/fixtures/keys.json");
+        let fixture: serde_json::Value = serde_json::from_str(text).unwrap();
+        fixture["bindings"].as_array().unwrap().clone()
+    }
+
+    #[test]
+    fn every_binding_of_the_shared_fixture_has_its_stored_form_label_and_accelerator() {
+        for case in shared_fixture() {
+            let input = case["input"].as_str().unwrap();
+            let chord = Chord::parse(input);
+            assert_eq!(
+                chord.as_ref().map(Chord::binding).as_deref(),
+                case["stored"].as_str(),
+                "stored form of {input:?}"
+            );
+            assert_eq!(
+                binding_label(input),
+                case["label"].as_str().unwrap(),
+                "label of {input:?}"
+            );
+            assert_eq!(
+                chord.and_then(|chord| chord.accelerator()).as_deref(),
+                case["accelerator"].as_str(),
+                "accelerator of {input:?}"
+            );
+        }
+    }
 
     #[test]
     fn normalize_gives_one_stored_form_for_every_spelling() {

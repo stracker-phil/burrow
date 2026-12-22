@@ -95,6 +95,20 @@ mod tests {
     }
 
     #[test]
+    fn a_menu_item_carries_exactly_the_bindings_the_shared_fixture_puts_on_a_menu() {
+        let text = include_str!("../../../../tests/fixtures/keys.json");
+        let fixture: serde_json::Value = serde_json::from_str(text).unwrap();
+        for case in fixture["bindings"].as_array().unwrap() {
+            let input = case["input"].as_str().unwrap();
+            let expected = case["menu"]
+                .as_bool()
+                .unwrap()
+                .then(|| case["accelerator"].as_str().unwrap());
+            assert_eq!(menu_accelerator(input).as_deref(), expected, "{input:?}");
+        }
+    }
+
+    #[test]
     fn a_menu_item_only_takes_a_chord_with_command_or_control_or_a_function_key() {
         converted(
             &[

@@ -93,13 +93,48 @@ const KEY_NAMES: Record<string, string> = {
 
 const NOT_A_KEY = ["Meta", "Control", "Alt", "Shift", "CapsLock", "Fn", "Dead", "Unidentified", "Process"];
 
+/** `F1` to `F24` in upper case and without a leading zero; null for any other text. */
+function functionKey(key: string): string | null {
+  const number = /^f(\d{1,2})$/i.exec(key)?.[1];
+  return number !== undefined && Number(number) >= 1 && Number(number) <= 24 ? `F${Number(number)}` : null;
+}
+
 function canonicalKey(key: string): string | null {
   if (key === " ") return "Space";
-  if (key.length === 1) return key.toUpperCase();
-  if (NOT_A_KEY.includes(key)) return null;
-  if (/^f\d{1,2}$/i.test(key)) return key.toUpperCase();
-  return KEY_NAMES[key.toLowerCase()] ?? key;
+  if (key.length === 1) {
+    // `ß` upper-cases to `SS`, which would read as two keys.
+    const upper = key.toUpperCase();
+    return upper.length === 1 ? upper : key;
+  }
+  if (NOT_A_KEY.some((name) => name.toLowerCase() === key.toLowerCase())) return null;
+  return functionKey(key) ?? KEY_NAMES[key.toLowerCase()] ?? key;
 }
+
+/** The character ⇧ types on each US punctuation and digit key, to the key itself. With ⌘ or ⌃ held a key is
+ *  named by its unshifted character, so ⇧⌘. is `Mod+Shift+.` however it was written or reported. */
+const UNSHIFTED: Record<string, string> = {
+  "~": "`",
+  "!": "1",
+  "@": "2",
+  "#": "3",
+  $: "4",
+  "%": "5",
+  "^": "6",
+  "&": "7",
+  "*": "8",
+  "(": "9",
+  ")": "0",
+  _: "-",
+  "+": "=",
+  "{": "[",
+  "}": "]",
+  "|": "\\",
+  ":": ";",
+  '"': "'",
+  "<": ",",
+  ">": ".",
+  "?": "/",
+};
 
 /** Splits on `+`; a trailing `++` (or a bare `+`) is the `+` key, as in `Mod+Shift++`. */
 function splitBinding(binding: string): string[] {
@@ -112,7 +147,7 @@ function splitBinding(binding: string): string[] {
  *  null for text that names no single key. */
 export function parseBinding(binding: string): Chord | null {
   const chord: Chord = { mod: false, ctrl: false, alt: false, shift: false, key: "" };
-  for (const raw of splitBinding(binding)) {
+  for (const raw of splitBinding(binding.trim())) {
     const part = raw.trim();
     const modifier = MODIFIER_NAMES[part.toLowerCase()];
     if (modifier) {
@@ -123,7 +158,9 @@ export function parseBinding(binding: string): Chord | null {
     if (!key) return null;
     chord.key = key;
   }
-  return chord.key ? chord : null;
+  if (!chord.key) return null;
+  if (chord.shift && (chord.mod || chord.ctrl)) chord.key = UNSHIFTED[chord.key] ?? chord.key;
+  return chord;
 }
 
 /** The one spelling a chord is stored and compared in: `Mod+Ctrl+Alt+Shift+Key`. */
@@ -170,9 +207,10 @@ function eventKey(event: KeyLike): string | null {
   const physical = event.code ? keyFromCode(event.code) : null;
   if (physical === null) return canonicalKey(event.key);
   const composed = event.altKey || event.key === "Dead" || event.key === "Unidentified" || isNonLatinChar(event.key);
-  // ⇧ turns a digit into a symbol that differs by layout; with ⌘ or ⌃ it stays the digit, as ⇧⌘1 does in browsers.
-  const shiftedDigit = event.shiftKey && (event.metaKey || event.ctrlKey) && /^Digit/.test(event.code ?? "");
-  return composed || shiftedDigit ? physical : canonicalKey(event.key);
+  // ⇧ turns a digit or punctuation key into a symbol that differs by layout (and WebKit may report either);
+  // with ⌘ or ⌃ it stays the key itself, as ⇧⌘1 does in browsers, so ⇧⌘. is `Mod+Shift+.`.
+  const shiftedSymbol = event.shiftKey && (event.metaKey || event.ctrlKey) && !/^Key/.test(event.code ?? "");
+  return composed || shiftedSymbol ? physical : canonicalKey(event.key);
 }
 
 /** The chord a key press stands for, for matching and for recording a shortcut; null while only modifiers

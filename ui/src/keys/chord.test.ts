@@ -38,7 +38,8 @@ describe("parseBinding", () => {
   });
 
   it.each([
-    ["Mod+Shift++", "+", { mod: true, shift: true }],
+    ["Shift++", "+", { shift: true }],
+    ["Mod+Shift++", "=", { mod: true, shift: true }],
     ["+", "+", {}],
     ["Mod+\\", "\\", { mod: true }],
   ])("reads the key of %s", (binding, key, modifiers) => {
@@ -190,6 +191,36 @@ describe("chordOfEvent", () => {
       expect(chordOfEvent(press("!", { code: "Digit1", shiftKey: true }))).toEqual(chord("!", { shift: true }));
     });
   });
+
+  describe("with Shift on punctuation", () => {
+    // WebKit may report the shifted character or the key's own one; both read as the physical key.
+    it.each([
+      [">", "Period", "."],
+      [".", "Period", "."],
+      ["{", "BracketLeft", "["],
+      ["[", "BracketLeft", "["],
+      ["?", "Slash", "/"],
+      ["+", "Equal", "="],
+    ])("reads %s on %s as %s while ⌘ is held", (key, code, expected) => {
+      expect(chordOfEvent(press(key, { code, shiftKey: true, metaKey: true }))).toEqual(chord(expected, { mod: true, shift: true }));
+    });
+
+    it("reads the physical key while ⌃ is held", () => {
+      expect(chordOfEvent(press("}", { code: "BracketRight", shiftKey: true, ctrlKey: true }))).toEqual(chord("]", { ctrl: true, shift: true }));
+    });
+
+    it("reads the key at its US position on another layout", () => {
+      expect(chordOfEvent(press(":", { code: "Period", shiftKey: true, metaKey: true }))).toEqual(chord(".", { mod: true, shift: true }));
+    });
+
+    it("keeps the typed symbol without ⌘ or ⌃", () => {
+      expect(chordOfEvent(press(">", { code: "Period", shiftKey: true }))).toEqual(chord(">", { shift: true }));
+    });
+
+    it("keeps the layout's character without Shift", () => {
+      expect(chordOfEvent(press("-", { code: "Slash", metaKey: true }))).toEqual(chord("-", { mod: true }));
+    });
+  });
 });
 
 describe("ariaKeyShortcuts", () => {
@@ -222,6 +253,14 @@ describe("matchesBinding", () => {
   it("matches ⇧⌘1 typed as ! against Mod+Shift+1", () => {
     const event = press("!", { code: "Digit1", metaKey: true, shiftKey: true });
     expect(matchesBinding(event, "Mod+Shift+1")).toBe(true);
+  });
+
+  it.each(["Mod+Shift+.", "Mod+Shift+>", "CmdOrCtrl+Shift+Period"])("matches ⇧⌘. typed as > against %s", (binding) => {
+    expect(matchesBinding(press(">", { code: "Period", metaKey: true, shiftKey: true }), binding)).toBe(true);
+  });
+
+  it("matches ⇧⌘[ reported as [ against Mod+Shift+{", () => {
+    expect(matchesBinding(press("[", { code: "BracketLeft", metaKey: true, shiftKey: true }), "Mod+Shift+{")).toBe(true);
   });
 
   it("matches a punctuation key written as its accelerator name", () => {

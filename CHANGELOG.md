@@ -21,6 +21,8 @@ release collects under **Unreleased**.
   Launcher); `remote::quit_after_reply`; `notifications` (feature `notifications`): `read`, `ask`,
   `Permission`, `settings_url` (from Daybook and Hamster).
 - `@burrow/ui`: `registerPageScope` returns the function that removes the scope, like `registerPageCommands`.
+- `tests/fixtures/keys.json`: one table of bindings (stored form, label, accelerator, menu fit) read by the
+  page's and both crates' tests.
 - `@burrow/ui`: the window's key handler reads each command's key from a cache the registry keeps, instead of
   parsing every binding on every keydown.
 
@@ -31,6 +33,10 @@ release collects under **Unreleased**.
   instance of a view that registers commands; the first instance's keys and menu items still work.
 - `ShortcutsDialog` lists a page command whose key is its native menu item's accelerator (`setMenuKeys`), as
   its tooltip shows it. Check: open the `?` overview.
+- Shifted punctuation with ⌘ or ⌃ is read from the physical key, as digits were, in the page and in Rust:
+  ⇧⌘. is `Mod+Shift+.` (records, matches, goes on a menu item), and a binding written `Mod+Shift+>` or
+  `Mod+Shift+{` reads as `Mod+Shift+.` or `Mod+Shift+[`. `ß` stays `ß` (was `SS` in the page), `F05` is
+  `F5` and `CapsLock`/`Fn` name no key in both. Check: record ⇧⌘. in Settings → Shortcuts and press it.
 - `ShortcutRecorder` ignores key repeats: a held key that began before the recording records nothing.
 
 ### Migration
