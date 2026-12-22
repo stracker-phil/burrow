@@ -514,6 +514,65 @@ mod connection_cap {
         };
         assert_eq!(outcome.unwrap(), Some(Ok("echo:hi".to_string())));
     }
+
+    #[test]
+    fn clients_that_never_read_a_large_reply_free_their_slots_after_the_timeout() {
+        let f = fixture_with(Duration::ZERO, Duration::from_millis(200));
+        let request = json!({
+            "id": "stuck",
+            "message": { "type": "echo", "text": "a".repeat(60_000) },
+        });
+        let _stuck: Vec<UnixStream> = (0..MAX_CONNECTIONS)
+            .map(|_| {
+                let mut stream = raw(&f.socket);
+                send(&mut stream, format!("{request}\n").as_bytes());
+                stream
+            })
+            .collect();
+        thread::sleep(Duration::from_millis(600));
+
+        let outcome = echo(&f.socket, "hi", Duration::from_secs(2));
+
+        assert_eq!(outcome.unwrap(), Some(Ok("echo:hi".to_string())));
+    }
+}
+
+mod oversized_from_the_client {
+    use super::*;
+
+    fn too_long() -> Msg {
+        Msg::Echo {
+            text: "a".repeat(MAX_MESSAGE_BYTES as usize),
+        }
+    }
+
+    #[test]
+    fn a_one_way_message_over_the_limit_is_invalid_input_and_never_sent() {
+        let f = fixture();
+
+        let err = ipc::try_forward(&f.socket, &too_long(), LONG).unwrap_err();
+
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        assert!(f.handler.seen().is_empty());
+    }
+
+    #[test]
+    fn a_request_over_the_limit_is_invalid_input() {
+        let f = fixture();
+
+        let err = ipc::request::<_, String, TestError>(&f.socket, &too_long(), LONG).unwrap_err();
+
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+    }
+
+    #[test]
+    fn with_nothing_listening_an_oversized_message_is_no_instance() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let forward = ipc::try_forward(&dir.path().join("app.sock"), &too_long(), LONG);
+
+        assert_eq!(forward.unwrap(), Forward::NoInstance);
+    }
 }
 
 mod bind {
@@ -755,6 +814,67 @@ mod instance_launch {
 
         assert!(matches!(launch, Err(LaunchError::Rejected)), "{launch:?}");
         fake.join().unwrap();
+    }
+
+    #[test]
+    fn an_instance_that_closes_unanswered_while_quitting_hands_over_the_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("app.sock");
+        let held = instance::lock(dir.path(), LOCK_NAME).unwrap().unwrap();
+        let listener = UnixListener::bind(&socket).unwrap();
+        let quitting = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut line = String::new();
+            BufReader::new(&stream).read_line(&mut line).unwrap();
+            drop(stream);
+            drop(listener);
+            thread::sleep(Duration::from_millis(100));
+            drop(held);
+        });
+
+        let launch = instance::forward_or_lock(
+            dir.path(),
+            LOCK_NAME,
+            &socket,
+            &message(),
+            timeouts(300, 3000),
+        );
+
+        assert!(matches!(launch, Ok(Launch::Owner(_))), "{launch:?}");
+        quitting.join().unwrap();
+    }
+
+    #[test]
+    fn an_instance_that_keeps_closing_unanswered_ends_in_no_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("app.sock");
+        let _held = instance::lock(dir.path(), LOCK_NAME).unwrap().unwrap();
+        let listener = UnixListener::bind(&socket).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        let closer = {
+            let stop = Arc::clone(&stop);
+            thread::spawn(move || {
+                while !stop.load(Ordering::SeqCst) {
+                    match listener.accept() {
+                        Ok((stream, _)) => drop(stream),
+                        Err(_) => thread::sleep(Duration::from_millis(5)),
+                    }
+                }
+            })
+        };
+
+        let launch = instance::forward_or_lock(
+            dir.path(),
+            LOCK_NAME,
+            &socket,
+            &message(),
+            timeouts(300, 500),
+        );
+
+        stop.store(true, Ordering::SeqCst);
+        closer.join().unwrap();
+        assert!(matches!(launch, Err(LaunchError::NoAnswer)), "{launch:?}");
     }
 
     #[test]

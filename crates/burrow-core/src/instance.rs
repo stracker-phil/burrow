@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::ipc::{self, Forward};
+use crate::ipc::{self, Attempt};
 
 const LOCK_POLL: Duration = Duration::from_millis(200);
 
@@ -37,7 +37,8 @@ pub enum LaunchError {
     /// The lock file could not be opened or locked; starting anyway would put a second owner beside
     /// a running app.
     Lock(io::Error),
-    /// Another process holds the lock but never listened within the startup wait.
+    /// Another process holds the lock but never listened, or kept closing the connection unanswered,
+    /// within the startup wait.
     NoAnswer,
 }
 
@@ -86,7 +87,8 @@ pub fn lock(config_dir: &Path, lock_name: &str) -> io::Result<Option<InstanceLoc
 }
 
 /// Hands `message` to a running instance, or makes this process the instance. While another process
-/// holds the lock without listening, both are tried again until `timeouts.startup` is over. A lock
+/// holds the lock without listening, or closes the connection unanswered (it is quitting), both are tried
+/// again until `timeouts.startup` is over. A lock
 /// that fails with an error ends the launch; it never goes on unlocked.
 pub fn forward_or_lock<M: Serialize>(
     config_dir: &Path,
@@ -111,16 +113,16 @@ pub fn forward_or_lock<M: Serialize>(
     }
 }
 
-/// False when nothing listens.
+/// False when nothing listens or the instance closed the connection unanswered.
 fn forwarded<M: Serialize>(
     socket: &Path,
     message: &M,
     timeout: Duration,
 ) -> Result<bool, LaunchError> {
-    match ipc::try_forward(socket, message, timeout) {
-        Ok(Forward::Delivered) => Ok(true),
-        Ok(Forward::NoInstance) => Ok(false),
-        Ok(Forward::Rejected) => Err(LaunchError::Rejected),
+    match ipc::attempt_forward(socket, message, timeout) {
+        Ok(Attempt::Delivered) => Ok(true),
+        Ok(Attempt::NoInstance | Attempt::Closed) => Ok(false),
+        Ok(Attempt::Rejected) => Err(LaunchError::Rejected),
         Err(e) => Err(LaunchError::Unreachable(e)),
     }
 }

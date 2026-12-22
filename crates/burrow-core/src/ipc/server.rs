@@ -33,7 +33,9 @@ pub type KeepOpen =
 
 /// The app's side of the socket: its message, result and error types and what it does with a message.
 pub trait Handler: Send + Sync + 'static {
-    /// Every request another process can make.
+    /// Every request another process can make. A line that is an object with a string `id` and a
+    /// `message` key is read as a request, so a one-way message must not have that shape (a struct or
+    /// internally tagged enum with its own `id` and `message` fields); send such a message as a request.
     type Message: DeserializeOwned + Send;
     /// What a handled request sends back as `result`.
     type Result: Serialize + Send;
@@ -90,7 +92,7 @@ pub fn bind(socket: &Path, _lock: &InstanceLock) -> io::Result<UnixListener> {
 }
 
 /// Answers every connection on the listener through `handler` until the task is dropped; a client gets
-/// `read_timeout` to send its line.
+/// `read_timeout` to send its line and to take the answer (a `keep_open` stream has no limit).
 pub async fn serve<H: Handler>(listener: UnixListener, handler: H, read_timeout: Duration) {
     let listener = match tokio::net::UnixListener::from_std(listener) {
         Ok(listener) => listener,
@@ -101,18 +103,30 @@ pub async fn serve<H: Handler>(listener: UnixListener, handler: H, read_timeout:
     };
     let handler = Arc::new(handler);
     let free = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    // One log line per run of failures or refusals, not one per connection.
+    let mut accept_failing = false;
+    let mut refusing = false;
     loop {
         let (stream, _) = match listener.accept().await {
             Ok(connection) => connection,
             Err(e) => {
-                log::warn!("IPC accept failed: {e}");
+                if !accept_failing {
+                    log::warn!("IPC accept failed: {e}");
+                }
+                accept_failing = true;
                 tokio::time::sleep(ACCEPT_BACKOFF).await;
                 continue;
             }
         };
+        accept_failing = false;
         let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+            if !refusing {
+                log::warn!("IPC connections refused: {MAX_CONNECTIONS} are open");
+            }
+            refusing = true;
             continue;
         };
+        refusing = false;
         let handler = Arc::clone(&handler);
         tokio::spawn(async move {
             handle_connection(stream, handler, read_timeout).await;
@@ -168,7 +182,7 @@ async fn handle_connection<H: Handler>(
     };
     match parse::<H::Message>(&line) {
         Incoming::OneWay(message) => {
-            write_line(&mut write, ACK).await;
+            write_line(&mut write, ACK, read_timeout).await;
             let kind = H::kind(&message);
             if let Err(e) = handler.handle(message).await {
                 log::warn!(
@@ -182,8 +196,9 @@ async fn handle_connection<H: Handler>(
             let keep_open = handler.keep_open(&message);
             let outcome = handler.handle(message).await;
             let ok = outcome.is_ok();
-            write_reply(&mut write, &id, outcome).await;
+            let written = write_reply(&mut write, &id, outcome, read_timeout).await;
             if ok
+                && written
                 && let Some(keep_open) = keep_open
                 && let Ok(stream) = reader.into_inner().into_inner().reunite(write)
             {
@@ -192,7 +207,7 @@ async fn handle_connection<H: Handler>(
         }
         Incoming::Malformed { id } => {
             let outcome = Err::<H::Result, _>(handler.malformed());
-            write_reply(&mut write, &id, outcome).await;
+            write_reply(&mut write, &id, outcome, read_timeout).await;
         }
     }
 }
@@ -201,18 +216,29 @@ async fn write_reply<R: Serialize, E: Serialize>(
     write: &mut OwnedWriteHalf,
     id: &str,
     outcome: Result<R, E>,
-) {
+    timeout: Duration,
+) -> bool {
     let line = serde_json::to_string(&Reply::new(id, outcome));
     match line {
-        Ok(line) => write_line(write, &line).await,
-        Err(e) => log::warn!("IPC reply not serializable: {:?}", e.classify()),
+        Ok(line) => write_line(write, &line, timeout).await,
+        Err(e) => {
+            log::warn!("IPC reply not serializable: {:?}", e.classify());
+            false
+        }
     }
 }
 
-async fn write_line(write: &mut OwnedWriteHalf, line: &str) {
-    if let Err(e) = write.write_all(format!("{line}\n").as_bytes()).await {
-        log::debug!("IPC reply failed: {e}");
+/// A client that does not read a reply larger than the socket buffer is dropped after `timeout`, so it
+/// cannot hold a connection slot.
+async fn write_line(write: &mut OwnedWriteHalf, line: &str, timeout: Duration) -> bool {
+    let written =
+        tokio::time::timeout(timeout, write.write_all(format!("{line}\n").as_bytes())).await;
+    match written {
+        Ok(Ok(())) => return true,
+        Ok(Err(e)) => log::debug!("IPC reply failed: {e}"),
+        Err(_) => log::debug!("IPC reply timed out"),
     }
+    false
 }
 
 /// Reads the client's line; `None` when the client is refused.

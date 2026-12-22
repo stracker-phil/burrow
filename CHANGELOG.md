@@ -51,6 +51,10 @@ release collects under **Unreleased**.
   polling (a short program no longer costs 20 ms); a stop sends `SIGKILL` to members left after the leader
   obeyed `SIGTERM`; the pipes of a run close 500 ms after it ended; `Duration::MAX` as a timeout or grace
   no longer panics. `process/mod.rs` split into `group`, `reading`, `tools` and `tests`.
+- `burrow-core`: a launch that meets an instance closing the connection unanswered (quitting) waits for the
+  lock within `Timeouts::startup`; the IPC client refuses a line over `MAX_MESSAGE_BYTES` as `InvalidInput`;
+  the server writes an answer within `read_timeout` and logs a refused connection and a failing accept once
+  per run; the reserved request shape is documented on `Handler::Message`.
 
 ### Behavior changes
 
@@ -58,6 +62,10 @@ release collects under **Unreleased**.
   program itself ended at once; a background process a run left behind loses its stdout and stderr 500 ms
   after the run (its next write fails). Check: an app that starts a daemon through `Run` redirects its
   output (`> /dev/null 2>&1 &`).
+- `forward_or_lock` retries a connection closed without an answer instead of returning
+  `LaunchError::Rejected` at once, and ends in `NoAnswer` when it keeps happening. Check: quit the app and
+  reopen it at once; the new launch opens a window. `try_forward` reports a connection the instance reset
+  as `Forward::Rejected`, where it was an `Err`.
 
 ### Migration
 

@@ -8,7 +8,16 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use super::ACK;
+use super::{ACK, MAX_MESSAGE_BYTES};
+
+/// `Forward` with `Closed` told apart, for a launch that waits for a quitting instance.
+pub(crate) enum Attempt {
+    Delivered,
+    NoInstance,
+    /// The instance closed the connection without an answer: it is quitting or at its connection cap.
+    Closed,
+    Rejected,
+}
 
 /// What became of a one-way message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +79,7 @@ pub fn is_unusable_reply(e: &io::Error) -> bool {
 }
 
 /// Sends `value` as one line and reads the answer line, keeping the connection for any lines after it;
-/// `None` when nothing listens.
+/// `None` when nothing listens. A line the server would not read is `InvalidInput`.
 fn exchange(
     socket: &Path,
     value: &impl Serialize,
@@ -85,6 +94,12 @@ fn exchange(
     stream.set_write_timeout(Some(timeout))?;
     let mut line = serde_json::to_string(value).map_err(io::Error::other)?;
     line.push('\n');
+    if line.len() as u64 > MAX_MESSAGE_BYTES {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("the message is longer than {MAX_MESSAGE_BYTES} bytes"),
+        ));
+    }
     stream.write_all(line.as_bytes())?;
     let mut answer = String::new();
     let mut reader = BufReader::new(stream);
@@ -99,11 +114,37 @@ pub fn try_forward<M: Serialize>(
     message: &M,
     timeout: Duration,
 ) -> io::Result<Forward> {
-    Ok(match exchange(socket, message, timeout)? {
-        None => Forward::NoInstance,
-        Some((answer, _)) if answer.trim() == ACK => Forward::Delivered,
-        Some(_) => Forward::Rejected,
+    Ok(match attempt_forward(socket, message, timeout)? {
+        Attempt::Delivered => Forward::Delivered,
+        Attempt::NoInstance => Forward::NoInstance,
+        Attempt::Closed | Attempt::Rejected => Forward::Rejected,
     })
+}
+
+/// `try_forward` with an unanswered connection, or one reset or broken while writing or reading, as
+/// `Closed`.
+pub(crate) fn attempt_forward<M: Serialize>(
+    socket: &Path,
+    message: &M,
+    timeout: Duration,
+) -> io::Result<Attempt> {
+    match exchange(socket, message, timeout) {
+        Ok(None) => Ok(Attempt::NoInstance),
+        Ok(Some((answer, _))) if answer.trim() == ACK => Ok(Attempt::Delivered),
+        Ok(Some((answer, _))) if answer.is_empty() => Ok(Attempt::Closed),
+        Ok(Some(_)) => Ok(Attempt::Rejected),
+        Err(e) if closed(&e) => Ok(Attempt::Closed),
+        Err(e) => Err(e),
+    }
+}
+
+fn closed(e: &io::Error) -> bool {
+    matches!(
+        e.kind(),
+        io::ErrorKind::ConnectionReset
+            | io::ErrorKind::BrokenPipe
+            | io::ErrorKind::ConnectionAborted
+    )
 }
 
 /// Asks the running instance and waits up to `timeout` for the handler's outcome; `None` when nothing
