@@ -73,13 +73,6 @@ where
         Self::open_file(JsonFile::new(path), repair)
     }
 
-    #[deprecated(since = "0.13.0", note = "use `open_with` and `loaded()`")]
-    pub fn open_reported(path: impl Into<PathBuf>, repair: impl FnOnce(T) -> T) -> (Self, Loaded) {
-        let store = Self::open_with(path, repair);
-        let loaded = store.loaded().clone();
-        (store, loaded)
-    }
-
     /// For a second process (a CLI, an MCP server, a helper) next to the running app: the file is
     /// never moved aside or written, `repair` only shapes the value in memory, and an update that
     /// would save fails with [`SaveError::ReadOnly`]. Every `read` first takes in a change the app saved.

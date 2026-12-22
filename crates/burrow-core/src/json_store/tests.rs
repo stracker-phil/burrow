@@ -171,7 +171,7 @@ fn open_with_repairs_in_memory_and_the_file_changes_only_with_the_next_update() 
 }
 
 #[test]
-fn open_reported_reads_a_good_file_applies_the_repair_and_says_read() {
+fn open_with_reads_a_good_file_applies_the_repair_and_says_read() {
     let dir = temp_config_dir();
     let path = dir.path().join("doc.json");
     let raw = write_doc(&path, &["a"]);

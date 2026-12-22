@@ -241,17 +241,6 @@ impl KeybindingsStore {
         Self { store }
     }
 
-    #[deprecated(since = "0.13.0", note = "use `open_known` and `loaded()`")]
-    pub fn open_reported(
-        path: impl Into<PathBuf>,
-        renamed: &[(&str, &str)],
-        knows: impl Fn(&str) -> bool,
-    ) -> (Self, Loaded) {
-        let store = Self::open_known(path, renamed, knows);
-        let loaded = store.loaded().clone();
-        (store, loaded)
-    }
-
     /// How the file loaded, so the app can tell the owner a broken file was moved aside and their keys start
     /// over (`Loaded::MovedAside` names the copy).
     pub fn loaded(&self) -> &Loaded {

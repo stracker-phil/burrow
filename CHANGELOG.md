@@ -83,6 +83,7 @@ release collects under **Unreleased**.
   window; `make` refuses a window that is key-value observed instead of swapping it under its observers.
 - `burrow-core` `process`: `path_with_tools()` returns an `OsString`, keeps an inherited `PATH` that is no UTF-8,
   and puts `~/.local/bin` after Homebrew's folders, so a run finds the family's CLIs by name.
+- `burrow-core`: `JsonStore::open_reported` and `KeybindingsStore::open_reported`, deprecated since 0.13.0, are gone.
 
 ### Behavior changes
 
@@ -258,6 +259,8 @@ release collects under **Unreleased**.
 
 ### Migration
 
+- `JsonStore::open_reported(path, repair)` becomes `JsonStore::open_with(path, repair)` and `store.loaded()`;
+  `KeybindingsStore::open_reported(…)` becomes `open_known(…)` and `loaded()` (no app calls either today).
 - `burrow_core::process::path_with_tools()` returns `OsString` instead of `String`: `Command::env("PATH", …)`
   takes it as it is; where the app needs text, call `.to_string_lossy()` on it.
 - `ShortcutsPage` `onChange(item, binding, takenFrom)` becomes `onChange(edit, item)` with one `ShortcutEdit`
