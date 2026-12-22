@@ -135,6 +135,8 @@ release collects under **Unreleased**.
   again. Check: ⌘B twice in an empty line leaves it empty.
 - `InlineText`: while an `onSave` promise is under way, leaving the field again with the same text sends
   nothing, and only the answer to the latest save closes or refuses. Check: rename a list twice quickly.
+- `useHeightGlide` stops only its own glides when the state changes again, where it also cancelled a
+  `data-flash` wash or a fade on the same child.
 
 ### Migration
 

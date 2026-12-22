@@ -87,6 +87,8 @@ export function useGlide(row: RefObject<HTMLElement | null>, scope?: unknown) {
 export function useHeightGlide(row: RefObject<HTMLElement | null>, state: unknown) {
   const shown = useRef(state);
   const before = useRef<Map<Element, number> | null>(null);
+  // Its own glides only: a flash or a fade on the same child is not its to stop.
+  const glides = useRef(new WeakMap<Element, Animation>());
   if (shown.current !== state) {
     shown.current = state;
     before.current = heightsOf(row.current);
@@ -100,10 +102,13 @@ export function useHeightGlide(row: RefObject<HTMLElement | null>, state: unknow
     const easing = easeOut();
     for (const child of element.children) {
       if (!(child instanceof HTMLElement) || typeof child.animate !== "function") continue;
-      child.getAnimations().forEach((animation) => animation.cancel());
+      glides.current.get(child)?.cancel();
+      glides.current.delete(child);
       const from = was.get(child);
       const to = child.getBoundingClientRect().height;
-      if (from !== undefined && from !== to) child.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing });
+      if (from === undefined || from === to) continue;
+      const glide = child.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing });
+      if (glide) glides.current.set(child, glide);
     }
   });
 }

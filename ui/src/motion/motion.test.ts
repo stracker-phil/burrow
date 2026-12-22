@@ -396,7 +396,7 @@ describe("useHeightGlide", () => {
   function child(id: string) {
     const element = document.createElement("div");
     element.getBoundingClientRect = () => ({ height: heights[id] }) as DOMRect;
-    element.getAnimations = () => [{ cancel: () => void cancelled.push(id) } as Animation];
+    element.getAnimations = () => [{ cancel: () => void cancelled.push(`${id}: a flash`) } as Animation];
     return element;
   }
 
@@ -438,13 +438,24 @@ describe("useHeightGlide", () => {
     expect(animate.mock.calls.map(([frames]) => frames)).toEqual([[{ height: "100px" }, { height: "300px" }]]);
   });
 
-  it("cancels a glide that is still running before it starts the next", () => {
+  it("cancels its glide that is still running before it starts the next", () => {
+    setToken("--motion-slow", "200ms");
+    animate.mockImplementation(() => ({ cancel: () => void cancelled.push("a glide") }) as Animation);
+    const { rerender } = renderRow("idle");
+    rerender({ state: "dragging", tall: true });
+
+    rerender({ state: "idle", tall: false });
+
+    expect(cancelled).toContain("a glide");
+  });
+
+  it("leaves other animations of a child running", () => {
     setToken("--motion-slow", "200ms");
     const { rerender } = renderRow("idle");
 
     rerender({ state: "dragging", tall: true });
 
-    expect(cancelled).toContain("a");
+    expect(cancelled).toEqual([]);
   });
 
   it("does not animate while the state stays the same", () => {
