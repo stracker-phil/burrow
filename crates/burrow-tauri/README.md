@@ -6,7 +6,7 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | Module | Holds |
 |---|---|
 | `navigation` | `guard()`: a plugin that keeps every webview on the app's own pages; `is_app_page(url)` |
-| `log` | The log plugin with the family's settings, a private log folder before it starts, the app's level |
+| `log` | Logging in one plugin: a private log folder, the family's settings, the app's level, records from before the builder kept, panics logged |
 | `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`), with data-driven submenus and the Shortcuts listing |
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
 | `usage` | `manage`, `record`, `record_command`, `set_enabled`, `folder`, `close`: the usage log as Tauri state; a no-op while none is managed |

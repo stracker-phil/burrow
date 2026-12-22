@@ -45,6 +45,10 @@ release collects under **Unreleased**.
   keys survive a save; a debug build panics on a store called from inside its own closure.
 - `burrow-tauri`: `Panel::make` works with tao 0.37.2 and later (Tauri 2.13), whose `TaoWindow` keeps its
   state in objc2's `ivars` variable: the panel class repeats whatever variables the window's class adds.
+- `burrow-tauri`: logging in one plugin, `log::plugin(level)` or `log::plugin_with(builder, level)`, and
+  `log::start(level)` before the builder, which keeps early records for the file; every panic is logged with
+  message, place and thread (`log::log_panics()`); a log file that fails to open is tried again after five
+  seconds instead of staying silent.
 
 ### Behavior changes
 
@@ -242,6 +246,11 @@ release collects under **Unreleased**.
 - An app that kept its own `spawn_blocking` wrapper around `try_update` or `save` may use
   `try_update_async` and `save_async`. A UI-state store (`ui_state.json`) opens with
   `.coalescing(Duration::from_millis(500))` and calls `flush()` on `RunEvent::Exit`.
+- `burrow-tauri` logging: `log::private_log_dir()`, `log::log_plugin()` and `log::init_logging(level)` are
+  gone. Replace the three `.plugin(…)` lines with `.plugin(burrow_tauri::log::plugin(level))` (an app with its
+  own `log_builder()…` passes it: `.plugin(burrow_tauri::log::plugin_with(builder, level))`; drop its
+  `.build()`), and call `burrow_tauri::log::start(level)` as the first line of `run`, before anything logs.
+  `after_logging` stays, after `plugin`. Check: `<app name>.log` gets the launch's first lines.
 
 ## 0.13.0 (2026-12-16)
 
