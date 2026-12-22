@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.14.1 (2026-12-22)
+
 - Plugin: `burrow:clean-up-code` takes a git ref as its scope (`git diff <ref>`); a release first runs it on
   the diff since the last tag.
 - `burrow-tauri` `panel`: `Panel::make` makes a panel of a real window again. 0.14.0 refused every window that
@@ -21,7 +31,7 @@ release collects under **Unreleased**.
 
 ### Migration
 
-None yet.
+None.
 
 ## 0.14.0 (2026-12-22)
 
