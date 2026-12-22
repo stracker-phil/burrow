@@ -100,6 +100,8 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     return () => {
       window.removeEventListener("resize", placeNow);
       observer?.disconnect();
+      // The next run starts from the app's own placement again, not from this one's.
+      Object.assign(panel.style, { ...own, transformOrigin: "" });
     };
   }, [boundary, atLeft, atTop, anchor]);
 

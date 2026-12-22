@@ -510,18 +510,23 @@ describe("Popover opened at a point near the bottom of the window", () => {
 
   describe("when its content grows after it opened", () => {
     let resizeCallback: ResizeObserverCallback | undefined;
-    const disconnect = vi.fn();
+    /** The observers that watch an element and were not disconnected. */
+    const watching = new Set<object>();
 
     beforeEach(() => {
       resizeCallback = undefined;
-      disconnect.mockClear();
+      watching.clear();
       class CapturingObserver {
         constructor(callback: ResizeObserverCallback) {
           resizeCallback = callback;
         }
-        observe() {}
+        observe() {
+          watching.add(this);
+        }
         unobserve() {}
-        disconnect = disconnect;
+        disconnect() {
+          watching.delete(this);
+        }
       }
       vi.stubGlobal("ResizeObserver", CapturingObserver);
     });
@@ -554,12 +559,12 @@ describe("Popover opened at a point near the bottom of the window", () => {
 
     it("stops watching its size once it closes", async () => {
       await openAt({ left: 100, top: 600 });
-      expect(disconnect).not.toHaveBeenCalled();
+      expect(watching.size).toBe(1);
 
       await userEvent.keyboard("{Escape}");
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(disconnect).toHaveBeenCalled();
+      expect(watching.size).toBe(0);
     });
   });
 });

@@ -172,6 +172,10 @@ release collects under **Unreleased**.
 - `burrow-tauri`: `screens` (feature `screens`): the screens, the pointer and the screen under it, and
   `top_center` for an overlay placed like Spotlight (from Daybook `window/display.rs` and TimeTracker
   `timers/screen.rs`).
+- `@burrow/ui`: `Popover` placed again for a new `at`, `boundary` or `anchor` (or by StrictMode's second
+  effect run) starts from the app's own placement, where it kept the side the last placement chose.
+- `@burrow/ui`: `useRecordedView` records one view once under StrictMode, where its doubled effect recorded
+  it twice.
 
 ### Behavior changes
 
