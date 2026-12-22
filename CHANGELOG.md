@@ -127,6 +127,8 @@ release collects under **Unreleased**.
 - `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
 - `@burrow/ui`: `recorded(command)`, the wrapper around `recordCommand` all seven apps wrote.
 - `@burrow/ui`: `setMenuKeys` also takes the `MenuShortcut[]` list as Rust sends it.
+- `@burrow/ui`: `settingsWindowCommands({ close })`, the ⌘F and Escape commands of the Settings window five
+  apps declared.
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).

@@ -18,7 +18,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 |---|---|---|
 | Accent swatches | `AccentSwatches`/`AccentDot` in Daybook, TimeTracker, DataBee `components/Accent.tsx`; Taskboard `components/look/LookEditor.tsx`; Launcher `main/detail/IconPicker.tsx` | the swatch part of `AccentRow` split out |
 | `useLook({ schemes, accent, textSize })` over a system-dark hook | Daybook `lib/theme.ts`, TimeTracker `lib/appearance.ts`, DataBee `lib/theme.ts` | the three agree on what a look holds |
-| Settings window commands | `settings.search` (⌘F) and `settings.close` (Escape) page commands in five apps | `settingsWindowCommands({ close })` |
 | Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |
 | A pop-up button driver for tests | Daybook `test/popUp.ts`, Hamster `test/popup.ts`, TimeTracker `test/menus.ts` (two read `.popup-button__value`) | one signature for the three |
 | Palette glue | `parsePrefix` in Taskboard, Launcher, Claude Manager; Settings pages and the menu plan as palette rows in four apps | the menu plan's palette rows from Rust (`Plan::items()`) in one key notation |

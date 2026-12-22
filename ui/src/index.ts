@@ -190,6 +190,11 @@ export {
 export { menuShortcutGroups, type MenuShortcut, type MenuShortcutGroupsOptions } from "./settings/menuShortcuts";
 export { commandShortcutGroups, type CommandShortcutGroupsOptions } from "./settings/commandShortcuts";
 export { settingsIndexRows, type IndexRowTexts } from "./settings/indexRows";
+export {
+  settingsWindowCommands,
+  type SettingsWindowCommandOptions,
+  type SettingsWindowCommandTexts,
+} from "./settings/windowCommands";
 export { statusDiagnostics } from "./settings/statusGroups";
 export { useSettingsRoute, type SettingsRoute, type SettingsRouteOptions } from "./settings/useSettingsRoute";
 export {
