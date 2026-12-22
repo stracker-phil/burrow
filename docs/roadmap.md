@@ -10,24 +10,12 @@ release brought in `CHANGELOG.md`, and what an app changes when it adopts in
 ## Candidates
 
 What another app would use as is, not in Burrow yet. Each moves in with the first app that adopts the
-modules around it, or sooner when an app asks for it. Paths are relative to each app's folder.
+modules around it, or sooner when an app asks for it.
 
-### Page
+None.
 
-| Candidate | Copies | Holds it back |
-|---|---|---|
-| Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |
-| Palette rows from the menu plan | The menu plan as palette rows in Taskboard, Claude Manager, Launcher, TimeTracker (each with its own `MenuCommand`) | a `MenuCommand` from `Plan::items()` (label, command, accelerator, `checked`, `enabled`) crossing IPC as `MenuShortcut` does, in one key notation |
-| Sidebar surface and metrics | `.sidebar__body` and `.sidebar__footer` padding (5 apps), `background: var(--sidebar-bg)` (4), the strip at toolbar height (3) | a sidebar surface token in the contract (breaking: every palette) |
-| Toasts above a status bar | Taskboard, DataBee, TimeTracker move the stack | a bottom inset apart from `--toasts-inset` |
-
-### Rust
-
-| Candidate | Copies | Holds it back |
-|---|---|---|
-| Small commands every app has | `open_log_folder`, `open_data_folder`, `log_frontend_error`, `launch_listen`, `launch.rs` around `LaunchQueue`, the file-panel wrapper, `ChosenSavePaths` (TimeTracker, DataBee) | generic over the app's event type |
-| Global hotkeys, tray scaffolding, Dock icon toggle, screen under the pointer | Launcher `global_shortcut.rs`, Daybook `shortcuts/mod.rs`, TimeTracker `timers/shortcut.rs`; Daybook `window/display.rs` = TimeTracker `timers/screen.rs` | the global-shortcut plugin behind a feature |
-| Localized dates through `NSDateFormatter` | TimeTracker, Hamster, Claude Manager, Daybook | an `objc2` feature |
+What stays in the apps: the tray icon itself. Building it is five lines of `TrayIconBuilder` whose icon,
+click and menu handlers differ per app; its menu is `MenuBar::tray`.
 
 ## Plugin
 
