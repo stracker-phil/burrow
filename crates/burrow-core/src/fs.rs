@@ -22,7 +22,13 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
 /// written through. The folder is synced after the rename, so the new name survives a power cut; a
 /// folder that cannot be synced is logged, since the file is in place by then.
 pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
-    replace(path, bytes, mode, None)
+    replace(path, bytes, mode, None, true)
+}
+
+/// [`write_atomic`] with a plain `fsync` in place of macOS's full flush of the drive's cache, and no folder
+/// sync: for state that may lose its last change in a power cut, never half a file.
+pub(crate) fn write_atomic_relaxed(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    replace(path, bytes, mode, None, false)
 }
 
 /// [`write_atomic`] for a file in a folder the user picked: the new file gets the permission bits of the
@@ -39,13 +45,13 @@ pub fn write_atomic_keeping_mode(
         .map(|meta| meta.permissions().mode() & 0o777);
     // The temp file stays private until it has its content and gets the replaced file's mode.
     let mode = replaced.map_or(new_file_mode, |_| 0o600);
-    replace(path, bytes, mode, replaced)
+    replace(path, bytes, mode, replaced, true)
 }
 
 /// Creates `path`, which must not exist yet (a link there is refused, never followed), with `bytes` and
 /// exactly `mode` whatever the umask says, synced: a file that must not replace another.
 pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
-    write_synced(path, bytes, mode, Some(mode))
+    write_synced(path, bytes, mode, Some(mode), true)
 }
 
 /// Whether `path` names a temp file of [`write_atomic`] (`<name>.<32 hex digits>.tmp`): a watcher skips it,
@@ -61,13 +67,21 @@ pub fn is_temp_file(path: &Path) -> bool {
 }
 
 /// `exact_mode` is set on the written file whatever the umask says.
-fn replace(path: &Path, bytes: &[u8], mode: u32, exact_mode: Option<u32>) -> std::io::Result<()> {
+fn replace(
+    path: &Path,
+    bytes: &[u8],
+    mode: u32,
+    exact_mode: Option<u32>,
+    durable: bool,
+) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(format!(".{}.tmp", uuid::Uuid::new_v4().simple()));
     let tmp = path.with_file_name(name);
-    let written = write_synced(&tmp, bytes, mode, exact_mode).and_then(|()| fs::rename(&tmp, path));
+    let written =
+        write_synced(&tmp, bytes, mode, exact_mode, durable).and_then(|()| fs::rename(&tmp, path));
     match &written {
-        Ok(()) => sync_folder(path),
+        Ok(()) if durable => sync_folder(path),
+        Ok(()) => {}
         Err(_) => {
             let _ = fs::remove_file(&tmp);
         }
@@ -80,6 +94,7 @@ fn write_synced(
     bytes: &[u8],
     mode: u32,
     exact_mode: Option<u32>,
+    durable: bool,
 ) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -90,13 +105,29 @@ fn write_synced(
         if let Some(mode) = exact_mode {
             file.set_permissions(fs::Permissions::from_mode(mode))?;
         }
-        file.sync_all()
+        if durable {
+            file.sync_all()
+        } else {
+            plain_fsync(&file)
+        }
     });
     // A half-written file would refuse every retry, since the path must not exist.
     if written.is_err() {
         let _ = fs::remove_file(path);
     }
     written
+}
+
+/// `File::sync_all` is `F_FULLFSYNC` on macOS, which also flushes the drive's cache (tens of ms); this
+/// only hands the data to the drive.
+fn plain_fsync(file: &fs::File) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    // SAFETY: the descriptor belongs to `file`, which outlives the call.
+    if unsafe { libc::fsync(file.as_raw_fd()) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
 }
 
 /// Without this a power cut after the rename can bring the old file back.

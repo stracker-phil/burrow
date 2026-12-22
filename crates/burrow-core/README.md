@@ -14,7 +14,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `lock` | `MutexExt`, `RwLockExt`, `CondvarExt`: lock access that survives a poisoned lock; `ClearOnDrop` for busy flags |
 | `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic` and `write_atomic_keeping_mode` (random new temp file, fsync, rename), `write_new` (a file that must not exist yet) |
 | `json_file` | `JsonFile`: a missing file loads the default, a broken one is moved aside to `<name>.<stamp>.corrupt`, a save is atomic and private; `SaveError` for the app to turn into its own error |
-| `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits, `open_read_only` for a second process |
+| `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits and takes in a change made outside first, `open_read_only` for a second process, `coalescing` for UI state, unknown fields and newer files kept |
 | `error` | `ErrorClass`, `Classified`, `from_burrow_errors!`: Burrow's errors into the app's in one mapping |
 | `error_json` | `ErrorJson`, `FieldJson`: the family's error shape on the wire, `{ kind, message, field? }` |
 | `bus` | `CommandBus`: the app's commands by id, with families, enabled and checked checks, generic over host, error and title type; `bus::standard`: the ids of the standard commands |

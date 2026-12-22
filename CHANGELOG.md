@@ -39,6 +39,10 @@ release collects under **Unreleased**.
 - `burrow-core` `watch`: `FolderWatch` reports `Changes::Rescan` when FSEvents dropped events, survives a
   panic in `on_change`, starts no batch after its drop, reports paths in the form of the given root, skips
   `write_atomic` temp files, and `start` keeps an error's kind (`NotFound` for a missing folder).
+- `burrow-core` `json_store`: `JsonStore::reload()`; an update, `save` and a read-only store's `read` take in a
+  change made outside the store's memory first; `coalescing(delay)` and `flush()` for UI-state stores;
+  `try_update_async` and `save_async`; `Loaded::Newer` and the `"version"` convention; unknown top-level
+  keys survive a save; a debug build panics on a store called from inside its own closure.
 
 ### Behavior changes
 
@@ -180,6 +184,15 @@ release collects under **Unreleased**.
   the newest one holds the same bytes. Check: the config folder holds at most three copies of each kind.
 - `FolderWatch` reports a path under the root as the app gave it (a linked folder, `/var/…`), where it
   reported FSEvents' real path. Check: a change in a watched folder still reaches the app.
+- `JsonStore` no longer writes its value over a change made outside it: a hand edit, a restored backup or a
+  second store's save is read in before the next update applies. Check: edit a setting in the file while the
+  app runs, change another one in the app; the file holds both.
+- `JsonStore::open`/`open_with`/`open_read_only`: a field that does not fit costs that field (the original
+  is copied aside as `.dropped`), where the whole file was moved aside as `.corrupt` and defaults loaded;
+  unknown top-level keys are written back. Check: add `"futureField": 1` to a settings file, change a
+  setting; the key stays.
+- An update that serializes to the bytes last written writes nothing (the comparison is against the last
+  saved bytes, one serialization per update).
 
 ### Migration
 
@@ -218,6 +231,15 @@ release collects under **Unreleased**.
   root again… }` (import `burrow_core::watch::Changes`). A closure that ignores its argument (`|_| …`) stays.
   An app that canonicalized the root before `start` only to match the reported paths may pass the root as
   it is.
+- `Loaded` has a new variant `Newer`: a `match` on it without a wildcard adds an arm (tell the owner the file
+  comes from a newer version and is not saved). To use the guard, give the stored type a top-level
+  `version: u32` whose `Default` is the current version, raised when a change must not be opened by an
+  older build.
+- A store whose `open_with` repair must also run on a file read again later (`reload`, an outside change)
+  repeats it in its own code: the repair runs once, at open.
+- An app that kept its own `spawn_blocking` wrapper around `try_update` or `save` may use
+  `try_update_async` and `save_async`. A UI-state store (`ui_state.json`) opens with
+  `.coalescing(Duration::from_millis(500))` and calls `flush()` on `RunEvent::Exit`.
 
 ## 0.13.0 (2026-12-16)
 

@@ -6,6 +6,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
+mod changes;
+
 #[derive(Serialize, Deserialize, Clone, Default, PartialEq, Debug)]
 struct Doc {
     items: Vec<String>,

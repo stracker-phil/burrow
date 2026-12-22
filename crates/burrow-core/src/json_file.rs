@@ -9,12 +9,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::fs::{create_private_dir, is_temp_file, write_atomic};
+use crate::fs::{create_private_dir, write_atomic, write_atomic_relaxed};
 
-/// How many `.corrupt` and how many `.dropped` copies of a file are kept; older ones are removed.
-const KEPT_BACKUPS: usize = 3;
-/// A temp file of a save this old was left by a crash: no save takes that long.
-const STALE_TEMP: std::time::Duration = std::time::Duration::from_secs(60);
+mod backups;
 
 /// Why a [`JsonFile`] was not saved. An app turns it into its own error (and its own words). Its text names
 /// the file by its name, never by the folder, which lies under the owner's home.
@@ -81,6 +78,9 @@ pub enum Loaded {
     /// The file is broken and stays where it is (read-only, or it could not be moved); it is never saved
     /// over.
     Broken,
+    /// The file's top-level `"version"` is above the one this build writes (a newer build wrote it): it is
+    /// read as far as it fits and never saved over.
+    Newer,
 }
 
 /// A private JSON document on disk. Missing files load as `T::default()`; a file that cannot
@@ -271,63 +271,6 @@ impl JsonFile {
         }
     }
 
-    /// Removes temp files a crashed save left, empty backups (a crash between claiming a name and moving
-    /// the file there) and all but the newest [`KEPT_BACKUPS`] backups per label.
-    fn sweep(&self) {
-        let prefix = format!("{}.", self.name());
-        for temp in self.siblings().filter(|path| {
-            is_temp_file(path)
-                && file_name(path).starts_with(&prefix)
-                && fs::metadata(path)
-                    .and_then(|meta| meta.modified())
-                    .is_ok_and(|at| at.elapsed().is_ok_and(|age| age > STALE_TEMP))
-        }) {
-            let _ = fs::remove_file(temp);
-        }
-        for label in ["corrupt", "dropped"] {
-            let (empty, mut kept): (Vec<_>, Vec<_>) = self
-                .backups(label)
-                .into_iter()
-                .partition(|path| fs::metadata(path).is_ok_and(|meta| meta.len() == 0));
-            let old = kept.len().saturating_sub(KEPT_BACKUPS);
-            for path in empty.into_iter().chain(kept.drain(..old)) {
-                let _ = fs::remove_file(path);
-            }
-        }
-    }
-
-    /// The file's `<name>.<stamp>[-n].<label>` backups, oldest first.
-    fn backups(&self, label: &str) -> Vec<PathBuf> {
-        let prefix = format!("{}.", self.name());
-        let suffix = format!(".{label}");
-        let mut found: Vec<((String, u32), PathBuf)> = self
-            .siblings()
-            .filter_map(|path| {
-                let name = file_name(&path);
-                let middle = name.strip_prefix(&prefix)?.strip_suffix(&suffix)?;
-                let (stamp, n) = match middle.split_once('-') {
-                    Some((stamp, n)) => (stamp, n.parse().ok()?),
-                    None => (middle, 0),
-                };
-                Some(((stamp.to_string(), n), path))
-            })
-            .collect();
-        found.sort();
-        found.into_iter().map(|(_, path)| path).collect()
-    }
-
-    fn siblings(&self) -> impl Iterator<Item = PathBuf> {
-        let folder = self
-            .path
-            .parent()
-            .filter(|folder| !folder.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        fs::read_dir(folder)
-            .into_iter()
-            .flatten()
-            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-    }
-
     /// The file's name for a log line, which never carries the folder.
     fn name(&self) -> String {
         file_name(&self.path)
@@ -343,20 +286,52 @@ impl JsonFile {
     /// Makes the folder private and writes the file 0600 through [`write_atomic`], so a crash leaves
     /// either the old or the new file, never half of one.
     pub fn save<T: Serialize>(&self, value: &T) -> Result<(), SaveError> {
+        let json = serde_json::to_vec_pretty(value)
+            .map_err(|e| SaveError::Io(named(&self.path, std::io::Error::other(e))))?;
+        self.save_bytes(&json, true)
+    }
+
+    /// [`save`](Self::save) of bytes already serialized; `durable: false` skips the drive's cache flush,
+    /// for state that may lose its last change in a power cut.
+    pub(crate) fn save_bytes(&self, json: &[u8], durable: bool) -> Result<(), SaveError> {
         if self.read_only {
             return Err(SaveError::ReadOnly(self.path.clone()));
         }
         if self.poisoned.load(Ordering::Relaxed) {
             return Err(SaveError::Unreadable(self.path.clone()));
         }
-        let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other);
-        json.and_then(|json| {
-            if let Some(dir) = self.path.parent() {
-                create_private_dir(dir)?;
-            }
-            write_atomic(&self.path, &json, 0o600)
-        })
-        .map_err(|e| SaveError::Io(named(&self.path, e)))
+        if let Some(dir) = self.path.parent() {
+            create_private_dir(dir).map_err(|e| SaveError::Io(named(&self.path, e)))?;
+        }
+        let written = if durable {
+            write_atomic(&self.path, json, 0o600)
+        } else {
+            write_atomic_relaxed(&self.path, json, 0o600)
+        };
+        written.map_err(|e| SaveError::Io(named(&self.path, e)))
+    }
+
+    /// Moves aside a file that is JSON but holds nothing the caller can use, as a broken file is.
+    pub(crate) fn move_aside(&self, why: &str) -> Loaded {
+        if self.read_only {
+            log::warn!("{} {why}; left as it is", self.name());
+            return Loaded::Broken;
+        }
+        let outcome = match self.quarantine(why) {
+            Some(to) => Loaded::MovedAside { to },
+            None => Loaded::Broken,
+        };
+        self.sweep();
+        outcome
+    }
+
+    /// An io error of this file's, named as a save names it.
+    pub(crate) fn io_error(&self, e: std::io::Error) -> SaveError {
+        SaveError::Io(named(&self.path, e))
+    }
+
+    pub(crate) fn is_read_only(&self) -> bool {
+        self.read_only
     }
 }
 
