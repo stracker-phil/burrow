@@ -56,7 +56,8 @@ catalog-worthy findings as candidates for a Burrow session.
   code; write only to the app the task is about, inside its own process (its `CLAUDE.md`, rules, `ship-step`).
 - Shared code lives in Burrow, this plugin's repository (`../burrow`: `ui/`, `crates/`; `docs/ui.md` and
   `docs/crates.md` list every export). Where Burrow ships a module, an app uses it by tag instead of copying
-  it from a sibling.
+  it from a sibling. Before building a component, hook, helper or test check, look it up by task in
+  `docs/ui.md` → Before you build it.
 - The catalog names a reference for each decision. Paths drift: confirm a file exists before pointing
   a plan or a copy at it, and prefer the symbol name over the path when they disagree.
 - Each app numbers its ADRs itself; an ADR that inherits a family decision names the slug under Status.

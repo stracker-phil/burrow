@@ -18,7 +18,8 @@ or the catalog. A first adoption follows the same plan shape (Burrow `docs/adopt
    - process files and the ADR rule: each differing process file upgraded or confirmed, supersede chains
      folded (`align.md` → Audit);
    - modules: the remaining Migration items and every app copy of a Burrow export, one step per module or
-     group, naming the files and tests it changes;
+     group, naming the files and tests it changes; find the copies by walking `../burrow/docs/ui.md` →
+     Before you build it against the app's own components, hooks, helpers and test files;
    - look: the audit's `ux.md` gaps; each variation the app keeps is recorded (an ADR or its `docs/ux.md`);
    - docs: the app's pages that name what changed, and the alignment date in `docs/adapting.md` moved to the
      audit's date;

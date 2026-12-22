@@ -15,6 +15,10 @@ Every change, newest first: date, what changed, the app it came from.
 - 2026-12-22: ux.md → Overlays: a sheet no longer closes on a scrim press by default (Burrow's `Modal`
   `dismissOnScrim` defaults to false); popovers, menus and the palette still close on an outside press; a
   toast's time stands still while it is read. From the owner's decision in Burrow's library review.
+- 2026-12-22: SKILL.md (Working with the apps) and upgrade.md (modules step): look a piece up by task in
+  Burrow's `docs/ui.md` → Before you build it before building it, and find an app's copies of Burrow exports
+  by walking that index. From Burrow's library review: apps rebuilt `timeFromNow`, `ACCENT_HUES`,
+  `withBinding`, `InlineAlert`, `SwitchInput` and `textSizeCommands`, which Burrow exports.
 - 2026-12-20: hardening.md, every-debounce-has-a-maximum-wait: the reference names `burrow-core`
   `watch::FolderWatch::start` (`MAX_WAIT`), which Daybook now uses, instead of its gone `vault/watch.rs`.
   From Daybook.
