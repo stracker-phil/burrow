@@ -4,6 +4,9 @@
 use std::future::Future;
 use std::time::Duration;
 
+use crate::log_text::sanitize_log_text;
+use crate::panic_log::panic_message;
+
 /// Runs `task` and starts it again `delay` after each panic; a run that returns ends it. Each run is a task of
 /// its own on the current Tokio runtime, so a panic stays inside it. Await it inside the app's spawned task,
 /// after any one-time setup the loop needs first; dropping or aborting it stops the current run too.
@@ -18,7 +21,11 @@ where
         };
         match (&mut run.handle).await {
             Err(e) if e.is_panic() => {
-                log::error!("The {name} task panicked; restarting it");
+                let payload = e.into_panic();
+                log::error!(
+                    "The {name} task panicked ({}); restarting it",
+                    sanitize_log_text(panic_message(&*payload))
+                );
                 tokio::time::sleep(delay).await;
             }
             _ => return,

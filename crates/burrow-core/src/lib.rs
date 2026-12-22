@@ -39,6 +39,7 @@ pub mod log_dir;
 pub mod log_file;
 pub mod log_text;
 pub mod no_network;
+pub mod panic_log;
 pub mod paths;
 pub mod pending;
 pub mod process;

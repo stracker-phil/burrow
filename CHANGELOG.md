@@ -60,6 +60,8 @@ release collects under **Unreleased**.
 - `burrow-core`: `usage::MAX_EVENTS_PER_MINUTE`, a budget past which `UsageLog::record` drops events; a
   command id named by `name_commands_by` keeps all its segments; dropping a `UsageLog` writes what is
   queued; a line torn by a crash no longer swallows the next one.
+- `burrow-core`: `panic_log::install_hook()` logs every panic with its message, place and thread;
+  `panic_log::panic_message(payload)`; `restart_on_panic` logs the panic's message.
 
 ### Behavior changes
 
