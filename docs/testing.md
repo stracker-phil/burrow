@@ -30,11 +30,12 @@ commit.
 ## UI tests
 
 - `*.test.tsx` next to the component, rendered through a harness the way an app uses it; callbacks are the
-  only boundary. `ui/src/test-setup.ts` stubs `ResizeObserver` and `matchMedia` and sets a Mac platform.
+  only boundary. `ui/src/test-setup.ts` stubs `ResizeObserver` and `matchMedia`, sets a Mac platform, calls
+  `resetWindowState()` after each test and renders every test under StrictMode
+  (`configure({ reactStrictMode: true })`), as the apps run, so an effect that breaks when React runs it
+  twice fails here first. A test counts what happened, never how many times an effect ran.
 - Testing Library queries by role or text, `userEvent` for interactions.
 - Tests import from the public door (`../index`), never from a module file.
-- A test that opens a menu, a toast, a question or an overlay resets that state in `afterEach` (`closeMenu`,
-  `resetToasts`, `resetConfirm`, `resetOverlays`).
 
 ## Rust tests
 

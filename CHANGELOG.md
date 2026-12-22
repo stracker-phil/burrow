@@ -176,6 +176,7 @@ release collects under **Unreleased**.
   effect run) starts from the app's own placement, where it kept the side the last placement chose.
 - `@burrow/ui`: `useRecordedView` records one view once under StrictMode, where its doubled effect recorded
   it twice.
+- Repository: Burrow's UI tests render under StrictMode, as the apps do.
 
 ### Behavior changes
 

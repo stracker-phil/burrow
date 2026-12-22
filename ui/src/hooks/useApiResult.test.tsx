@@ -241,11 +241,12 @@ describe("useApiResult", () => {
 
   describe("reload", () => {
     it("fetches the same key again", async () => {
-      let round = 0;
-      const { result } = renderResult(() => Promise.resolve(`Harvest ${++round}`), { id: "tulips" });
+      let harvest = "Harvest 1";
+      const { result } = renderResult(() => Promise.resolve(harvest), { id: "tulips" });
       await wait(0);
       expect(result.current).toMatchObject({ state: "loaded", data: "Harvest 1" });
 
+      harvest = "Harvest 2";
       act(() => result.current.reload());
       await wait(0);
 
