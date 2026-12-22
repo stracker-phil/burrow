@@ -110,7 +110,8 @@ impl Run {
         }
     }
 
-    /// Runs `command` in a login zsh, so the user's own `PATH` and shell setup apply.
+    /// Runs `command` in a login zsh, so the `PATH` of the user's `.zprofile` applies; `.zshrc`, where
+    /// version managers often set theirs, is not read.
     pub fn login_shell(command: &str) -> Self {
         Self::program("/bin/zsh").args(["-l", "-c", command])
     }

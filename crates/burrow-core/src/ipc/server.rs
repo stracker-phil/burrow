@@ -64,7 +64,8 @@ pub trait Handler: Send + Sync + 'static {
 
 /// Binds the socket with mode 0600 in a folder made 0700, replacing a stale file but never a live
 /// listener; only the holder of the instance lock may do that. The listener is a blocking std one, so
-/// it can be made outside the async runtime.
+/// it can be made outside the async runtime. The socket file stays after the app quits; the next owner
+/// replaces it.
 pub fn bind(socket: &Path, _lock: &InstanceLock) -> io::Result<UnixListener> {
     if let Some(dir) = socket.parent().filter(|dir| !dir.as_os_str().is_empty()) {
         create_private_dir(dir)?;
