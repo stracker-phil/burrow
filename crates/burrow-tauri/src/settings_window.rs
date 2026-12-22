@@ -1,11 +1,53 @@
 //! The Settings window: a window of its own, built on first use and hidden instead of closed, so it comes
 //! back on the page it showed. A first ask opens it at `?page=<id>`; a later one tells the open page which
-//! one to show, through an event. What differs per app comes in as a `SettingsWindow`.
+//! one to show, through an event; one asked for while the page still loads, and may not listen yet, is
+//! shown by loading the page again at it once it has loaded. What differs per app comes in as a `SettingsWindow`.
 
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use burrow_core::lock::MutexExt;
+use tauri::webview::PageLoadEvent;
 use tauri::{
     AppHandle, Emitter, LogicalPosition, Manager, Runtime, TitleBarStyle, WebviewUrl,
     WebviewWindow, WebviewWindowBuilder,
 };
+
+/// The Settings windows whose page is loading, by label, with the page asked for meanwhile.
+static LOADING: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+
+fn loading<T>(change: impl FnOnce(&mut HashMap<String, Option<String>>) -> T) -> T {
+    change(LOADING.lock_unpoisoned().get_or_insert_with(HashMap::new))
+}
+
+/// Remembers `page` for a window whose page is loading and may not listen yet.
+fn ask_while_loading(label: &str, page: &str) {
+    loading(|windows| {
+        if let Some(asked) = windows.get_mut(label) {
+            *asked = Some(page.to_string());
+        }
+    });
+}
+
+fn page_loaded<R: Runtime>(window: &WebviewWindow<R>, event: PageLoadEvent) {
+    let label = window.label().to_string();
+    if event == PageLoadEvent::Started {
+        loading(|windows| {
+            windows.entry(label).or_default();
+        });
+        return;
+    }
+    let Some(page) = loading(|windows| windows.remove(&label)).flatten() else {
+        return;
+    };
+    let shown = window.url().and_then(|mut url| {
+        url.query_pairs_mut().clear().append_pair("page", &page);
+        window.navigate(url)
+    });
+    if let Err(e) = shown {
+        log::warn!("Couldn't show the Settings page {page}: {e}");
+    }
+}
 
 /// The app's Settings window as data.
 #[derive(Debug, Clone, PartialEq)]
@@ -65,7 +107,9 @@ impl SettingsWindow {
         page: Option<&str>,
     ) -> tauri::Result<WebviewWindow<R>> {
         let url = WebviewUrl::App(self.url(page).into());
+        loading(|windows| windows.insert(self.label.clone(), None));
         WebviewWindowBuilder::new(app, &self.label, url)
+            .on_page_load(|window, payload| page_loaded(&window, payload.event()))
             .title(&self.title)
             .inner_size(self.size.0, self.size.1)
             .min_inner_size(self.min_size.0, self.min_size.1)
@@ -98,16 +142,26 @@ impl SettingsWindow {
         app: &AppHandle<R>,
         page: Option<&str>,
     ) -> Option<WebviewWindow<R>> {
-        let Some(window) = app.get_webview_window(&self.label) else {
-            return self
-                .build(app, page)
-                .inspect_err(|e| log::warn!("Couldn't open Settings: {e}"))
-                .ok();
+        let window = match app.get_webview_window(&self.label) {
+            Some(window) => window,
+            None => match self.build(app, page) {
+                Ok(window) => return Some(window),
+                // Built meanwhile by another ask: that one is shown at this page below.
+                Err(e) => match app.get_webview_window(&self.label) {
+                    Some(window) => window,
+                    None => {
+                        loading(|windows| windows.remove(&self.label));
+                        log::warn!("Couldn't open Settings: {e}");
+                        return None;
+                    }
+                },
+            },
         };
-        if let Some(page) = page
-            && let Err(e) = window.emit_to(self.label.as_str(), &self.open_event, page)
-        {
-            log::warn!("Couldn't show the Settings page {page}: {e}");
+        if let Some(page) = page {
+            ask_while_loading(&self.label, page);
+            if let Err(e) = window.emit_to(self.label.as_str(), &self.open_event, page) {
+                log::warn!("Couldn't show the Settings page {page}: {e}");
+            }
         }
         Some(window)
     }
@@ -142,6 +196,27 @@ mod tests {
         window()
             .open(app.handle(), None)
             .expect("the mock window builds");
+    }
+
+    #[test]
+    fn a_later_ask_for_a_page_reaches_the_open_window() {
+        use std::sync::{Arc, Mutex};
+        use tauri::Listener;
+        let app = app();
+        let settings = window().open(app.handle(), None).unwrap();
+        let received = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&received);
+        settings.listen("settings:open", move |event| {
+            sink.lock().unwrap().push(event.payload().to_string());
+        });
+
+        let again = window().open(app.handle(), Some("shortcuts"));
+
+        assert_eq!(
+            again.map(|window| window.label().to_string()).as_deref(),
+            Some("settings")
+        );
+        assert_eq!(*received.lock().unwrap(), vec!["\"shortcuts\""]);
     }
 
     #[test]

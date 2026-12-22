@@ -55,6 +55,8 @@ release collects under **Unreleased**.
   `show` build the menu again.
 - `burrow-tauri`: `autostart::set(app, true)` writes the LaunchAgent every time, so one left with an old path or
   old arguments is repaired; `is_on` logs an agent it cannot read.
+- `burrow-tauri`: `SettingsWindow::open`/`prepare` with a page asked for while the window's page still loads
+  shows that page once it has loaded; two first asks at once both get the window.
 
 ### Behavior changes
 
