@@ -1,6 +1,6 @@
 [package]
 name = "burrow-tauri"
-description = "Tauri 2 infrastructure for the family's macOS apps: single instance and CLI socket, windows, the command bus"
+description = "Tauri 2 infrastructure for the family's macOS apps: windows, panels, the menu bar, logging, launch at login"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

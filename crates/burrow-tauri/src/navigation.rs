@@ -16,16 +16,13 @@ pub fn guard<R: Runtime>() -> TauriPlugin<R> {
         .build()
 }
 
-/// The bundled pages (`tauri://localhost`), and in debug builds the dev server.
+/// The bundled pages (`tauri://localhost`, macOS's origin; `tauri.localhost` is other systems' and a real
+/// request here), and in debug builds the dev server.
 pub fn is_app_page(url: &Url) -> bool {
     let host = url.host_str();
     match url.scheme() {
         "tauri" => host == Some("localhost"),
-        "https" => host == Some("tauri.localhost"),
-        "http" => {
-            host == Some("tauri.localhost")
-                || (cfg!(debug_assertions) && host == Some("localhost") && url.port() == Some(1420))
-        }
+        "http" => cfg!(debug_assertions) && host == Some("localhost") && url.port() == Some(1420),
         _ => false,
     }
 }
@@ -44,9 +41,7 @@ mod tests {
             "tauri://localhost",
             "tauri://localhost/",
             "tauri://localhost/index.html",
-            "http://tauri.localhost/",
-            "https://tauri.localhost/",
-            "https://tauri.localhost/settings.html?tab=general#top",
+            "tauri://localhost/settings.html?tab=general#top",
         ] {
             assert!(allowed(url), "{url}");
         }
@@ -74,6 +69,8 @@ mod tests {
             "javascript:alert(1)",
             "data:text/html,<h1>hi</h1>",
             "about:blank",
+            "http://tauri.localhost/",
+            "https://tauri.localhost/",
         ] {
             assert!(!allowed(url), "{url}");
         }
