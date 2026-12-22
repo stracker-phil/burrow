@@ -15,7 +15,7 @@ const separator = () => screen.getByRole("separator", { name: "Sidebar width" })
 
 /** jsdom's PointerEvent may drop coordinates, so these are MouseEvents with a pointer event's type. */
 function pointer(type: "pointerdown" | "pointermove" | "pointerup", init: MouseEventInit = {}) {
-  fireEvent(separator(), new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
+  fireEvent(separator(), new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, ...init }));
 }
 
 function drag(from: number, ...to: number[]) {
@@ -129,6 +129,28 @@ describe("Splitter", () => {
       expect(onResize).not.toHaveBeenCalled();
     });
 
+    it("ends the drag and commits when a move comes with no button down", async () => {
+      const { onCommit, onResize } = renderSplitter();
+      drag(100, 130);
+
+      pointer("pointermove", { clientX: 160, clientY: 160, buttons: 0 });
+      pointer("pointermove", { clientX: 190, clientY: 190 });
+
+      expect(onCommit).toHaveBeenCalledWith(230);
+      expect(onResize).toHaveBeenLastCalledWith(230);
+      expect(separator()).not.toHaveAttribute("data-dragging");
+    });
+
+    it("ends the drag and commits when the pointer capture is lost", async () => {
+      const { onCommit } = renderSplitter();
+      drag(100, 130);
+
+      fireEvent(separator(), new MouseEvent("lostpointercapture", { bubbles: true }));
+
+      expect(onCommit).toHaveBeenCalledWith(230);
+      expect(separator()).not.toHaveAttribute("data-dragging");
+    });
+
     it("does not start a drag with another button than the left one", async () => {
       const { onResize, onCommit } = renderSplitter();
 
@@ -201,6 +223,33 @@ describe("Splitter", () => {
       await userEvent.keyboard("{ArrowRight}");
 
       expect(onCommit).toHaveBeenCalledWith(300);
+    });
+
+    it.each([
+      ["Home", 120],
+      ["End", 300],
+    ])("commits the limit on %s", async (key, size) => {
+      const { onCommit } = renderSplitter();
+      separator().focus();
+
+      await userEvent.keyboard(`{${key}}`);
+
+      expect(onCommit).toHaveBeenCalledWith(size);
+    });
+
+    it("resizes live while an arrow is held and commits once when it is let go", () => {
+      const { onCommit, onResize } = renderSplitter();
+      fireEvent.keyDown(separator(), { key: "ArrowRight" });
+      onCommit.mockClear();
+
+      fireEvent.keyDown(separator(), { key: "ArrowRight", repeat: true });
+      fireEvent.keyDown(separator(), { key: "ArrowRight", repeat: true });
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(onResize).toHaveBeenLastCalledWith(216);
+      fireEvent.keyUp(separator(), { key: "ArrowRight" });
+
+      expect(onCommit).toHaveBeenCalledTimes(1);
+      expect(onCommit).toHaveBeenCalledWith(216);
     });
 
     it("leaves the arrows of the other axis alone", async () => {

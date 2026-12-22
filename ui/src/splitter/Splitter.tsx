@@ -30,11 +30,13 @@ export interface SplitterProps {
 }
 
 /** The edge between two panes: dragging it resizes one of them inside `min` and `max`, the arrow keys do the
- *  same in steps, a double-click resets. The size is the app's (`usePaneSize`). */
+ *  same in steps (a held arrow commits once, when let go), Home and End go to the limits, a double-click
+ *  resets. The size is the app's (`usePaneSize`). */
 export function Splitter({ axis, paneAfter = false, size, min, max, onResize, onCommit, onReset, label, className, attributes }: SplitterProps) {
   const sign = paneAfter ? -1 : 1;
   const drag = useRef<{ origin: number; size: number; last: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const held = useRef<number | null>(null);
   const along = (e: PointerEvent) => (axis === "x" ? e.clientX : e.clientY);
 
   const start = (e: PointerEvent<HTMLDivElement>) => {
@@ -48,6 +50,8 @@ export function Splitter({ axis, paneAfter = false, size, min, max, onResize, on
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
     if (!current) return;
+    // The button came up where no pointerup reached the edge (the window lost the pointer mid-drag).
+    if (e.buttons === 0) return end();
     current.last = clampPaneSize(current.size + sign * (along(e) - current.origin), min, max);
     current.moved = true;
     onResize(current.last);
@@ -61,10 +65,24 @@ export function Splitter({ axis, paneAfter = false, size, min, max, onResize, on
     if (current.moved) onCommit(current.last);
   };
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      return onCommit(e.key === "Home" ? min : max);
+    }
     const direction = ARROW_KEYS[axis].indexOf(e.key);
     if (direction < 0) return;
     e.preventDefault();
-    onCommit(clampPaneSize(size + sign * (direction === 0 ? -KEY_STEP : KEY_STEP), min, max));
+    const next = clampPaneSize(size + sign * (direction === 0 ? -KEY_STEP : KEY_STEP), min, max);
+    // A held arrow resizes live and stores once, when it is let go.
+    if (!e.repeat) return onCommit(next);
+    held.current = next;
+    onResize(next);
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    const last = held.current;
+    if (last === null || !ARROW_KEYS[axis].includes(e.key)) return;
+    held.current = null;
+    onCommit(last);
   };
 
   return (
@@ -83,8 +101,10 @@ export function Splitter({ axis, paneAfter = false, size, min, max, onResize, on
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
+      onLostPointerCapture={end}
       onDoubleClick={onReset}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
     />
   );
 }

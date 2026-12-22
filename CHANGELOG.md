@@ -124,6 +124,9 @@ release collects under **Unreleased**.
   remembered look while its `scheme` is undefined, where it applied Automatic. Check: set Dark and an accent,
   open a second window: no light frame. Taskboard, Hamster and TimeTracker can swap `applyAppearance()` in
   their entry files for `applyRememberedAppearance()` with the same arguments.
+- `Splitter`: a held arrow key resizes live and stores once when let go, where it stored on every repeat;
+  Home and End go to the limits; a drag ends when the pointer capture is lost or a move arrives without a
+  button, where the pane kept following the pointer. Check: hold → on a sidebar edge.
 
 ### Migration
 
