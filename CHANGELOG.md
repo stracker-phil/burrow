@@ -118,6 +118,17 @@ release collects under **Unreleased**.
   command as its button).
 - `@burrow/ui/markdown`: `MarkdownEditor` takes `readOnly`; its handle runs `format(action)`, `undo()` and
   `redo()` (`MarkdownAction`); a `value` it reported earlier no longer replaces text typed since.
+- `burrow-core`: `panic_log::install_hook()` logs every panic with its message, place and thread;
+  `panic_log::panic_message(payload)`; `restart_on_panic` logs the panic's message.
+- `burrow-core`: `links::is_web_url(text)`, the check before a link goes to the browser (from the apps'
+  copies; http and https, a host, no credentials).
+- `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
+- `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
+- `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
+- Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
+- `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
+- `applyRememberedAppearance`, `rememberAppearance`, `rememberedAppearance`, `RememberedAppearance`: a new
+  window paints the look the settings chose, not the defaults first; `useAppearance` remembers it.
 
 ### Behavior changes
 
@@ -165,13 +176,6 @@ release collects under **Unreleased**.
 - `burrow-core`: `usage::MAX_EVENTS_PER_MINUTE`, a budget past which `UsageLog::record` drops events; a
   command id named by `name_commands_by` keeps all its segments; dropping a `UsageLog` writes what is
   queued; a line torn by a crash no longer swallows the next one.
-- `burrow-core`: `panic_log::install_hook()` logs every panic with its message, place and thread;
-  `panic_log::panic_message(payload)`; `restart_on_panic` logs the panic's message.
-- `burrow-core`: `links::is_web_url(text)`, the check before a link goes to the browser (from the apps'
-  copies; http and https, a host, no credentials).
-
-### Behavior changes
-
 - A process group a `Run` stops gets `SIGKILL` for members still alive 2 s after `SIGTERM`, also when the
   program itself ended at once; a background process a run left behind loses its stdout and stderr 500 ms
   after the run (its next write fails). Check: an app that starts a daemon through `Run` redirects its
@@ -185,16 +189,6 @@ release collects under **Unreleased**.
   report groups by the cut ids.
 - The no-network check finds more crates and looks behind features. Check: the app's no-network test is
   still green, or its allowed list names what it finds.
-- `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
-- `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
-- `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
-- Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
-- `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
-- `applyRememberedAppearance`, `rememberAppearance`, `rememberedAppearance`, `RememberedAppearance`: a new
-  window paints the look the settings chose, not the defaults first; `useAppearance` remembers it.
-
-### Behavior changes
-
 - Settings fields (`TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField`, `useDraft`): a field
   removed with a draft its checks accept commits it, as a blur would (a page change by keyboard, ⌘W); a step
   waiting for its pause commits too. A refused draft is dropped. Check: type in a Settings field, switch
