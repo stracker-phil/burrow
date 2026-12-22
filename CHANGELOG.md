@@ -157,6 +157,9 @@ release collects under **Unreleased**.
   open a sheet with a pop-up button, open its menu, click beside the sheet; the sheet stays.
 - `Popover` under a button opens above it where it does not fit below, and is placed again when the window
   is resized. Check: open a date popover from the last row of a list near the window's bottom.
+- Menus: a submenu the pointer opened leaves the keys with its parent, and the arrow keys moving on from its
+  row close it; a searching menu's field names the highlighted row (`aria-activedescendant`). Check: hover
+  a row with a submenu, press ↑; the submenu closes.
 - `MenuHost` registers its menu as overlay kind `"menu"`, no longer `"popover"`.
 
 ### Migration

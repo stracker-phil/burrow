@@ -1,10 +1,12 @@
 import { Check, ChevronRight, Search } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ariaKeyShortcuts, chordLabel } from "../keys/chord";
 import { isDisabled, isEnabled, isItem, narrowed, nextEnabled, rowStartingWith, startRow } from "./keys";
 import type { MenuEntry, MenuItem } from "./menuState";
 import { place, type Placement } from "./placement";
 import { classNames } from "../classNames";
+
+const rowId = (rowIds: string, index: number) => `${rowIds}-row-${index}`;
 
 /** Sized with the row's text, so a text size setting scales it. */
 const ICON = "1.08em";
@@ -61,6 +63,8 @@ function sectionsOf(entries: MenuEntry[]): Section[] {
 export function MenuPanel({ entries: all, label, search, mono, noMatch, placement, highlight, onChoose, onBack }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const rowIds = useId();
+  const isSubmenu = onBack !== undefined;
   const [query, setQuery] = useState("");
   const entries = search ? narrowed(all, query) : all;
   const enabled = entries.flatMap((entry, index) => (isEnabled(entry) ? [index] : []));
@@ -85,15 +89,16 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
   // The focus follows the highlight, unless a submenu opened from the keyboard holds it, or the search field. The
   // panel is hidden until it is placed, and a hidden element takes no focus, so it focuses again once placed.
   useEffect(() => {
+    // A submenu the pointer opened leaves the keys with its parent row until a row of its own is highlighted.
+    if (submenu?.focused || (isSubmenu && active < 0)) return;
     if (search) {
       field.current?.focus({ preventScroll: true });
       rowOf(active)?.scrollIntoView?.({ block: "nearest" });
       return;
     }
-    if (submenu?.focused) return;
     (rowOf(active) ?? ref.current)?.focus({ preventScroll: true });
     rowOf(active)?.scrollIntoView?.({ block: "nearest" });
-  }, [active, submenu, search, position]);
+  }, [active, submenu, search, position, isSubmenu]);
 
   const narrow = (text: string) => {
     setQuery(text);
@@ -124,22 +129,28 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
     else setSubmenu(null);
   };
 
+  // A submenu belongs to its row: the highlight moving on from the keyboard closes it.
+  const move = (index: number) => {
+    setActive(index);
+    if (submenu && submenu.index !== index) setSubmenu(null);
+  };
+
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.nativeEvent.isComposing) return;
     // In the search field only the keys that move through the rows or choose one belong to the menu.
     if (search && !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
     switch (e.key) {
       case "ArrowDown":
-        setActive(nextEnabled(enabled, active, 1));
+        move(nextEnabled(enabled, active, 1));
         break;
       case "ArrowUp":
-        setActive(nextEnabled(enabled, active, -1));
+        move(nextEnabled(enabled, active, -1));
         break;
       case "Home":
-        if (enabled.length) setActive(enabled[0]);
+        if (enabled.length) move(enabled[0]);
         break;
       case "End":
-        if (enabled.length) setActive(enabled[enabled.length - 1]);
+        if (enabled.length) move(enabled[enabled.length - 1]);
         break;
       case "Enter":
         if (active >= 0) choose(active);
@@ -162,7 +173,7 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
       default: {
         if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey) return;
         const match = rowStartingWith(entries, enabled, active, e.key);
-        if (match !== undefined) setActive(match);
+        if (match !== undefined) move(match);
       }
     }
     e.preventDefault();
@@ -187,11 +198,18 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
         {search && (
           <label className="menu__search">
             <Search size={ICON} strokeWidth={2} aria-hidden="true" />
-            <input ref={field} aria-label={search} placeholder={search} value={query} onChange={(e) => narrow(e.target.value)} />
+            <input
+              ref={field}
+              aria-label={search}
+              aria-activedescendant={active >= 0 ? rowId(rowIds, active) : undefined}
+              placeholder={search}
+              value={query}
+              onChange={(e) => narrow(e.target.value)}
+            />
           </label>
         )}
         {sectionsOf(entries).map((section, at) => (
-          <MenuSection key={at} section={section} active={active} openIndex={submenu?.index ?? null} onHover={hover} onChoose={choose} />
+          <MenuSection key={at} section={section} rowIds={rowIds} active={active} openIndex={submenu?.index ?? null} onHover={hover} onChoose={choose} />
         ))}
         {search && entries.length === 0 && <div className="menu__empty">{noMatch(query.trim())}</div>}
       </div>
@@ -214,16 +232,17 @@ export function MenuPanel({ entries: all, label, search, mono, noMatch, placemen
 
 interface SectionProps {
   section: Section;
+  rowIds: string;
   active: number;
   openIndex: number | null;
   onHover: (index: number) => void;
   onChoose: (index: number) => void;
 }
 
-function MenuSection({ section, active, openIndex, onHover, onChoose }: SectionProps) {
+function MenuSection({ section, rowIds, active, openIndex, onHover, onChoose }: SectionProps) {
   const rows = section.entries.map(([entry, index]) =>
     isItem(entry) ? (
-      <MenuRow key={index} item={entry} index={index} active={index === active} open={index === openIndex} onHover={onHover} onChoose={onChoose} />
+      <MenuRow key={index} id={rowId(rowIds, index)} item={entry} index={index} active={index === active} open={index === openIndex} onHover={onHover} onChoose={onChoose} />
     ) : (
       <div key={index} className="menu__separator" role="separator" />
     ),
@@ -240,6 +259,7 @@ function MenuSection({ section, active, openIndex, onHover, onChoose }: SectionP
 }
 
 interface RowProps {
+  id: string;
   item: MenuItem;
   index: number;
   active: boolean;
@@ -248,7 +268,7 @@ interface RowProps {
   onChoose: (index: number) => void;
 }
 
-function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
+function MenuRow({ id, item, index, active, open, onHover, onChoose }: RowProps) {
   const choice = item.checked !== undefined;
   const role = !choice ? "menuitem" : item.toggle ? "menuitemcheckbox" : "menuitemradio";
   const disabled = isDisabled(item);
@@ -256,6 +276,7 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
   return (
     <button
       {...item.attributes}
+      id={id}
       type="button"
       role={role}
       tabIndex={-1}

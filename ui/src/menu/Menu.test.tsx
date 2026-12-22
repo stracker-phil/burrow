@@ -764,6 +764,41 @@ describe("Menu", () => {
       expect(opener()).toHaveFocus();
     });
 
+    it("closes a hovered submenu when the arrow keys move on from its row", async () => {
+      render(<Harness entries={entries} />);
+      await userEvent.click(opener());
+      await userEvent.hover(row("Move to"));
+
+      await userEvent.keyboard("{ArrowUp}");
+
+      expect(screen.queryByRole("menu", { name: "Move to" })).not.toBeInTheDocument();
+      expect(row("Move to")).toHaveAttribute("aria-expanded", "false");
+      expect(row("Open")).toHaveFocus();
+    });
+
+    describe("in a menu with a search field", () => {
+      const searching = { search: "Search actions" };
+
+      it("takes the keys once Enter opened it", async () => {
+        render(<Harness entries={entries} options={searching} />);
+        await userEvent.click(opener());
+        await userEvent.keyboard("{ArrowDown}{Enter}");
+
+        await userEvent.keyboard("{ArrowDown}");
+
+        expect(row("Done")).toHaveFocus();
+      });
+
+      it("chooses its row with Enter", async () => {
+        render(<Harness entries={entries} options={searching} />);
+        await userEvent.click(opener());
+
+        await userEvent.keyboard("{ArrowDown}{Enter}{Enter}");
+
+        expect(screen.getByText("Chose Backlog")).toBeInTheDocument();
+      });
+    });
+
     it("chooses a submenu row with the keyboard", async () => {
       render(<Harness entries={entries} />);
       await userEvent.click(opener());
@@ -851,6 +886,15 @@ describe("Menu", () => {
 
       expect(field()).toHaveFocus();
       expect(field()).toHaveAttribute("placeholder", "Search people");
+    });
+
+    it("names the highlighted row as the field's active descendant", async () => {
+      render(<MenuHost />);
+      showSearch();
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(field()).toHaveAttribute("aria-activedescendant", row("Sam Lee").id);
     });
 
     it("opens a button's menu with the field focused too", () => {
