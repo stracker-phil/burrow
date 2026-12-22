@@ -17,7 +17,7 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | Candidate | Copies | Holds it back |
 |---|---|---|
 | Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |
-| Palette rows from the menu plan | The menu plan as palette rows in Taskboard, Claude Manager, Launcher, TimeTracker (each with its own `MenuCommand`) | the menu plan's rows from Rust (`Plan::items()` with `checked` and `enabled`) in one key notation |
+| Palette rows from the menu plan | The menu plan as palette rows in Taskboard, Claude Manager, Launcher, TimeTracker (each with its own `MenuCommand`) | a `MenuCommand` from `Plan::items()` (label, command, accelerator, `checked`, `enabled`) crossing IPC as `MenuShortcut` does, in one key notation |
 | Sidebar surface and metrics | `.sidebar__body` and `.sidebar__footer` padding (5 apps), `background: var(--sidebar-bg)` (4), the strip at toolbar height (3) | a sidebar surface token in the contract (breaking: every palette) |
 | Toasts above a status bar | Taskboard, DataBee, TimeTracker move the stack | a bottom inset apart from `--toasts-inset` |
 
@@ -25,17 +25,9 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 
 | Candidate | Copies | Holds it back |
 |---|---|---|
-| The launch front half and CLI skeleton | `instance.rs` (`ask`, `print_error`, `print_result`), `fail`, `config_dir()`, the `LogLevel` enum in all seven | the app name, lock and socket names and a render closure as parameters |
-| Usage wrapper | `usage.rs` (`record_command`, `record_window`, `usage_record`, `show_folder`, `launch_how`) in all seven | TimeTracker's `show_folder` creating a 0755 folder is fixed on the way |
-| Standard bus commands and the menu refresh glue | `bus/commands.rs` in Taskboard, Claude Manager, Launcher, TimeTracker, Daybook | one set of ids (`app:data`, `app:usageLog`) |
-| `Remote` handler shell and standard IPC messages | `struct Remote(AppHandle)` and `quit_after_reply` in six apps; the page bridge (`PendingReplies`, `remote_reply`) in Daybook, DataBee, TimeTracker | DataBee's `Result<Value, String>` replies |
 | Small commands every app has | `open_log_folder`, `open_data_folder`, `log_frontend_error`, `launch_listen`, `launch.rs` around `LaunchQueue`, the file-panel wrapper, `ChosenSavePaths` (TimeTracker, DataBee) | generic over the app's event type |
-| `UndoStack<T>` | Hamster `db/undo.rs`, TimeTracker `recordings/undo.rs`, Launcher `data/undo.rs` | Launcher's pop-before-revert loses an entry on a failed revert |
 | Global hotkeys, tray scaffolding, Dock icon toggle, screen under the pointer | Launcher `global_shortcut.rs`, Daybook `shortcuts/mod.rs`, TimeTracker `timers/shortcut.rs`; Daybook `window/display.rs` = TimeTracker `timers/screen.rs` | the global-shortcut plugin behind a feature |
-| Private SQLite file modes | Taskboard, Hamster, TimeTracker (0600 on the file, `-wal`, `-shm`) | driver-free; Taskboard chmods after open |
 | Localized dates through `NSDateFormatter` | TimeTracker, Hamster, Claude Manager, Daybook | an `objc2` feature |
-| Link allowlist | Taskboard `links.rs`, TimeTracker `deep_link.rs`, Launcher `bus/links.rs` (bus `meta`) | the bus `meta` form the others adopt |
-| Notification permission | Daybook `notify/`, Hamster `platform/notifications.rs` | `objc2-user-notifications` behind a feature |
 
 ## Plugin
 
