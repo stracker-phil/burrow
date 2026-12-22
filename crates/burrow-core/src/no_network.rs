@@ -1,13 +1,16 @@
 //! The check behind an app's "no network" decision: no crate that opens a connection is declared in the
 //! manifest or resolved into the dependency tree. An app calls both functions from a test and asserts the
 //! results are empty (or equal to the crates its network decision allows).
+//!
+//! It sees crates only: not `std::net` or `tokio::net` in the app's own code, not a program a `Run` starts
+//! (`curl`, `git fetch`), and not the webview's `fetch` (the CSP's job).
 
 use std::path::Path;
 use std::process::Command;
 
-/// Crates that make or serve network connections. A declared dependency whose name contains one of these
-/// counts too (`tauri-plugin-http-foo`, `reqwest-middleware`).
-pub const NETWORK_CRATES: [&str; 15] = [
+/// Crates that make or serve network connections, and the TLS crates any of them needs. A declared
+/// dependency whose name contains one of these counts too (`tauri-plugin-http-foo`, `reqwest-middleware`).
+pub const NETWORK_CRATES: [&str; 28] = [
     "reqwest",
     "hyper",
     "ureq",
@@ -23,6 +26,19 @@ pub const NETWORK_CRATES: [&str; 15] = [
     "axum",
     "actix-web",
     "warp",
+    "minreq",
+    "tonic",
+    "quinn",
+    "git2",
+    "ssh2",
+    "lettre",
+    "hickory-resolver",
+    "trust-dns-resolver",
+    "rustls",
+    "native-tls",
+    "openssl",
+    "boring",
+    "websocket",
 ];
 
 /// The network dependencies a `Cargo.toml` text declares, in any `*dependencies` section.
@@ -65,8 +81,8 @@ pub fn dependency_names(manifest: &str) -> Vec<String> {
     names
 }
 
-/// The network crates in the resolved tree of normal dependencies for Apple Silicon, asked from
-/// `cargo tree --offline`. `Err` when cargo fails or prints an empty tree, so a broken call never passes
+/// The network crates in the resolved tree of normal dependencies for Apple Silicon with every feature of
+/// the manifest's package on, asked from `cargo tree --offline`. `Err` when cargo fails or prints an empty tree, so a broken call never passes
 /// as "no network".
 pub fn resolved_network_crates(manifest_path: &Path) -> Result<Vec<String>, String> {
     resolved_network_crates_with(manifest_path, &[])
@@ -79,7 +95,15 @@ pub fn resolved_network_crates_with(
 ) -> Result<Vec<String>, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let output = Command::new(cargo)
-        .args(["tree", "--prefix", "none", "-e", "normal", "--offline"])
+        .args([
+            "tree",
+            "--prefix",
+            "none",
+            "-e",
+            "normal",
+            "--offline",
+            "--all-features",
+        ])
         .args(["--target", "aarch64-apple-darwin", "--manifest-path"])
         .arg(manifest_path)
         .output()
@@ -174,6 +198,22 @@ log = "0.4"
     fn a_commented_out_line_is_ignored() {
         let manifest = "[dependencies]\n# reqwest = \"0.13\"\n    # hyper = \"1\"\nserde = \"1\"\n";
         assert_eq!(declared(manifest), Vec::<String>::new());
+    }
+
+    #[test]
+    fn tls_crates_and_other_clients_are_found() {
+        for name in [
+            "rustls",
+            "native-tls",
+            "openssl",
+            "minreq",
+            "tonic",
+            "git2",
+            "lettre",
+        ] {
+            let manifest = format!("[dependencies]\n{name} = \"1\"\n");
+            assert_eq!(declared(&manifest), [name], "{name}");
+        }
     }
 
     #[test]

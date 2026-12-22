@@ -55,6 +55,8 @@ release collects under **Unreleased**.
   lock within `Timeouts::startup`; the IPC client refuses a line over `MAX_MESSAGE_BYTES` as `InvalidInput`;
   the server writes an answer within `read_timeout` and logs a refused connection and a failing accept once
   per run; the reserved request shape is documented on `Handler::Message`.
+- `burrow-core`: `NETWORK_CRATES` adds the TLS crates and more clients (`minreq`, `tonic`, `quinn`, `git2`,
+  `ssh2`, `lettre`, the DNS resolvers); `resolved_network_crates` reads the tree with all features on.
 
 ### Behavior changes
 
@@ -66,6 +68,8 @@ release collects under **Unreleased**.
   `LaunchError::Rejected` at once, and ends in `NoAnswer` when it keeps happening. Check: quit the app and
   reopen it at once; the new launch opens a window. `try_forward` reports a connection the instance reset
   as `Forward::Rejected`, where it was an `Err`.
+- The no-network check finds more crates and looks behind features. Check: the app's no-network test is
+  still green, or its allowed list names what it finds.
 
 ### Migration
 
