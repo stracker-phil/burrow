@@ -49,6 +49,10 @@ release collects under **Unreleased**.
   `log::start(level)` before the builder, which keeps early records for the file; every panic is logged with
   message, place and thread (`log::log_panics()`); a log file that fails to open is tried again after five
   seconds instead of staying silent.
+- `burrow-tauri`: `MenuBar::with_keys(source)` and `MenuBar::plan(menus, commands)`, the one way to plan a bar,
+  with the owner's bindings and the resting keys; `MenuBar::wake_keys_on(event)`, a backstop that wakes resting
+  keys when a window loses the focus or goes away; a menu update whose native call failed makes the next
+  `show` build the menu again.
 
 ### Behavior changes
 
@@ -251,6 +255,13 @@ release collects under **Unreleased**.
   own `log_builder()…` passes it: `.plugin(burrow_tauri::log::plugin_with(builder, level))`; drop its
   `.build()`), and call `burrow_tauri::log::start(level)` as the first line of `run`, before anything logs.
   `after_logging` stays, after `plugin`. Check: `<app name>.log` gets the launch's first lines.
+- `burrow-tauri` menus: `MenuBar::options()` is gone. Make the bar with its key source,
+  `MenuBar::new().with_keys(move || <the keybindings store's map>)` (a bar the owner cannot rebind, a tray,
+  stays `MenuBar::new()`), and replace `plan(…, &overrides)` / `plan_with(…, bar.options())` in production with
+  `bar.plan(&menus, &commands)`. Taskboard, Daybook, TimeTracker's tray and DataBee planned with
+  `&KeyOverrides::new()`: check whether their owner's bindings belong on the menu (they do for the app's
+  bar). Add `if bar.wake_keys_on(event) { refresh(app) }` to the window-event handler. The free `plan` and
+  `plan_with` stay for tests. Check: rebind a menu command in Settings → Shortcuts; the menu shows the new key.
 
 ## 0.13.0 (2026-12-16)
 

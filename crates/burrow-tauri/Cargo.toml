@@ -48,3 +48,7 @@ tempfile = "3"
 name = "panel"
 harness = false
 required-features = ["panel"]
+
+[[test]]
+name = "menu_bar"
+harness = false
