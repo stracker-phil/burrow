@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting, type TagStyle } from "@codemirror/language";
 import { Annotation, Compartment, EditorState, Transaction, type Extension } from "@codemirror/state";
@@ -37,21 +37,34 @@ export interface MentionSource {
   items: (query: string) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
 }
 
+/** A formatting action, as its key runs it. */
+export type MarkdownAction = keyof MarkdownKeys;
+
 export interface MarkdownEditorHandle {
   focus: () => void;
   /** Re-reads the text's size after a CSS change, such as a font size. */
   requestMeasure: () => void;
+  /** Runs a formatting action on the selection, as its key does (a toolbar button, a menu item, a page
+   *  command); false while read-only or before the editor is up. */
+  format: (action: MarkdownAction) => boolean;
+  /** Undoes or redoes the last edit; false when there is none. */
+  undo: () => boolean;
+  redo: () => boolean;
 }
 
 export interface MarkdownEditorProps {
-  /** The text. Another value from outside changes only the differing span and keeps the cursor and the undo
-   *  history. */
+  /** The text. A value from outside changes only the differing span and keeps the cursor and the undo
+   *  history. A value the editor itself reported earlier (the app's state lagging behind the typing) never
+   *  replaces what was typed since. */
   value: string;
   onChange: (value: string) => void;
   /** A new key starts a fresh editor and undo history (another note). */
   documentKey?: string;
   /** The accessible name. */
   label: string;
+  /** Shows the text without letting it change (a note being synced, a locked entry); keys, clicks on todos and
+   *  `format` change nothing. */
+  readOnly?: boolean;
   placeholder?: string;
   onBlur?: () => void;
   autoFocus?: boolean;
@@ -116,13 +129,15 @@ function taskBoxAt(view: EditorView, event: MouseEvent): { mark: number; ticked:
 
 const tickTasks = EditorView.domEventHandlers({
   mousedown(event, view) {
-    const box = taskBoxAt(view, event);
+    const box = view.state.readOnly ? null : taskBoxAt(view, event);
     if (!box) return false;
     view.dispatch({ changes: { from: box.mark, to: box.mark + 1, insert: box.ticked ? " " : "x" }, userEvent: "input.task" });
     event.preventDefault();
     return true;
   },
 });
+
+const locking = (readOnly: boolean): Extension => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
 /** The accessible name and the placeholder change in place, keeping the editor. */
 const naming = (label: string, placeholder: string | undefined): Extension => [
@@ -163,6 +178,7 @@ export function MarkdownEditor({
   onChange,
   documentKey,
   label,
+  readOnly = false,
   placeholder,
   onBlur,
   autoFocus,
@@ -178,10 +194,13 @@ export function MarkdownEditor({
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const [names] = useState(() => new Compartment());
-  const latest = useRef({ value, onChange, onBlur, autoFocus, mentions, label, placeholder });
+  const [lock] = useState(() => new Compartment());
+  const latest = useRef({ value, onChange, onBlur, autoFocus, mentions, label, placeholder, readOnly });
   useEffect(() => {
-    latest.current = { value, onChange, onBlur, autoFocus, mentions, label, placeholder };
+    latest.current = { value, onChange, onBlur, autoFocus, mentions, label, placeholder, readOnly };
   });
+  // The texts reported and not yet seen back as `value`, oldest first: a `value` among them is a late echo.
+  const reported = useRef<string[]>([]);
 
   const { bold, italic, underline, task, link } = { ...DEFAULT_KEYS, ...keys };
   const mentionTrigger = mentions ? (mentions.trigger ?? "@") : null;
@@ -198,6 +217,7 @@ export function MarkdownEditor({
       EditorState.tabSize.of(4),
       EditorView.lineWrapping,
       names.of(naming(latest.current.label, latest.current.placeholder)),
+      lock.of(locking(latest.current.readOnly)),
       clickableTasks ? tickTasks : [],
       mentionTrigger ? mentionCompletion(mentionTrigger, () => latest.current.mentions?.items) : [],
       cspNonce ? EditorView.cspNonce.of(cspNonce) : [],
@@ -205,11 +225,13 @@ export function MarkdownEditor({
       EditorView.domEventHandlers({ blur: () => latest.current.onBlur?.() }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !update.transactions.some((tr) => tr.annotation(external))) {
-          latest.current.onChange(update.state.doc.toString());
+          const text = update.state.doc.toString();
+          reported.current = [...reported.current.slice(-50), text];
+          latest.current.onChange(text);
         }
       }),
     ],
-    [bold, italic, underline, task, link, highlight, clickableTasks, mentionTrigger, cspNonce, appExtensions, names],
+    [bold, italic, underline, task, link, highlight, clickableTasks, mentionTrigger, cspNonce, appExtensions, names, lock],
   );
 
   useEffect(() => {
@@ -217,26 +239,54 @@ export function MarkdownEditor({
     const editor = new EditorView({ parent: parent.current, state: EditorState.create({ doc: latest.current.value, extensions }) });
     view.current = editor;
     // The extensions carry the names of their first render; a label changed since must reach a new editor.
-    editor.dispatch({ effects: names.reconfigure(naming(latest.current.label, latest.current.placeholder)) });
+    editor.dispatch({ effects: [names.reconfigure(naming(latest.current.label, latest.current.placeholder)), lock.reconfigure(locking(latest.current.readOnly))] });
+    reported.current = [];
     if (latest.current.autoFocus) editor.focus();
     return () => {
       editor.destroy();
       view.current = null;
     };
-  }, [documentKey, extensions, names]);
+  }, [documentKey, extensions, names, lock]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: names.reconfigure(naming(label, placeholder)) });
   }, [names, label, placeholder]);
 
   useEffect(() => {
+    view.current?.dispatch({ effects: lock.reconfigure(locking(readOnly)) });
+  }, [lock, readOnly]);
+
+  useEffect(() => {
     const editor = view.current;
     if (!editor) return;
+    const echo = reported.current.lastIndexOf(value);
+    if (echo >= 0) {
+      // The app caught up to a text typed here; what was typed since stays.
+      reported.current = reported.current.slice(echo + 1);
+      return;
+    }
+    reported.current = [];
     const change = textChange(editor.state.doc.toString(), value);
     if (change) editor.dispatch({ changes: change, annotations: [external.of(true), Transaction.addToHistory.of(false)] });
   }, [value]);
 
-  useImperativeHandle(ref, () => ({ focus: () => view.current?.focus(), requestMeasure: () => view.current?.requestMeasure() }), []);
+  useImperativeHandle(
+    ref,
+    () => {
+      const running = (command: Command) => () => {
+        const editor = view.current;
+        return editor !== null && !editor.state.readOnly && command(editor);
+      };
+      return {
+        focus: () => view.current?.focus(),
+        requestMeasure: () => view.current?.requestMeasure(),
+        format: (action) => running(COMMANDS[action])(),
+        undo: running(undo),
+        redo: running(redo),
+      };
+    },
+    [],
+  );
 
   return <div ref={parent} className={classNames("markdown-editor", className)} />;
 }

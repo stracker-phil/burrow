@@ -116,6 +116,8 @@ release collects under **Unreleased**.
   `open_settings` requests), `commandShortcutGroups` (Shortcuts rows from page commands, from Daybook),
   `settingsIndexRows` (the search rows of About and Launch at login), `statusDiagnostics` (a Status row's
   command as its button).
+- `@burrow/ui/markdown`: `MarkdownEditor` takes `readOnly`; its handle runs `format(action)`, `undo()` and
+  `redo()` (`MarkdownAction`); a `value` it reported earlier no longer replaces text typed since.
 
 ### Behavior changes
 
@@ -292,6 +294,9 @@ release collects under **Unreleased**.
 - `Palette`: PageUp/PageDown move the highlight by eight rows and Home/End to the first and last row; ↑↓
   with ⌘, ⌃ or ⌥ held are left to the field and the app (`onKeyDown`), where they moved the highlight.
   Check: open the palette, press End, then ⌘↑ in a field with text.
+- `MarkdownEditor` ignores a `value` that is one of its own earlier reports, so an app whose stored text lags
+  keeps what was typed since; a value that differs from every report still replaces the text. Check: type
+  quickly in the app's editor while it saves; nothing typed disappears.
 
 ### Migration
 
