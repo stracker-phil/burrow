@@ -87,6 +87,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `.keycaps` | A row of key caps (`KeyCaps`) |
 | `.visually-hidden`, `.mono` | Utilities |
 | `[data-flash]`, `[data-motion-off]`, `[data-restyling]`, `:root[data-window-blurred]` | State attributes: a row's accent wash (`useFlash`; held, not faded, under reduced motion), transitions off for an element and its children, transitions off while the look switches (`applyLook`), the window is not key (`trackWindowFocus`) |
+| `.visually-hidden`, `.mono`, `.flash`, `.spin`, `.motion-off`, `.restyling` | Utilities; `.spin` turns an icon (a spinner, a sync arrow) once per `--motion-spin` |
 
 ## Motion (`motion/`)
 
@@ -440,6 +441,7 @@ recorded.
 |---|---|
 | `trackWindowFocus()` | Keeps `data-window-blurred` on `<html>` while the window is not key; returns the stop function |
 | `WindowRoot` | What every window has around its page, so none misses a step: `ErrorBoundary`, `MenuHost`, `ConfirmHost`, `PromptHost`, `Toasts`, `TooltipHost`, `useWindowErrors`, `useRecordedOverlays`, `trackWindowFocus`, `installNativeMenuGuard`, `setPageCommandErrorHandler` and `setFocusFallback` (both taken away on unmount). The app still calls `useAppearance` and sets the usage recorder | `onError` (`reportUncaught`); optional `onCommandError`, `onCrash`, `onOpenLog`, `focusFallback`, `editable` (the native-menu guard's), `menuKeyboardOpened`, `texts: { crash, menu, confirm, prompt, toasts }` (`WindowRootTexts`) |
+| `WindowRoot` | What every window has around its page, so none misses a step: `ErrorBoundary`, `MenuHost`, `ConfirmHost`, `PromptHost`, `Toasts`, `TooltipHost`, `useWindowErrors`, `useRecordedOverlays`, `trackWindowFocus`, `installNativeMenuGuard`, `setPageCommandErrorHandler` and `setFocusFallback` (both taken away on unmount). The app still calls `useAppearance` and sets the usage recorder. It takes `onError` (`reportUncaught`); optional `onCommandError`, `onCrash`, `onOpenLog`, `focusFallback`, `editable` (the native-menu guard's), `menuKeyboardOpened`, `texts: { crash, menu, confirm, prompt, toasts }` (`WindowRootTexts`) |
 | `trackWindowFocus()` | Keeps `window-blurred` on `<html>` while the window is not key; returns the stop function |
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
 | `useDebounced(value, ms, { maxWaitMs }?)`, `DebounceOptions` | The value once it has stopped changing for `ms`, or at most `maxWaitMs` after the first change it has not settled yet, so steady typing still sends |
@@ -454,6 +456,8 @@ recorded.
 | `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null), `succeeded(call, failure)` (the same for a call without a value: true or false) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
 | `createErrorReader(kinds, fallback)` | Builds the app's `toAppError(e)`: a value whose `kind` is in `kinds` (a `Record<ErrorKind, true>`, so the compiler checks the list) passes through with its other members and a text `message`; an unknown kind, an `Error` or anything else becomes `fallback` with its message. `AppError<K>` is `{ kind, message, field? }` as `burrow_core`'s error JSON reads, `AppErrorField` is `{ path, message }` |
 | `createErrorReporting({ readError, log, texts? })` | The app's one way to show a failure: `showError(error, label)` toasts `label: <message>`, records the kind in the usage log and writes `label (kind)` to `log`, never the message (Rust logged the whole error; the message may carry the owner's content). `reportUncaught(error)` is the same for `useWindowErrors` (logged as `Uncaught error (kind)`, `texts.uncaught`). It carries the request helpers (`fail`, `attempt`, `succeeded`, `refusalOf` with the field's own message from `field`); a failing log never surfaces. `ErrorReporting` is its type |
+| `formatCount(n)`, `formatBytes(bytes)`, `plural(n, one, many)` | `12,345` whatever the Mac's region; `1.5 KB` in binary units, one decimal past bytes; `1,204 recipes` |
+| `classNames(...names)` | Joins the class names that are set; `false`, `null`, `undefined` and `""` drop out |
 | `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
 | `ranked(items, query, text)`, `matching(…)`, `rankMatch(label, detail, query)`, `fold(text)` | Fuzzy ranking for palettes and searches; case, accents and the query's outer spaces do not count (`rankMatch` folds its query itself) |

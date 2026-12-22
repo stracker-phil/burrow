@@ -43,6 +43,8 @@ export { useDebounced, type DebounceOptions } from "./hooks/useDebounced";
 export { useApiResult, type ApiResult, type ApiResultOptions } from "./hooks/useApiResult";
 export { flushAutosaves, useAutosave, type Autosave, type AutosaveOptions } from "./hooks/useAutosave";
 export type { DataAttributes } from "./attributes";
+export { classNames } from "./classNames";
+export { formatBytes, formatCount, plural } from "./format/format";
 export { emptyHistory, stepBack, stepForward, visit, type History, type HistoryRules } from "./list/history";
 export { useFieldListKeys, type FieldListKeys, type FieldListKeysOptions } from "./list/useFieldListKeys";
 export { useListKeys, type ListKeysOptions } from "./list/useListKeys";

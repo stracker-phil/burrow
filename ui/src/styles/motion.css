@@ -46,6 +46,8 @@
   @keyframes spin {
     to { transform: rotate(360deg); }
   }
+  /* A turning icon (a spinner, a sync arrow); slower with reduced motion, through --motion-spin. */
+  .spin { animation: spin var(--motion-spin) linear infinite; }
 
   /* A part of the page shows its next state at once: its controls take it without transitions. */
   [data-motion-off], [data-motion-off] * { transition: none !important; }

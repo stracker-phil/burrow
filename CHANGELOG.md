@@ -104,6 +104,8 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `SidebarRow` and `SidebarSection` (one selected marker, `aria-current="page"`; tokens
   `--sidebar-row-h`, `--sidebar-selected`, `--sidebar-selected-text`) and `SearchField`, on which
   `SettingsFilter` is built.
+- `@burrow/ui`: `formatCount`, `formatBytes`, `plural` (from TimeTracker and DataBee); `classNames` exported;
+  the `.spin` utility class.
 
 ### Behavior changes
 
