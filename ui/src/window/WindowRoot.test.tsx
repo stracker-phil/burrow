@@ -138,9 +138,9 @@ describe("WindowRoot", () => {
   it("dims the page while the window is not key", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     const { unmount } = renderRoot();
-    expect(document.documentElement).toHaveClass("window-blurred");
+    expect(document.documentElement).toHaveAttribute("data-window-blurred");
     unmount();
-    expect(document.documentElement).not.toHaveClass("window-blurred");
+    expect(document.documentElement).not.toHaveAttribute("data-window-blurred");
   });
 
   it("records a sheet opening in the usage log", async () => {
