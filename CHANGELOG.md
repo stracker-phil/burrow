@@ -103,6 +103,8 @@ release collects under **Unreleased**.
   when the window hides, the page unloads or the component unmounts (not after its pause). Check: type in an
   autosaved field and close the window within the pause: the text is saved. An app's own unmount flush
   (Hamster, Daybook) can go.
+- `usePresentValue` takes a value made anew on every render, where it re-rendered without end; `usePaneSize`
+  uses the fallback for a stored size that is not a finite number, where the pane lost its width.
 
 ### Migration
 

@@ -130,6 +130,12 @@ describe("usePresentValue", () => {
     expect(render(ideas).result.current).toEqual({ value: ideas, leaving: false });
   });
 
+  it("takes a value made anew on every render", () => {
+    const { result } = renderHook(() => usePresentValue({ title: "Delete Ideas?" }, "--motion-base"));
+
+    expect(result.current).toEqual({ value: { title: "Delete Ideas?" }, leaving: false });
+  });
+
   it.each([[null], [undefined]])("returns null when it starts with %s", (empty) => {
     expect(render(empty).result.current).toEqual({ value: null, leaving: false });
   });

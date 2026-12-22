@@ -34,7 +34,8 @@ export function usePaneSize({ stored, fallback, min, max, onStore }: PaneSizeOpt
     onStore(clampPaneSize(px, min, max));
   };
   return {
-    size: clampPaneSize(live ?? stored ?? fallback, min, max),
+    // A stored size from a hand-edited file may be anything.
+    size: clampPaneSize(live ?? (Number.isFinite(stored) ? (stored as number) : fallback), min, max),
     min,
     max,
     onResize: setLive,

@@ -22,6 +22,12 @@ describe("usePaneSize", () => {
       expect(result.current.size).toBe(220);
     });
 
+    it.each([Number.NaN, Number.POSITIVE_INFINITY, "300" as unknown as number])("is the fallback for a stored size that is no number (%s)", (stored) => {
+      const { result } = renderPane({ stored });
+
+      expect(result.current.size).toBe(220);
+    });
+
     it("keeps the stored size inside the limits", () => {
       const { result } = renderPane({ stored: 900 });
       expect(result.current.size).toBe(400);
