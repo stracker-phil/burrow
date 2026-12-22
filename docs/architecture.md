@@ -35,7 +35,7 @@ an app pins the version it was tested with, so a release never changes an app th
 
 ## How an app uses a component
 
-Each window mounts the package's hosts once (`MenuHost`, `Toasts`, `ConfirmHost`, `TooltipHost`); the open
+Each window mounts the package's hosts once, through `WindowRoot` (`MenuHost`, `Toasts`, `ConfirmHost`, `PromptHost`, `TooltipHost`); the open
 menu, the toasts, the open question and the overlay registry are state inside the package, reached through
 exported functions (`openMenu`, `toast`, `confirm`), not through the app's store (ADR 0009). What an app adds
 to a shared piece (its texts, for Hamster through `useT()`; its log; its error type) goes into one wrapper in

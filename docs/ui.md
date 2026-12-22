@@ -5,7 +5,55 @@ the piece here, wrap it once in the app ([adopting.md](adopting.md) → Wrap onc
 the stylesheets ([Styles](#styles)). Exact props are the exported `…Props` types; this page says what each
 piece does and what the app passes.
 
-Three conventions hold for every piece:
+## Before you build it
+
+Look here first: an app that does not find a piece builds its own, and the copies drift. By task:
+
+| I need | Export |
+|---|---|
+| The hosts, crash screen and window wiring of a window | `WindowRoot` |
+| A toast, an error toast that also logs, an Undo toast | `toast`, `createErrorReporting` (`showError`, `reportUncaught`), `undoToast` |
+| `toAppError`, the request helpers (`attempt`, `succeeded`, `refusalOf`) | `createErrorReader`, `createErrorReporting` (or `createRequestHelpers`) |
+| A question before something is lost; one line of text | `confirm`, `prompt` (`PromptSheet` to drive one from the app's state) |
+| A sheet; a form in a sheet; a labelled field with its error line | `Modal`, `SheetForm`, `FormField` with `fieldErrors` |
+| A menu, a context menu, a pop-up button | `openMenu`, `openContextMenu`, `PopUpButton` |
+| A popover under a button | `Popover` |
+| A command palette | `Palette` |
+| A sidebar, its rows and sections | `Sidebar`, `SidebarRow`, `SidebarSection` |
+| A filter or search field | `SearchField` (`SettingsFilter` in Settings) |
+| A splitter between panes | `Splitter`, `usePaneSize` |
+| A view with nothing in it; one that failed to load | `EmptyState`, `InlineAlert` |
+| A section that folds | `Disclosure` |
+| Back and Forward | `HistoryButtons`, `visit`, `stepBack`, `stepForward` |
+| A list's arrow keys; scrolling a row into view | `useListKeys`, `revealIn` |
+| Fuzzy matching | `ranked`, `matching`, `rankMatch` |
+| Text that edits in place | `InlineText` |
+| A switch, a segmented control | `SwitchInput`, `SegmentedControl` |
+| A relative time ("5 min ago", "in 3 h"), a status line time | `timeAgo`, `timeFromNow`, `shortWhen`, `setTimeLocale` |
+| A clock that ticks while the window shows | `useNow` |
+| `12,345`, `1.5 KB`, `3 recipes`; joining class names | `formatCount`, `formatBytes`, `plural`, `classNames` |
+| An element's or the window's size | `useElementSize`, `useWindowSize` |
+| Listening to a Rust event; ending a subscription | `useListen`, `unlisten` |
+| A reload when the window shows again; pausing while hidden | `onShown`, `useDocumentVisible`, `isDocumentVisible` |
+| Debounce, autosave, fetch without TanStack Query | `useDebounced`, `useAutosave`, `useApiResult` |
+| Page commands with keys; a key's label in a tooltip | `registerPageCommands`, `installPageKeys`, `withKey`, `useBindingLabel`, `data-command` with `TooltipHost` |
+| A key's caps; a `?` shortcuts overview | `KeyCaps`, `ShortcutsDialog` |
+| A Settings window, its route and search rows | `SettingsWindow`, `useSettingsRoute`, `settingsIndexRows`, `settingsIndexProblems` |
+| Settings rows and fields | `Group`, `Row`, `Switch`, `SegmentedRow`, `DrillRow`, `TextField`, `NumberField`, `DraftField`, `DateField`, `TimeField` |
+| Settings → Shortcuts | `ShortcutsPage`, `commandShortcutGroups`, `menuShortcutGroups`, `ShortcutRow`, `FixedShortcutRow` (a key listed but not changeable), `ShortcutRecorder`, `withBinding`, `reassignQuestion` (the "take the key from …?" question) |
+| Settings → Appearance | `AppearanceRow`, `SchemePicker`, `AccentRow` (`ACCENT_HUES`), `TextSizeRow`, `textSizeCommands` |
+| Settings → About, Status | `AboutPage`, `DataFolderRow`, `LogFolderRow`, `LaunchAtLoginRow`, `DiagnosticsGroups`, `statusDiagnostics`, `StatusValue` |
+| Scheme and accent | `useAppearance`, `applyAppearance` |
+| The usage log | `setUsageRecorder`, `recordCommand`, `runVia`, `useRecordedView` |
+| A Markdown editor | `MarkdownEditor` (`@burrow/ui/markdown`) |
+| TanStack Query defaults, invalidation | `createQueryClient`, `invalidate`, `catchUpOnShow` (`@burrow/ui/query`) |
+| Test setup, a mocked `api`, Rust's events in a test | `resetWindowState`, `installDomStubs`, `mockApi`, `createEventHub` (`@burrow/ui/testing`) |
+| The style, palette, contrast and Tauri-import checks | `readSources`, `colorLiteralProblems`, `paletteProblems`, `scrollRuleProblemsIn`, `paletteColors`, `tauriImportOffenders` (`@burrow/ui/testing`) |
+| A spinning icon | the `.spin` class |
+
+## Conventions
+
+These conventions hold for every piece:
 
 - **Texts.** A component with visible text takes `texts?: Partial<…Texts>`; English is the default, so an
   English app passes nothing. A bilingual app passes its catalog's texts on every render (they may be
@@ -15,6 +63,9 @@ Three conventions hold for every piece:
   part of an app's store. Each has a `reset…`/`close…` function for an app's test setup.
 - **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost`, `PromptHost` and `TooltipHost` are mounted once in each
   window's root; the functions above then work from anywhere, also outside React.
+- **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost`, `PromptHost` and `TooltipHost` are mounted
+  once in each window's root, all of them by `WindowRoot`; the functions above then work from anywhere, also
+  outside React.
 - **Automation hooks.** `attributes?: DataAttributes` (`data-*` names only) lands on a component's element for
   an app's tests or presenter driver; a `data-*` name Burrow sets itself stays Burrow's.
 
