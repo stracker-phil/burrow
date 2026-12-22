@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Disclosure, EmptyState, HistoryButtons, registerPageCommands } from "../index";
+import { Disclosure, EmptyState, HistoryButtons, registerPageCommands, Skeleton } from "../index";
 
 describe("EmptyState", () => {
   it("shows its title, text and action", () => {
@@ -30,6 +30,21 @@ function Harness({ start = true }: { start?: boolean }) {
     </Disclosure>
   );
 }
+
+describe("Skeleton", () => {
+  it("tells VoiceOver it is loading, in the app's words", () => {
+    const { rerender } = render(<Skeleton />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    rerender(<Skeleton label="Lädt…" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Lädt…");
+  });
+
+  it("draws one hidden bar per line", () => {
+    render(<Skeleton lines={5} compact />);
+    const bars = screen.getByRole("status").querySelectorAll("[aria-hidden='true']");
+    expect(bars).toHaveLength(5);
+  });
+});
 
 describe("Disclosure", () => {
   it("shows its body while open and folds it on a click of the head", async () => {

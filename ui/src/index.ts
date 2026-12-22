@@ -58,6 +58,7 @@ export { revealIn } from "./list/revealIn";
 export { HistoryButtons, type HistoryButtonsProps, type HistoryButtonsTexts } from "./list/HistoryButtons";
 export { Disclosure, type DisclosureProps } from "./views/Disclosure";
 export { EmptyState, type EmptyStateProps } from "./views/EmptyState";
+export { Skeleton, type SkeletonProps } from "./views/Skeleton";
 export { InlineText, type InlineTextProps } from "./inline/InlineText";
 export { InlineAlert, type InlineAlertProps } from "./alert/InlineAlert";
 export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";

@@ -86,6 +86,10 @@
     outline-offset: 1px;
   }
 
+  /* In a row: `.spacer` takes the free room, `.grow-text` a text that takes it and ends in "…". */
+  .spacer { flex: 1; }
+  .grow-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* Read by VoiceOver, not drawn. */
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

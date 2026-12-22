@@ -139,6 +139,8 @@ release collects under **Unreleased**.
   DataBee): a window's scheme, accent and text size in one call; Dark Mode for code outside CSS.
 - `@burrow/ui`: palette glue: `parsePrefix(text, prefixes)` (from Taskboard, Launcher, Claude Manager) and
   `settingsPaletteRows(pages)`, the Settings pages as palette rows.
+- `@burrow/ui`: `Skeleton` (a first load's breathing bars, from DataBee `Loading.tsx` and Taskboard
+  `BodySkeleton.tsx`) and the utilities `.spacer` and `.grow-text` (from Daybook, TimeTracker, DataBee).
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).

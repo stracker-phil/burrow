@@ -1,6 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccentDot, AccentSwatches, Disclosure, EmptyState, fieldErrors, FormField, SheetForm, toast, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
+import { AccentDot, AccentSwatches, Disclosure, Skeleton, EmptyState, fieldErrors, FormField, SheetForm, toast, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -126,6 +126,26 @@ function AccentDemo() {
   );
 }
 
+/** A first load that takes a while, then its content. */
+function SkeletonDemo() {
+  const [loading, setLoading] = useState(false);
+  const load = () => {
+    setLoading(true);
+    setTimeout(() => setLoading(false), 2000);
+  };
+  return (
+    <Section title="Skeleton">
+      <div className="playground__row">
+        <button className="btn" disabled={loading} onClick={load}>
+          Load Recipes
+        </button>
+        <span className="grow-text">Shows bars after 250 ms, the list after 2 s</span>
+      </div>
+      <div style={{ display: "flex", height: 120 }}>{loading ? <Skeleton lines={4} /> : <p>Tomato soup, Lentil stew, Pea risotto</p>}</div>
+    </Section>
+  );
+}
+
 /** The view parts, the form parts and the Settings glue, with made-up content. */
 export function ViewsDemo() {
   return (
@@ -133,6 +153,7 @@ export function ViewsDemo() {
       <ViewPartsDemo />
       <FormDemo />
       <AccentDemo />
+      <SkeletonDemo />
     </>
   );
 }

@@ -27,6 +27,10 @@ window layout. The full, current versions with every token and CSS rule are in T
   (`useHeightGlide`). `useListGlide` measures rows relative to the list's scroll position, so scrolling or a
   re-render of a scrolled list glides no row. A window resize may move things at once.
 - Folding into "…" follows the window width only.
+- Push buttons show no hover, as in macOS: a bezeled `.btn` changes on press only; quiet and icon buttons
+  tint on hover. The default action is the only filled button; a destructive one is red text on the plain
+  bezel, also in a sheet, whose buttons are regular push buttons (Burrow's `.btn`, `.btn--primary`,
+  `.btn--danger`).
 - Stable in time too: a view of one entity is keyed by it, so a draft, a scroll position or an open editor
   never shows under another entity; results of the previous search stay while the next load, and Return or
   a button waits for the new ones; an error leaves with the thing it was about; a selection leaves with its

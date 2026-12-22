@@ -1,5 +1,5 @@
-/* Parts of a view: the empty state (EmptyState), a folding section (Disclosure), Back and Forward
-   (HistoryButtons). */
+/* Parts of a view: the empty state (EmptyState), a first load (Skeleton), a folding section (Disclosure), Back
+   and Forward (HistoryButtons). */
 @layer burrow {
   .empty-state {
     display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
@@ -9,6 +9,21 @@
   .empty-state__title { margin: 0; font-size: var(--fs-body); font-weight: 600; color: var(--text); }
   .empty-state__text { max-width: calc(320 * var(--px)); margin: 0; font-size: var(--fs-meta); }
   .empty-state__actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+
+  /* Blank for --motion-delay, then bars that breathe (--motion-pulse); still under reduced motion. */
+  .skeleton {
+    display: flex; flex: 1; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
+    animation: fade-in var(--motion-base) var(--ease-out) var(--motion-delay) both;
+  }
+  .skeleton[data-compact] { flex: none; gap: var(--space-2); padding: var(--space-2) var(--space-4); }
+  .skeleton__bar {
+    width: 60%; height: calc(10 * var(--px)); border-radius: var(--radius-sm); background: var(--fill-hover);
+    animation: skeleton-pulse var(--motion-pulse) var(--ease-in-out) infinite;
+  }
+  .skeleton__bar:nth-child(3n) { width: 42%; }
+  .skeleton__bar:nth-child(3n + 1) { width: 78%; }
+  @keyframes skeleton-pulse { 50% { opacity: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton__bar { animation: none; } }
 
   .disclosure { overflow: clip; overflow-clip-margin: calc(4 * var(--px)); }
   .disclosure__head { display: flex; align-items: center; gap: var(--space-2); min-height: calc(24 * var(--px)); }

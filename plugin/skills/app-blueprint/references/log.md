@@ -4,6 +4,10 @@ Every change, newest first: date, what changed, the app it came from.
 
 - 2026-12-22: hardening.md, busy flags: the reference names `ClearOnDrop::try_begin`, which sets the flag and
   guards it in one step (the `swap` plus guard DataBee and Daybook write by hand). From Burrow.
+- 2026-12-22: ux.md Stable controls: push buttons show no hover, the default action is the only filled
+  button and a destructive one is red text, also in sheets at the regular height. From Burrow's review of the
+  apps' button overrides (DataBee and Hamster tinted and filled, Launcher and Claude Manager made sheet
+  buttons taller); `.spacer`, `.grow-text` and the skeleton moved into `@burrow/ui`.
 - 2026-12-22: menus-in-the-page: a menu row that does what a command does is built from that command
   (`@burrow/ui` `itemCommands`), the row shows its key, and a title is written once. From Launcher, whose
   right-click menu had lost Open Database; Claude Manager, Hamster and DataBee had the same drift.

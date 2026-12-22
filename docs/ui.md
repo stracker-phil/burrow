@@ -22,7 +22,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | A sidebar, its rows and sections | `Sidebar`, `SidebarRow`, `SidebarSection` |
 | A filter or search field | `SearchField` (`SettingsFilter` in Settings) |
 | A splitter between panes | `Splitter`, `usePaneSize` |
-| A view with nothing in it; one that failed to load | `EmptyState`, `InlineAlert` |
+| A view with nothing in it; one that failed to load; its first load | `EmptyState`, `InlineAlert`, `Skeleton` |
 | A section that folds | `Disclosure` |
 | Back and Forward | `HistoryButtons`, `visit`, `stepBack`, `stepForward` |
 | A list's arrow keys; scrolling a row into view | `useListKeys`, `revealIn` |
@@ -50,7 +50,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | TanStack Query defaults, invalidation | `createQueryClient`, `invalidate`, `catchUpOnShow` (`@burrow/ui/query`) |
 | Test setup, a mocked `api`, Rust's events, a pop-up button in a test | `resetWindowState`, `installDomStubs`, `mockApi`, `createEventHub`, `choosePopUp` (`@burrow/ui/testing`) |
 | The style, palette, contrast and Tauri-import checks | `readSources`, `colorLiteralProblems`, `paletteProblems`, `scrollRuleProblemsIn`, `paletteColors`, `tauriImportOffenders` (`@burrow/ui/testing`) |
-| A spinning icon | the `.spin` class |
+| A spinning icon; a row's free room, a text that ends in "…" | the `.spin`, `.spacer`, `.grow-text` classes |
 
 ## Conventions
 
@@ -140,9 +140,8 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `.keycap` | One key of a shortcut |
 | `.scroller`, `.scroller--x`, `.scroller--bare` | The one scroll box, see Scroll boxes |
 | `.keycaps` | A row of key caps (`KeyCaps`) |
-| `.visually-hidden`, `.mono` | Utilities |
+| `.visually-hidden`, `.mono`, `.spin`, `.spacer`, `.grow-text` | Utilities: read by VoiceOver only; the monospace font; an icon turning once per `--motion-spin` (a spinner, a sync arrow); in a row, the free room (`.spacer`) or a text that takes it and ends in "…" (`.grow-text`) |
 | `[data-flash]`, `[data-motion-off]`, `[data-restyling]`, `:root[data-window-blurred]` | State attributes: a row's accent wash (`useFlash`; held, not faded, under reduced motion), transitions off for an element and its children, transitions off while the look switches (`applyLook`), the window is not key (`trackWindowFocus`) |
-| `.visually-hidden`, `.mono`, `.flash`, `.spin`, `.motion-off`, `.restyling` | Utilities; `.spin` turns an icon (a spinner, a sync arrow) once per `--motion-spin` |
 
 ## Motion (`motion/`)
 
@@ -473,6 +472,7 @@ nonce, which Tauri does not.
 | `SidebarRow` | One sidebar row: icon, ellipsized label, trailing count (a number shows as a pill that keeps its size) or key cap. The selected row is `aria-current="page"`, the one marker the family uses; hover and selection change colors only. Its height and selected fill are `--sidebar-row-h`, `--sidebar-selected` and `--sidebar-selected-text` (the accent where the app wants it) | `label`, `onSelect`, `icon?`, `trailing?`, `selected?`, `dimmed?` (faint, still selectable), `onContextMenu?`, `title?`, `attributes?` |
 | `SidebarSection` | A titled group of sidebar rows (`role="group"` named by the title) | `title`, `children`, `action?` (beside the title: an add button) |
 | `SearchField` | A search or filter field: a leading icon and a bare input in one frame. The first Escape clears it; with nothing to clear Escape is the window's. `SettingsFilter` is one | `value`, `onChange`, `label` (also the placeholder), `placeholder?`, `icon?` (`null` for none), `onEnter?(value, backwards)` (↩, ⇧↩), `status?` (at the end, "3 of 12"), `inputRef?`, `className?`, `attributes?` |
+| `Skeleton` | A view's first load: blank for `--motion-delay`, then bars that fade in and breathe (still under reduced motion), so a fast load shows nothing; a `status` VoiceOver reads. Only at launch: later loads keep the previous view | `lines?` (3), `compact?`, `label?` ("Loading…") (`SkeletonProps`) |
 | `EmptyState` | A view or list with nothing to show yet, centered in its place, fading in | `title`, `text?`, `icon?`, `children?` (its one action) |
 | `Disclosure` | A titled section whose body folds: the head is one button with `aria-expanded`, the chevron turns, the section glides to its new height. Controlled; remembering the fold is the app's | `title`, `open`, `onToggle(open)`, `children`, `aside?` (at the head's end, outside the toggle), `attributes?` |
 | `HistoryButtons` | Back and Forward: each runs its page command and shows its key in the tooltip (`data-command`); a button with nowhere to go stays in place, disabled | `back`, `forward` (command ids), `canBack`, `canForward`, `texts: { back, forward }` (`HistoryButtonsTexts`) |
