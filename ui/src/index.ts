@@ -51,6 +51,8 @@ export { InlineText, type InlineTextProps } from "./inline/InlineText";
 export { InlineAlert, type InlineAlertProps } from "./alert/InlineAlert";
 export { useLaunchEvents, type LaunchEventsOptions, type LaunchStage } from "./launch/useLaunchEvents";
 export { createRequestHelpers, type RequestHelperOptions, type RequestHelpers } from "./requests/requests";
+export { createErrorReader, type AppError, type AppErrorField } from "./requests/appError";
+export { createErrorReporting, type ErrorReporting, type ErrorReportingOptions, type ErrorReportingTexts } from "./requests/errorReporting";
 export {
   setTimeLocale,
   shortWhen,

@@ -95,6 +95,10 @@ release collects under **Unreleased**.
   `scrollRuleProblemsIn`, `tauriImportOffenders`); the OKLCH contrast audit (`paletteColors`, `rgbToOklch`,
   `oklchToRgb`, `mixOklch`). Repository: a check that every module with window state is reset by
   `resetWindowState`.
+- `@burrow/ui`: `createErrorReader(kinds, fallback)` builds an app's `toAppError` (`AppError`,
+  `AppErrorField`, the shape of `burrow-core`'s error JSON); `createErrorReporting({ readError, log })`: the
+  error toast that records the kind and logs `label (kind)`, never the message, with the request helpers and
+  `reportUncaught` for `useWindowErrors`.
 
 ### Behavior changes
 

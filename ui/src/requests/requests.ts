@@ -21,9 +21,8 @@ export interface RequestHelpers {
   refusalOf: (error: unknown, failure: string) => string;
 }
 
-/** The app's helpers for calls whose failure is shown, built once from how its errors read. */
-export function createRequestHelpers({ messageOf, fieldMessageOf, report = (text) => void toast("error", text) }: RequestHelperOptions): RequestHelpers {
-  const fail = (error: unknown, failure: string) => report(`${failure}: ${messageOf(error)}`);
+/** The helpers around one way of showing a failure. */
+export function helpersAround(fail: RequestHelpers["fail"], fieldMessageOf?: (error: unknown) => string | null): RequestHelpers {
   return {
     fail,
     attempt: <T>(call: Promise<T>, failure: string) =>
@@ -46,4 +45,9 @@ export function createRequestHelpers({ messageOf, fieldMessageOf, report = (text
       return failure;
     },
   };
+}
+
+/** The app's helpers for calls whose failure is shown, built once from how its errors read. */
+export function createRequestHelpers({ messageOf, fieldMessageOf, report = (text) => void toast("error", text) }: RequestHelperOptions): RequestHelpers {
+  return helpersAround((error, failure) => report(`${failure}: ${messageOf(error)}`), fieldMessageOf);
 }
