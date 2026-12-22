@@ -88,6 +88,8 @@ release collects under **Unreleased**.
   cut with `…`.
 - `burrow-core`: `JsonFile` reads a file with a UTF-8 byte order mark in front.
 - `burrow-core`: a `RotatingLog` rotation removes files numbered past `keep`, left by a larger `keep` before.
+- `burrow-core` `no_network`: `dependency_names` names a renamed dependency by its package and reads a section
+  header followed by a comment, so `declared_network_dependencies` sees both.
 
 ### Behavior changes
 

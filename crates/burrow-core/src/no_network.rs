@@ -58,27 +58,52 @@ fn banned<'a>(extra: &'a [&'a str]) -> impl Iterator<Item = &'a str> {
     NETWORK_CRATES.iter().chain(extra).copied()
 }
 
-/// Every dependency name a `Cargo.toml` text declares, in any `*dependencies` section.
+/// Every dependency a `Cargo.toml` text declares, in any `*dependencies` section, by its package name: a
+/// renamed one (`http = { package = "reqwest" }`) by the package it renames.
 pub fn dependency_names(manifest: &str) -> Vec<String> {
     let mut in_dependencies = false;
+    let mut in_dependency_table = false;
     let mut names = Vec::new();
     for line in manifest.lines().map(str::trim) {
         if let Some(header) = line.strip_prefix('[') {
+            let header = header.split('#').next().unwrap_or_default().trim_end();
             let header = header.trim_end_matches(']');
             in_dependencies = header.ends_with("dependencies");
+            in_dependency_table = false;
             if let Some((_, name)) = header.split_once("dependencies.") {
                 names.push(name.to_string());
+                in_dependency_table = true;
             }
             continue;
         }
-        if in_dependencies
-            && !line.starts_with('#')
-            && let Some((name, _)) = line.split_once('=')
-        {
-            names.push(name.trim().trim_matches('"').to_string());
+        if line.starts_with('#') {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let key = key.trim().trim_matches('"');
+        if in_dependency_table && key == "package" {
+            if let (Some(name), Some(package)) = (names.last_mut(), quoted(value)) {
+                *name = package.to_string();
+            }
+        } else if in_dependencies {
+            names.push(package_of(value).unwrap_or(key).to_string());
         }
     }
     names
+}
+
+/// The `package` an inline table names: `{ package = "reqwest", version = "0.12" }`.
+fn package_of(value: &str) -> Option<&str> {
+    let (_, after) = value.split_once("package")?;
+    quoted(after.trim_start().strip_prefix('=')?)
+}
+
+/// The first double-quoted string in `text`.
+fn quoted(text: &str) -> Option<&str> {
+    let (_, rest) = text.split_once('"')?;
+    rest.split_once('"').map(|(inside, _)| inside)
 }
 
 /// The network crates in the resolved tree of normal dependencies for Apple Silicon with every feature of
@@ -248,6 +273,30 @@ extra = []
             dependency_names(manifest),
             ["serde", "quoted", "log", "tempfile"]
         );
+    }
+
+    #[test]
+    fn a_renamed_dependency_is_named_by_its_package() {
+        let manifest = r#"
+[dependencies]
+http = { package = "reqwest", version = "0.12" }
+plain = "1"
+
+[dependencies.client]
+package = "ureq"
+version = "3"
+"#;
+
+        assert_eq!(dependency_names(manifest), ["reqwest", "plain", "ureq"]);
+        assert_eq!(declared(manifest), ["reqwest", "ureq"]);
+    }
+
+    #[test]
+    fn a_section_header_with_a_comment_still_opens_its_section() {
+        let manifest =
+            "[package]\nname = \"demo\"\n\n[dependencies] # the app's own\nhyper = \"1\"\n";
+
+        assert_eq!(dependency_names(manifest), ["hyper"]);
     }
 
     #[test]
