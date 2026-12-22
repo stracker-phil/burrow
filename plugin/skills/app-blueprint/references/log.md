@@ -10,6 +10,9 @@ Every change, newest first: date, what changed, the app it came from.
   owner's decisions in Burrow's library review (two windows overwrote each other; ⇧⌘. never matched).
 - 2026-12-22: motion-and-stable-controls and ux.md: `.motion-off` and `window-blurred` are the attributes
   `data-motion-off` and `data-window-blurred`, as `@burrow/ui` 0.14 sets them (ADR 0010). From Burrow.
+- 2026-12-22: ux.md → Overlays: a sheet no longer closes on a scrim press by default (Burrow's `Modal`
+  `dismissOnScrim` defaults to false); popovers, menus and the palette still close on an outside press; a
+  toast's time stands still while it is read. From the owner's decision in Burrow's library review.
 - 2026-12-20: hardening.md, every-debounce-has-a-maximum-wait: the reference names `burrow-core`
   `watch::FolderWatch::start` (`MAX_WAIT`), which Daybook now uses, instead of its gone `vault/watch.rs`.
   From Daybook.
