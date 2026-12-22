@@ -85,7 +85,9 @@ pub trait SecretStore: Send + Sync {
 
 const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
 
-/// Generic passwords in the login Keychain under one service name.
+/// Generic passwords in the login Keychain under one service name. Every call blocks, as long as macOS
+/// waits for the owner to allow access, so it runs off the main thread and off async workers
+/// (`spawn_blocking`).
 #[derive(Debug, Clone)]
 pub struct Keychain {
     service: String,
