@@ -161,6 +161,9 @@ release collects under **Unreleased**.
   row close it; a searching menu's field names the highlighted row (`aria-activedescendant`). Check: hover
   a row with a submenu, press ↑; the submenu closes.
 - `MenuHost` registers its menu as overlay kind `"menu"`, no longer `"popover"`.
+- `lenient`, `lenient_or`, `lenient_list` log an ignored value by the field's type and the error's category,
+  no longer by serde's message, which quoted the value. Check: put a word into a numeric settings field; the
+  log line names the type only.
 
 ### Migration
 

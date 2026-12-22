@@ -5,8 +5,6 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 
-use crate::log_text::sanitize_log_text;
-
 /// `#[serde(deserialize_with = "lenient")]`: the type's default when the field's value doesn't parse (a
 /// typo, a retired variant, the wrong type). A missing field still needs `#[serde(default)]`.
 pub fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -27,7 +25,7 @@ where
 {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_else(|e| {
-        warn_ignored("a value", &e);
+        warn_ignored::<T>("a value", &e);
         fallback
     }))
 }
@@ -48,17 +46,19 @@ where
         .into_iter()
         .filter_map(|entry| {
             T::deserialize(entry)
-                .inspect_err(|e| warn_ignored("a list entry", e))
+                .inspect_err(|e| warn_ignored::<T>("a list entry", e))
                 .ok()
         })
         .collect())
 }
 
-/// The file is the owner's to edit, so the error's text is outside text.
-fn warn_ignored(what: &str, error: &serde_json::Error) {
+/// Names the field's type and the error's category, never serde's text: it quotes the value, which may be
+/// anything the owner typed into the file (a token pasted into the wrong field).
+fn warn_ignored<T>(what: &str, error: &serde_json::Error) {
     log::warn!(
-        "Ignoring {what} that doesn't fit: {}",
-        sanitize_log_text(&error.to_string())
+        "Ignoring {what} that doesn't fit {} ({:?})",
+        std::any::type_name::<T>(),
+        error.classify()
     );
 }
 
