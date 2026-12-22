@@ -18,7 +18,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | A sheet; a form in a sheet; a labelled field with its error line | `Modal`, `SheetForm`, `FormField` with `fieldErrors` |
 | A menu, a context menu, a pop-up button | `openMenu`, `openContextMenu`, `PopUpButton` |
 | A popover under a button | `Popover` |
-| A command palette, its prefixes, the Settings pages in it | `Palette`, `parsePrefix`, `settingsPaletteRows` |
+| A command palette, its prefixes, the menus' commands and the Settings pages in it | `Palette`, `parsePrefix`, `menuPaletteRows`, `settingsPaletteRows` |
 | A sidebar, its rows and sections | `Sidebar`, `SidebarRow`, `SidebarSection` |
 | A filter or search field | `SearchField` (`SettingsFilter` in Settings) |
 | A splitter between panes | `Splitter`, `usePaneSize` |
@@ -345,6 +345,7 @@ them and owns the keys.
 | `PaletteRow` | `id` (unique among the rows shown), `title`, `note?` (muted, after the title), `detail?`, `meta?` (a node at the right, before the keys), `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?` (a check in a slot at the row's end, which every row keeps once one row is checkable), `disabled?`, `content?` (a node in place of the title area for a rich row; `title` stays its name), `attributes?` (`data-*` on the row) |
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
 | `parsePrefix(text, prefixes)` → `{ prefix, query }` | The prefix the text starts with (`PalettePrefix`: `char`, `mode`, `label`, `placeholder`, the app's list) or null, and the trimmed query after it |
+| `menuPaletteRows(commands, { leaveOut?, keep? })` | One `MenuPaletteRow` per `MenuCommand` Rust sends (`Plan::commands()`: `menu`, `label`, `command`, `key` in the stored form, `enabled`, `checked` for a check item), in menu order: the label as the title, the menu as the detail, the key as key caps, a check item as an option; `command` is what the app runs. `keep` chooses the rows (the enabled commands without it; an app whose page commands check themselves keeps those too), `leaveOut` drops ids (the palette's own command) (`MenuPaletteRowsOptions`) |
 | `settingsPaletteRows(pages, { title?, skipRowsOf? })` | One `SettingsPaletteRow` per Settings page (`Settings: Appearance`, `page` the id to open), its keywords and rows' titles in `detail` so a row's name finds its page; the rows of `skipRowsOf` (`["shortcuts"]`) are not searched (`SettingsPaletteRowsOptions`) |
 | `PaletteRunEvent` | The click or key press that ran a row, handed to `onRun` (`event.metaKey` for ⌘↩) |
 | `PaletteTexts` | `label`, `placeholder`, `empty` |

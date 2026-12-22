@@ -151,6 +151,10 @@ release collects under **Unreleased**.
   hotkeys)`, refusing a bad, ⌘-less or doubled key before anything changes and returning the keys another app
   holds as `HotkeyError`s the app can show; none registered in a debug build (from Launcher, Daybook and
   TimeTracker).
+- `burrow-tauri`: `Plan::commands()` → `MenuCommand { menu, label, command, key, enabled, checked }`, the
+  menus' commands for the palette with the key in the stored form; `@burrow/ui`: `menuPaletteRows(commands)`
+  builds the palette's rows from them (from Taskboard, Claude Manager, Launcher and TimeTracker, whose
+  `MenuCommand`s carried the key in three notations).
 
 ### Behavior changes
 

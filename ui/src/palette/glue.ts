@@ -1,3 +1,4 @@
+import { chordLabel } from "../keys/chord";
 import type { SettingsPage } from "../settings/pages";
 import type { PaletteRow } from "./rows";
 
@@ -35,4 +36,49 @@ export function settingsPaletteRows(pages: readonly SettingsPage[], { title = "S
     const detail = [...(page.keywords ?? []), ...rows.map((row) => row.title)].join(", ");
     return { id: `settings:${page.id}`, page: page.id, title: `${title}: ${page.title}`, ...(detail ? { detail } : {}) };
   });
+}
+
+/** A command of the menus, as `burrow_tauri::menu::MenuCommand` crosses IPC (`Plan::commands()`). */
+export interface MenuCommand {
+  /** The title of the bar's menu that holds the item. */
+  menu: string;
+  label: string;
+  command: string;
+  /** The key the command has now, in the stored form (`Mod+Shift+K`). */
+  key: string | null;
+  enabled: boolean;
+  /** A check item's state; absent for an item that is no checkbox. */
+  checked?: boolean;
+}
+
+/** A palette row that runs a menu command; `command` is what the app runs. */
+export interface MenuPaletteRow extends PaletteRow {
+  command: string;
+  menu: string;
+}
+
+export interface MenuPaletteRowsOptions {
+  /** Commands with no row (the item that opens the palette). */
+  leaveOut?: readonly string[];
+  /** Which commands get a row; the enabled ones without it. */
+  keep?: (command: MenuCommand) => boolean;
+}
+
+/** One palette row per menu command, in menu order: the label as the title, its menu as the detail, the key as
+ *  key caps, a check item's state as an option. */
+export function menuPaletteRows(commands: readonly MenuCommand[], { leaveOut = [], keep = (command) => command.enabled }: MenuPaletteRowsOptions = {}): MenuPaletteRow[] {
+  return commands
+    .filter((command) => !leaveOut.includes(command.command) && keep(command))
+    .map((command) => {
+      const keys = chordLabel(command.key);
+      return {
+        id: command.command,
+        command: command.command,
+        menu: command.menu,
+        title: command.label,
+        detail: command.menu,
+        ...(keys ? { keys } : {}),
+        ...(command.checked !== undefined ? { checked: command.checked } : {}),
+      };
+    });
 }

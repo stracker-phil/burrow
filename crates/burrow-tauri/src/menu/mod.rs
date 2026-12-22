@@ -18,6 +18,7 @@
 mod bar;
 mod build;
 mod keys;
+mod palette;
 mod plan;
 mod shortcuts;
 mod spec;
@@ -26,6 +27,7 @@ mod update;
 pub use bar::{MenuBar, Turn};
 pub use build::about_metadata;
 pub use keys::{KeyOverrides, accelerator, effective_binding, menu_accelerator};
+pub use palette::MenuCommand;
 pub use plan::{
     Plan, PlanOptions, PlannedEntry, PlannedItem, PlannedMenu, PlannedSubmenu, plan, plan_with,
 };

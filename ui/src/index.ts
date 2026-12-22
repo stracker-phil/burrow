@@ -100,7 +100,7 @@ export { PanelCaption, PanelList, PanelOption, type PanelListProps, type PanelOp
 export { PanelFooter, PanelHintItem, type PanelFooterProps, type PanelHint } from "./panel/PanelFooter";
 export { useTabTrap } from "./panel/useTabTrap";
 export type { PaletteRow, PaletteRunEvent, PaletteSection } from "./palette/rows";
-export { parsePrefix, settingsPaletteRows, type PalettePrefix, type SettingsPaletteRow, type SettingsPaletteRowsOptions } from "./palette/glue";
+export { menuPaletteRows, parsePrefix, settingsPaletteRows, type MenuCommand, type MenuPaletteRow, type MenuPaletteRowsOptions, type PalettePrefix, type SettingsPaletteRow, type SettingsPaletteRowsOptions } from "./palette/glue";
 export { Popover, type PopoverProps } from "./popover/Popover";
 export { copyWithToast } from "./toasts/copyWithToast";
 export { Toasts, type ToastTexts } from "./toasts/Toasts";

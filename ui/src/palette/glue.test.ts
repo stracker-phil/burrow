@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePrefix, settingsPaletteRows, type PalettePrefix, type SettingsPage } from "../index";
+import { menuPaletteRows, parsePrefix, settingsPaletteRows, type MenuCommand, type PalettePrefix, type SettingsPage } from "../index";
 
 const PREFIXES: PalettePrefix<"commands" | "recipes">[] = [
   { char: ">", mode: "commands", label: "Commands", placeholder: "Run a menu command" },
@@ -47,6 +47,33 @@ describe("settingsPaletteRows", () => {
       ["Einstellungen: Sync", undefined],
       ["Einstellungen: Shortcuts", "Zoom In"],
       ["Einstellungen: About", undefined],
+    ]);
+  });
+});
+
+const COMMANDS: MenuCommand[] = [
+  { menu: "File", label: "New Recipe", command: "recipe:new", key: "Mod+N", enabled: true },
+  { menu: "File", label: "Delete Recipe", command: "recipe:delete", key: "Mod+Backspace", enabled: false },
+  { menu: "View", label: "Command Palette…", command: "palette:open", key: "Mod+K", enabled: true },
+  { menu: "View", label: "Sidebar", command: "view:sidebar", key: null, enabled: true, checked: true },
+  { menu: "View", label: "Compact Rows", command: "view:compact", key: null, enabled: true, checked: false },
+];
+
+describe("menuPaletteRows", () => {
+  it("gives one row per enabled command in menu order, its menu as the detail and its key as key caps", () => {
+    expect(menuPaletteRows(COMMANDS)).toEqual([
+      { id: "recipe:new", command: "recipe:new", menu: "File", title: "New Recipe", detail: "File", keys: "⌘N" },
+      { id: "palette:open", command: "palette:open", menu: "View", title: "Command Palette…", detail: "View", keys: "⌘K" },
+      { id: "view:sidebar", command: "view:sidebar", menu: "View", title: "Sidebar", detail: "View", checked: true },
+      { id: "view:compact", command: "view:compact", menu: "View", title: "Compact Rows", detail: "View", checked: false },
+    ]);
+  });
+
+  it("leaves out the commands it is told to and keeps the ones the app chooses", () => {
+    const rows = menuPaletteRows(COMMANDS, { leaveOut: ["palette:open"], keep: (command) => command.menu === "File" });
+    expect(rows.map((row) => [row.command, row.title])).toEqual([
+      ["recipe:new", "New Recipe"],
+      ["recipe:delete", "Delete Recipe"],
     ]);
   });
 });
