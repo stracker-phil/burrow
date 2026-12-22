@@ -316,8 +316,8 @@ scheme or hue name beyond `light`, `dark` and the accent `system`; the palettes 
 app's. While either changes, `<html>` carries `data-restyling` for one frame, so no color is caught mid-transition.
 
 ```ts
-applyAppearance();                                   // each window's entry file, before the first render
-useAppearance(settings?.appearance, settings?.accent);   // the window root, once settings are loaded
+applyRememberedAppearance();                         // each window's entry file, before the first render
+useAppearance(settings?.appearance, settings?.accent);   // the window root; undefined while loading
 ```
 
 | Export | Does |
@@ -325,7 +325,9 @@ useAppearance(settings?.appearance, settings?.accent);   // the window root, onc
 | `Appearance`, `SchemePerMode`, `SchemeChoice` | The scheme setting: `"system" \| "light" \| "dark"`, or `{ light, dark }` with the app's own scheme names for each macOS mode |
 | `applyAppearance(scheme?, accent?)` | Resolves the setting for the current macOS mode and applies it; without arguments, Automatic with the system accent |
 | `followAppearance(scheme?, accent?)` | Applies it and again whenever macOS switches mode; returns the stop function. For a window without React |
-| `useAppearance(scheme?, accent?)` | The same as a hook for a window root, before paint |
+| `useAppearance(scheme?, accent?)` | The same as a hook for a window root, before paint. A loaded `scheme` is remembered for the next window; while `scheme` is undefined (the settings are loading) the remembered look stays |
+| `applyRememberedAppearance(scheme?, accent?)` | The look the last window remembered, else the given defaults, applied before the first render, so a window with a stored Dark scheme or another accent never paints the defaults first |
+| `rememberAppearance(scheme, accent?)`, `rememberedAppearance()`, `RememberedAppearance` | Keep and read that look (`localStorage`, per app); for a window without React that follows the settings itself |
 | `resolveScheme(choice, systemDark)`, `systemIsDark()` | The scheme name for a mode, for previews and code outside CSS |
 | `applyLook(scheme, accent?)` | Sets an already resolved scheme and accent, under the `data-restyling` guard |
 | `applyTextSize({ ui, data })` | Sets `--ui-font-size` and `--data-font-size` in px for a Text size setting; the size table is the app's |

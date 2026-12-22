@@ -85,6 +85,8 @@ release collects under **Unreleased**.
 - `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
 - `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
+- `applyRememberedAppearance`, `rememberAppearance`, `rememberedAppearance`, `RememberedAppearance`: a new
+  window paints the look the settings chose, not the defaults first; `useAppearance` remembers it.
 
 ### Behavior changes
 
@@ -118,6 +120,10 @@ release collects under **Unreleased**.
 - Reduced motion: the switch knob no longer glides and `rise-in` (menus, popovers, sheets, the palette) only
   fades; a flashed row (`data-flash`) and a found Settings row keep their wash for `--motion-highlight` and
   drop it at once instead of showing nothing. Check: turn on Reduce motion, toggle a switch, open a menu.
+- `useAppearance` remembers the loaded scheme and accent in `localStorage` (`burrow.appearance`) and keeps the
+  remembered look while its `scheme` is undefined, where it applied Automatic. Check: set Dark and an accent,
+  open a second window: no light frame. Taskboard, Hamster and TimeTracker can swap `applyAppearance()` in
+  their entry files for `applyRememberedAppearance()` with the same arguments.
 
 ### Migration
 

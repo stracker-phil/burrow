@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   applyAppearance,
   applyLook,
+  applyRememberedAppearance,
   applyTextSize,
   followAppearance,
+  rememberAppearance,
+  rememberedAppearance,
   resolveScheme,
   SYSTEM_ACCENT,
   systemIsDark,
@@ -62,6 +65,7 @@ afterEach(() => {
   delete root.dataset.accent;
   root.removeAttribute("data-restyling");
   root.removeAttribute("style");
+  localStorage.clear();
 });
 
 describe("resolveScheme", () => {
@@ -170,6 +174,57 @@ describe("applyAppearance", () => {
     expect(() => applyAppearance()).not.toThrow();
     expect(root.dataset.scheme).toBe("light");
   });
+});
+
+describe("remembered appearance", () => {
+  it("is null while nothing was remembered", () => {
+    expect(rememberedAppearance()).toBeNull();
+  });
+
+  it("gives back a remembered setting with a scheme per mode", () => {
+    rememberAppearance("dark", "purple");
+
+    expect(rememberedAppearance()).toEqual({ scheme: { light: "dark", dark: "dark" }, accent: "purple" });
+  });
+
+  it("applies the remembered look before the settings arrive", () => {
+    rememberAppearance({ light: "paper", dark: "midnight" }, "teal");
+    dark = true;
+
+    applyRememberedAppearance();
+
+    expect(root.dataset.scheme).toBe("midnight");
+    expect(root.dataset.accent).toBe("teal");
+  });
+
+  it("resolves a remembered Automatic by the current macOS mode", () => {
+    rememberAppearance("system");
+    dark = true;
+
+    applyRememberedAppearance();
+
+    expect(root.dataset.scheme).toBe("dark");
+    expect(root.dataset.accent).toBe(SYSTEM_ACCENT);
+  });
+
+  it("applies the given defaults while nothing was remembered", () => {
+    applyRememberedAppearance({ light: "paper", dark: "midnight" }, "gold");
+
+    expect(root.dataset.scheme).toBe("paper");
+    expect(root.dataset.accent).toBe("gold");
+  });
+
+  it.each(["not json", JSON.stringify({ scheme: "dark" }), JSON.stringify({ scheme: { light: "", dark: "x" }, accent: "a" })])(
+    "ignores a stored value that does not read (%s)",
+    (stored) => {
+      localStorage.setItem("burrow.appearance", stored);
+
+      applyRememberedAppearance();
+
+      expect(rememberedAppearance()).toBeNull();
+      expect(root.dataset.scheme).toBe("light");
+    },
+  );
 });
 
 describe("followAppearance", () => {

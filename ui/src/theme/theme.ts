@@ -63,6 +63,48 @@ export function applyAppearance(scheme: SchemeChoice = "system", accent: string 
   applyLook(resolveScheme(scheme, systemIsDark()), accent);
 }
 
+/** The look a window applied from the app's settings, kept for the next window's first paint. */
+export interface RememberedAppearance {
+  scheme: SchemePerMode;
+  accent: string;
+}
+
+/** localStorage is per app (one origin per app) and synchronous, so a new window reads it before its first
+ *  paint, long before the settings arrive over IPC. */
+const REMEMBERED_KEY = "burrow.appearance";
+
+/** Keeps a scheme setting and accent for the next window's first paint; `useAppearance` calls it with the
+ *  loaded settings. */
+export function rememberAppearance(scheme: SchemeChoice, accent: string = SYSTEM_ACCENT): void {
+  const look: RememberedAppearance = { scheme: perMode(scheme), accent };
+  try {
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify(look));
+  } catch {
+    // No storage (a locked-down webview): the next window paints the defaults first, as without it.
+  }
+}
+
+const isName = (value: unknown): value is string => typeof value === "string" && value !== "";
+
+/** The look `rememberAppearance` kept, or null when there is none or it does not read. */
+export function rememberedAppearance(): RememberedAppearance | null {
+  try {
+    const look = JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? "null") as Partial<RememberedAppearance> | null;
+    if (!look || !isName(look.scheme?.light) || !isName(look.scheme?.dark) || !isName(look.accent)) return null;
+    return { scheme: { light: look.scheme.light, dark: look.scheme.dark }, accent: look.accent };
+  } catch {
+    return null;
+  }
+}
+
+/** Applies the look the last window remembered, else the given defaults: in a window's entry file before the
+ *  first render, so a window opened with a stored Dark scheme or a purple accent never paints the defaults
+ *  first. */
+export function applyRememberedAppearance(scheme: SchemeChoice = "system", accent: string = SYSTEM_ACCENT): void {
+  const remembered = rememberedAppearance();
+  applyAppearance(remembered?.scheme ?? scheme, remembered?.accent ?? accent);
+}
+
 /** Applies a scheme setting now and again whenever macOS switches mode; returns the function that stops
  *  following. For windows without React, or before it mounts. */
 export function followAppearance(scheme: SchemeChoice = "system", accent: string = SYSTEM_ACCENT): () => void {
