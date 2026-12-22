@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-22: menus-in-the-page: a menu row that does what a command does is built from that command
+  (`@burrow/ui` `itemCommands`), the row shows its key, and a title is written once. From Launcher, whose
+  right-click menu had lost Open Database; Claude Manager, Hamster and DataBee had the same drift.
 - 2026-12-20: hardening.md, every-debounce-has-a-maximum-wait: the reference names `burrow-core`
   `watch::FolderWatch::start` (`MAX_WAIT`), which Daybook now uses, instead of its gone `vault/watch.rs`.
   From Daybook.

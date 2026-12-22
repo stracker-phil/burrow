@@ -79,7 +79,8 @@ text; optional 18px icon, hint or key (`--text-muted`), check or ›; the highli
 `--menu-highlight` (the accent), as in a macOS menu; disabled `--text-muted`, destructive `--danger-text`; caps caption; hairline between groups. Opens at the mouse or under its button, flips, then
 shifts inside the window. Closes on Esc, outside press, scroll, blur, resize or a choice; focus returns; a
 second press on the button closes. Keys: ↑↓ wrapping, Home/End, ↩/Space, letters jump, →/← submenus;
-command keys are off while a menu has focus. Long lists get a search field. ARIA `menu`/`menuitem`/
+command keys are off while a menu has focus. A row that runs a command is built from it and shows its key
+(`itemCommands`). Long lists get a search field. ARIA `menu`/`menuitem`/
 `menuitemradio`/`menuitemcheckbox`.
 
 ## Tooltips (`tooltip-host`)

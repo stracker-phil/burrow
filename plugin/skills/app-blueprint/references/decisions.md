@@ -571,10 +571,19 @@ options and recording which. **Optional** capabilities are adopted only when the
   the open menu, `MenuHost` (once per window) draws it, `openMenu`/`openContextMenu` open it. It behaves
   like a macOS menu (placement at the mouse or under the button, Esc/outside/scroll/blur close, arrow and
   letter keys, submenus, focus return, ARIA roles); short choices are inline checked groups; a `PopUpButton`
-  (TT) replaces `<select>`. The menu bar and tray stay native.
-- **Why:** One look and keyboard behavior that follows the palettes and is testable.
-- **Rejected:** Native menus with custom icons (no captions, tiles or palette colors; IPC per menu).
-- **Reference:** `@burrow/ui` `MenuHost`, `openMenu`, `openContextMenu`, `PopUpButton`; `ux.md` → Menus.
+  (TT) replaces `<select>`. The menu bar and tray stay native. A menu row that does what a command does is
+  built from that command: an action on an item is declared once (`itemCommands`: title, `when(item)`,
+  `run(item)`), and the page commands on the current item and every menu on a clicked item come from that
+  table, the row with the command's key (`keys`, following rebinding). The menu owns only the order, labels
+  by state (Unstar), submenus and `danger`; a command's title is written once, in Rust or in the page.
+- **Why:** One look and keyboard behavior that follows the palettes and is testable. Rows written beside
+  their commands drifted in four apps: a missing Open Database, Remove hidden where the command allowed it,
+  "Close Year…" against "Close Tax Year…", no keys in any right-click menu.
+- **Rejected:** Native menus with custom icons (no captions, tiles or palette colors; IPC per menu); a
+  right-click menu with its own texts, conditions and runs; selecting the clicked row first so the current
+  item's command applies (the menu then changes the selection).
+- **Reference:** `@burrow/ui` `MenuHost`, `openMenu`, `openContextMenu`, `PopUpButton`, `itemCommands`;
+  `ux.md` → Menus.
 
 ### palette-runs-the-menus (Core)
 - **Decision:** ⌘K opens a command palette that lists every enabled menu-bar item from the same `MENUS`
