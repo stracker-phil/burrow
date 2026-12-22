@@ -40,7 +40,7 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`⇧�
 | Commands (D5) | `commands/`, `menu/` and the keybindings file move to the bus |
 | Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset`; a sheet closes on a scrim press only with `dismissOnScrim` |
 | Toasts, confirm | store fields go; a `toast()` wrapper logs errors |
-| Tests | reset the package's state in `test-setup.ts` |
+| Tests | `resetWindowState()` and `installDomStubs()` in `test-setup.ts` |
 | Rust | `pub use` re-exports for `lock`, `json_file`, `log_text`; `From<SaveError>`; the no-network test calls the helper |
 
 **Launcher, Daybook, DataBee**
@@ -49,11 +49,11 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`⇧�
 |---|---|---|---|
 | Fits as is | segmented, pop-up, tooltip, rank, theme, query client, confirm, toasts, menus, page commands, Settings blocks and shell, the bus, IPC, instance, `json_file`, `lock` | the same without Query; `json_store`, keybindings (one `KeyEdit` per change), `PendingReplies`, `useApiResult`, `useAutosave`; autostart through `plugin_with_debug_agent`, so the debug build keeps its own toggle | the same without Query and the bus, its Stage anchors through `attributes` (`data-*`) on each component; `PendingReplies`, `lenient`, `useApiResult` |
 | Settings | registry sorted into `pages`; `ShortcutsPage` with `Plan::shortcuts` and `check_key`; `onRecordingChange` rests the menu keys | pages get a props wrapper; global hotkeys as a group with `accepts` and `removable={false}`, stored in Burrow's form and handed to the global-shortcut plugin through `accelerator(binding)`, whose text it parses; ⌘F through `focusSettingsSearch` | registry becomes the array builder; `Group list`; fields stop snapping back (D7) |
-| Menu bar | `Item::no_key` for Quit; an override the menu cannot take no longer falls back to the default | paused keys through `plan_with`; keys stay fixed | a key without ⌘ or ⌃ shows after the label, as today |
+| Menu bar | `Item::no_key` for Quit; an override the menu cannot take no longer falls back to the default | paused keys through `MenuBar::plan`; keys stay fixed | a key without ⌘ or ⌃ shows after the label, as today |
 | Store | `try_update`, `open_keeping_dropped` | as is | adds `From<SaveError>` |
 | Theme | as is | two attributes become `data-scheme` (D11), four palette files rekeyed | maps its three settings to a `SchemeChoice` |
 | Palette | `variant="panel"` in its own window | `variant="panel"`; `emptyOnBlank` | `content` rows, `attributes`, ⌘-click through `onRun`'s event |
-| Stays its own | the process port, tray, global shortcut, window frame | the vault precondition as a bus `guard`; tray, hotkeys, secrets, HTTP | the command catalog as bus `meta`; its Stage attributes, `LongList`, the SQL editor |
+| Stays its own | the process port, tray | the vault precondition as a bus `guard`; tray, secrets, HTTP | the command catalog as bus `meta`; its Stage attributes, `LongList`, the SQL editor |
 
 ## Per module
 
@@ -120,11 +120,19 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`⇧�
 | `undo::UndoStack` | Hamster's `db/undo.rs` and TimeTracker's `recordings/undo.rs` become `UndoStack<Entry>` (TimeTracker's `status()` stays in the app); Launcher's `data/undo.rs` moves from `take_undo` (popped before the revert, lost when it fails) to `last_done` + `mark_undone` after the revert worked. Check: a revert that fails stays undoable |
 | `sqlite_file` | Hamster's `restrict_to_owner`, Taskboard's `make_private` (which narrows only after the open) and TimeTracker's 0600 setup call `sqlite_file::make_private` before the driver opens the file; Taskboard's `remove_cache_files` is `sqlite_file::remove` |
 | `notifications` | Daybook's `notify/native.rs` and the mapping in `notify/permission.rs`, and Hamster's `platform/notifications.rs`, go for the feature `notifications` (`ask(false)` in Daybook, `ask(true)` in Hamster); Daybook's `from_name` and launch notice stay. Check in the bundled app: Settings shows the permission macOS reports |
+| `burrow-tauri` `window_frame` | Launcher's `view_state/frame.rs` goes for `FrameMemory` and `restore`; the frame stays in its view-state store, which `save` writes. Another app that remembers a window's place takes the same pair instead of writing its own |
+| `burrow-tauri` `hotkeys` (feature `global-shortcut`) | Launcher's `global_shortcut.rs`, Daybook's `shortcuts/` registration and TimeTracker's `timers/shortcut.rs` go for one `replace(app, hotkeys)` with the app's whole list; the Settings page shows the `HotkeyError`s it returns. A debug build registers nothing, so a test of the installed app's key runs in the release build |
+| `burrow-tauri` `screens` (feature `screens`) | Daybook's `window/display.rs` and TimeTracker's `timers/screen.rs` go for `pointer_screen` and `top_center` |
+| `burrow-core` `dates` (feature `dates`) | Daybook's `locale.rs`, TimeTracker's `calendar/locale.rs`, Hamster's `date.rs` and Claude Manager's `time_format.rs` keep their templates and call `DateLocale`; tests pin a `DateLocale::named(…)` instead of the machine's locale |
+| `burrow-tauri` `folders`, `file_panel` (feature `dialog`), `launch`, `log::page_error`, `window::{set_dock_icon, run_event, bring_to_front}` | each app's `reveal_*` commands, `log_frontend_error` body, `launch_listen` body and run-loop arms in `app.rs` shrink to the call; a save or folder panel awaited through a channel becomes `save_file`/`pick_folder` |
+| `burrow-core` `chosen_paths` | TimeTracker's `save_paths.rs` and DataBee's chosen-path list go for `ChosenPaths`: the panel command `allow`s, the writing command `take`s |
+| `burrow-core` `links` | every app's own URL check in `commands.rs` (Launcher's `links.rs`) goes for `is_web_url`; the `open_url` command keeps its own error text |
+| `burrow-core` `panic_log` | an app's own panic hook goes: `burrow_tauri::log::start` installs `install_hook`. A crate that logs a caught panic reads it with `panic_message` |
 | Status row layout | Hamster's `src/styles/settings.css` override of `.settings-row:has(.settings-status) .settings-row__text` goes |
 
 ## What stays in the apps
 
-- Tied to one app, replaced, or too small to share: Hamster's `write_private_file` and `write_file_atomically` wrappers, the one-line folder reveals.
+- Tied to one app, replaced, or too small to share: Hamster's `write_private_file` and `write_file_atomically` wrappers.
 - The error enum and its kinds: each app keeps its `AppError` and maps Burrow's errors into it with one
   function (`from_burrow_errors!`); only its wire shape is Burrow's (`error_json`).
 - Hamster's `tr!` translations and `journal.jsonl`, `money.rs` and PDFKit; every app's domain pages, IPC

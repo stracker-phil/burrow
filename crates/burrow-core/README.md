@@ -12,7 +12,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 |---|---|
 | (crate root) | `VERSION`: Burrow's version, the tag an app pins |
 | `lock` | `MutexExt`, `RwLockExt`, `CondvarExt`: lock access that survives a poisoned lock; `ClearOnDrop` for busy flags |
-| `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic` and `write_atomic_keeping_mode` (random new temp file, fsync, rename), `write_new` (a file that must not exist yet) |
+| `fs` | `create_private_dir` (0700, tightens an existing folder), `write_atomic` and `write_atomic_keeping_mode` (random new temp file, fsync, rename), `write_new` (a file that must not exist yet), `is_temp_file` |
 | `json_file` | `JsonFile`: a missing file loads the default, a broken one is moved aside to `<name>.<stamp>.corrupt`, a save is atomic and private; `SaveError` for the app to turn into its own error |
 | `json_store` | `JsonStore`: a `JsonFile` with its value in memory; `update` saves before it commits and takes in a change made outside first, `open_read_only` for a second process, `coalescing` for UI state, unknown fields and newer files kept |
 | `error` | `ErrorClass`, `Classified`, `from_burrow_errors!`: Burrow's errors into the app's in one mapping |
@@ -25,7 +25,7 @@ Not here: anything that names a Tauri type (that is `burrow-tauri`), any HTTP cl
 | `lenient` | Serde helpers that load a default for one unreadable field or drop one unreadable list entry |
 | `pending`, `launch` | `PendingReplies` (requests awaiting a reply by id) and `LaunchQueue` (launch messages held until the page listens) |
 | `paths` | `tilde`, `tilde_in`: a path under the home folder as `~/…`, alone or inside a text |
-| `sqlite_file` | `make_private`: a SQLite file and its `-wal` and `-shm` readable by the owner only |
+| `sqlite_file` | `make_private`, `files`, `remove`: a SQLite file and its `-wal` and `-shm` readable by the owner only, named and removed together |
 | `undo` | `UndoStack<T>`: the undo and redo history of one run, bounded |
 | `log_dir` | `prepare`: a private log folder with private log files |
 | `log_file` | `RotatingLog`: a log file that stays 0600 through its rotations |

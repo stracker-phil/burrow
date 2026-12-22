@@ -64,11 +64,18 @@ commit.
   palette token;
 - `playground/palette.css` defines every palette token for both schemes;
 - `ui/src/styles/index.css` imports every stylesheet under `ui/src`, a component's own included;
-- no class modifier names a state (`--active`, `--open`, `--disabled`, …): state is an attribute.
+- no class modifier names a state (`--active`, `--open`, `--disabled`, …) and no bare class names a window
+  or motion state: state is an attribute;
+- a hover rule sets color, opacity or visibility, never size or place;
+- every entry of `PALETTE_TOKENS` is read by some shared stylesheet, and none is listed twice.
 
 `tests/surface.test.ts` holds every export of the four doors to a test that names it, and every component
 and motion hook to the playground: the playground draws it, or a component the playground draws draws it, so
 `check:playground` clicks and hovers it.
+
+`tests/window-state.test.ts` finds every module under `ui/src` that keeps module state and checks that
+`resetWindowState` (`@burrow/ui/testing`) resets it. `tests/keys-fixture.test.ts` checks the shared table of
+bindings, `tests/fixtures/keys.json`, against the page's key functions; the crates' tests read the same table.
 
 `tests/exports.test.ts` resolves every entry point of the package's `exports` map. `tests/docs.test.ts` finds
 every name the entry points export in `docs/ui.md` and every relative link under `docs/` on disk.

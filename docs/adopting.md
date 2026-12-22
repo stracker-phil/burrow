@@ -132,21 +132,19 @@ import { PALETTE_TOKENS } from "@burrow/ui";
 // for each palette file: expect every token of PALETTE_TOKENS to be declared in it
 ```
 
-### One host per window
+### One root per window
 
-Each window's root mounts the hosts once; menus, toasts and confirmations then work from anywhere:
+Each window's root mounts `WindowRoot` once around its page: the hosts (menus, questions, toasts, tooltips),
+the crash screen and the window wiring. Menus, toasts and confirmations then work from anywhere:
 
 ```tsx
 // src/App.tsx (in the app)
-import { ConfirmHost, MenuHost, Toasts, TooltipHost } from "@burrow/ui";
+import { WindowRoot } from "@burrow/ui";
+import { reportUncaught } from "./errors";
 
-<>
+<WindowRoot onError={reportUncaught}>
   <Shell />
-  <MenuHost />
-  <ConfirmHost />
-  <Toasts />
-  <TooltipHost />
-</>
+</WindowRoot>
 ```
 
 ### Wrap once, use everywhere
@@ -178,25 +176,18 @@ the app records which. What every export does and takes is in [ui.md](ui.md).
 
 ### In the app's tests
 
-The package keeps the open menu, the toasts, the open question and the overlay registry as its own state.
-The app's test setup resets them beside its own store:
+The package keeps the open menu, the toasts, the open question, the overlay registry and the rest of a
+window's state as its own. The app's test setup resets all of it with one call beside its own store, and
+installs the DOM stubs the components need:
 
 ```ts
 // src/test-setup.ts
-import {
-  closeMenu, resetConfirm, resetFocusFallback, resetOverlays, resetPageCommands, resetPrompt, resetToasts,
-  setUsageRecorder,
-} from "@burrow/ui";
+import { installDomStubs, resetWindowState } from "@burrow/ui/testing";
+
+installDomStubs();
 
 afterEach(() => {
-  closeMenu();
-  resetToasts();
-  resetConfirm();
-  resetOverlays();
-  resetPageCommands();
-  resetPrompt();
-  resetFocusFallback();
-  setUsageRecorder(null);
+  resetWindowState();
 });
 ```
 
