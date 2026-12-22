@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAutosave } from "../index";
+import { flushAutosaves, useAutosave } from "../index";
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -244,6 +244,135 @@ describe("useAutosave", () => {
 
       expect(saved).toEqual([]);
       expect(result.current.isDirty()).toBe(false);
+    });
+
+    it("drops a draft that waits behind a running save", async () => {
+      const gate = deferred();
+      const saved: string[] = [];
+      const { result } = setup({
+        save: (value) => {
+          saved.push(value);
+          return saved.length === 1 ? gate.promise : Promise.resolve();
+        },
+      });
+      act(() => result.current.change("Water the ferns"));
+      const first = result.current.flush();
+      await wait(0);
+      act(() => result.current.change("Water the ferns twice"));
+      const second = result.current.flush();
+
+      act(() => result.current.reset());
+      gate.resolve();
+      await act(() => Promise.all([first, second]));
+
+      expect(saved).toEqual(["Water the ferns"]);
+    });
+  });
+
+  describe("the save a draft goes to", () => {
+    /** A note editor that keeps its autosave while the open note changes. */
+    function renderNotes() {
+      const saved: string[] = [];
+      const gate = deferred();
+      const hook = renderHook(
+        ({ note }: { note: string }) =>
+          useAutosave<string>({
+            delayMs: 500,
+            save: (text) => {
+              saved.push(`${note}: ${text}`);
+              return saved.length === 1 ? gate.promise : Promise.resolve();
+            },
+            onError: () => undefined,
+          }),
+        { initialProps: { note: "Garden" } },
+      );
+      return { ...hook, saved, gate };
+    }
+
+    it("is the save of the note it was typed in, even when it runs after a switch", async () => {
+      const { result, rerender, saved, gate } = renderNotes();
+      act(() => result.current.change("Plant tulips"));
+      const first = result.current.flush();
+      await wait(0);
+      act(() => result.current.change("Plant tulips in March"));
+      const second = result.current.flush();
+
+      rerender({ note: "Kitchen" });
+      gate.resolve();
+      await act(() => Promise.all([first, second]));
+
+      expect(saved).toEqual(["Garden: Plant tulips", "Garden: Plant tulips in March"]);
+    });
+
+    it("is the save of the note it was typed in when the pause ends after a switch", async () => {
+      const { result, rerender, saved, gate } = renderNotes();
+      gate.resolve();
+      act(() => result.current.change("Plant tulips"));
+
+      rerender({ note: "Kitchen" });
+      await wait(500);
+      await wait(0);
+
+      expect(saved).toEqual(["Garden: Plant tulips"]);
+    });
+  });
+
+  describe("when the window goes away", () => {
+    it("saves a waiting draft at once on unmount", async () => {
+      const { result, unmount, saved } = setup({ delayMs: 5000 });
+      act(() => result.current.change("Prune the roses"));
+
+      unmount();
+      await wait(0);
+
+      expect(saved).toEqual(["Prune the roses"]);
+    });
+
+    it("saves a waiting draft at once when the window hides", async () => {
+      const { result, saved } = setup({ delayMs: 5000 });
+      act(() => result.current.change("Prune the roses"));
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+      try {
+        document.dispatchEvent(new Event("visibilitychange"));
+        await wait(0);
+      } finally {
+        visibility.mockRestore();
+      }
+
+      expect(saved).toEqual(["Prune the roses"]);
+    });
+
+    it("saves a waiting draft at once when the page unloads", async () => {
+      const { result, saved } = setup({ delayMs: 5000 });
+      act(() => result.current.change("Prune the roses"));
+
+      window.dispatchEvent(new Event("pagehide"));
+      await wait(0);
+
+      expect(saved).toEqual(["Prune the roses"]);
+    });
+  });
+
+  describe("flushAutosaves", () => {
+    it("saves the waiting draft of every mounted autosave and resolves after the saves", async () => {
+      const gate = deferred();
+      const notes = setup({ delayMs: 5000 });
+      const title = setup({ delayMs: 5000, save: () => gate.promise });
+      act(() => notes.result.current.change("Prune the roses"));
+      act(() => title.result.current.change("Garden"));
+
+      let done = false;
+      const flushing = flushAutosaves().then(() => {
+        done = true;
+      });
+      await wait(0);
+
+      expect(notes.saved).toEqual(["Prune the roses"]);
+      expect(done).toBe(false);
+      gate.resolve();
+      await act(() => flushing);
+      expect(done).toBe(true);
     });
   });
 });

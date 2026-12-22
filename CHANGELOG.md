@@ -82,6 +82,7 @@ release collects under **Unreleased**.
   still green, or its allowed list names what it finds.
 - `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
 - `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
+- `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
 
 ### Behavior changes
 
@@ -97,6 +98,11 @@ release collects under **Unreleased**.
   "60 min ago"). Check: a list with relative times shows them as before.
 - `MarkdownEditor` and `toggleTask` treat a numbered item (`1. [ ] x`) as a todo: ⌘L ticks it instead of
   adding a second box, and a click on its box ticks it. Check: ⌘L twice on `1. Buy milk`.
+- `useAutosave` saves a draft with the `save` it was made with, so a draft typed in one document never lands
+  in the next; `reset` also drops a draft waiting behind a running save. A waiting draft is saved at once
+  when the window hides, the page unloads or the component unmounts (not after its pause). Check: type in an
+  autosaved field and close the window within the pause: the text is saved. An app's own unmount flush
+  (Hamster, Daybook) can go.
 
 ### Migration
 
