@@ -85,6 +85,8 @@ describe("ErrorBoundary", () => {
     ["a string", "Demo string failure", "Demo string failure"],
   ])("shows the crash screen for a thrown %s", (_case, thrown, shown) => {
     function Thrower(): never {
+      // A non-Error is what this case is about.
+      // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw thrown;
     }
     const onCrash = vi.fn();
