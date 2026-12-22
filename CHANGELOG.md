@@ -27,6 +27,8 @@ release collects under **Unreleased**.
   page's and both crates' tests.
 - `@burrow/ui`: the window's key handler reads each command's key from a cache the registry keeps, instead of
   parsing every binding on every keydown.
+- `@burrow/ui`: `ErrorBoundary.resetKey` clears the crash screen when the shown page changes; the boundary
+  shows a thrown `null`, `undefined` or string instead of giving up.
 
 ### Behavior changes
 

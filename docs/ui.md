@@ -13,7 +13,7 @@ Three conventions hold for every piece:
 - **Window state lives in the package.** The open menu, the toasts, the open question and the overlay
   registry are module state behind exported functions (`openMenu`, `toast`, `confirm`, `useOverlays`), not
   part of an app's store. Each has a `reset…`/`close…` function for an app's test setup.
-- **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost` and `TooltipHost` are mounted once in each
+- **One host per window.** `MenuHost`, `Toasts`, `ConfirmHost`, `PromptHost` and `TooltipHost` are mounted once in each
   window's root; the functions above then work from anywhere, also outside React.
 - **Automation hooks.** `attributes?: DataAttributes` (`data-*` names only) lands on a component's element for
   an app's tests or presenter driver; a `data-*` name Burrow sets itself stays Burrow's.
@@ -36,7 +36,7 @@ Three conventions hold for every piece:
 | `copyWithToast(text, done, failed?)` | Copies `text` and says so in a success toast (`done`), or shows `failed` (`Could not copy`) as an error; resolves whether it copied. Subscribes to nothing, so every row can use it | the toast texts |
 | `TooltipHost` | One tooltip per window: takes over every `title`, shows cut-off text in full. An element with `data-command="<page command id>"` gets the command's current key after its text, `Toggle Sidebar (⌃⌘S)`. Cut-off text marked `data-reveals` shows itself whole (it widens on hover) and gets no tooltip | nothing |
 | `setFocusFallback(fn)`, `resetFocusFallback()` | Where focus goes when a sheet, popover, palette or menu closes and its opener is gone (the row was deleted): the app focuses its list | once per window |
-| `ErrorBoundary` | A crash screen with "Try again" in place of a part that threw | `onCrash(report)` for the log; `onOpenLog()` adds the hint and the log button; `texts: { title, hint, tryAgain, openLog }` |
+| `ErrorBoundary` | A crash screen with "Try again" in place of a part that threw, whatever it threw (an `Error`, a string, `null`) | `onCrash(report)` for the log; `resetKey` (the shown page or document: a new value clears the crash screen); `onOpenLog()` adds the hint and the log button; `texts: { title, hint, tryAgain, openLog }` |
 | `useWindowErrors(report)` | Reports uncaught errors (the message) and rejected promises (the reason) | a stable `report` callback that toasts and logs |
 
 **Layering.** Every overlay registers itself (`useOverlay`), so Escape and outside presses reach only the
@@ -547,8 +547,9 @@ It reports a `::-webkit-scrollbar` rule, `scrollbar-gutter`, `scrollbar-color`, 
 
 - `vite.config.ts` → `test.server.deps.inline: ["@burrow/ui"]`.
 - Reset the package's window state between tests, beside the app's own store reset:
-  `closeMenu(); resetToasts(); resetConfirm(); resetOverlays(); resetPageCommands();`.
-- Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`) in the harness, as the
+  `closeMenu(); resetToasts(); resetConfirm(); resetPrompt(); resetOverlays(); resetFocusFallback();
+  resetPageCommands();`.
+- Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`, `<PromptHost />`) in the harness, as the
   window root does.
 
 ### The test door (`@burrow/ui/testing`)

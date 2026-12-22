@@ -79,6 +79,55 @@ describe("ErrorBoundary", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Demo failure");
   });
 
+  it.each([
+    ["null", null, "null"],
+    ["undefined", undefined, "undefined"],
+    ["a string", "Demo string failure", "Demo string failure"],
+  ])("shows the crash screen for a thrown %s", (_case, thrown, shown) => {
+    function Thrower(): never {
+      throw thrown;
+    }
+    const onCrash = vi.fn();
+
+    render(
+      <ErrorBoundary onCrash={onCrash}>
+        <Thrower />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(shown);
+    expect(onCrash).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^UI crash: ${shown}`)));
+  });
+
+  describe("resetKey", () => {
+    function Page({ resetKey }: { resetKey: string }) {
+      return (
+        <ErrorBoundary resetKey={resetKey}>
+          <Bomb />
+        </ErrorBoundary>
+      );
+    }
+
+    it("renders the children again when it changes", () => {
+      const { rerender } = render(<Page resetKey="inbox" />);
+      broken = false;
+
+      rerender(<Page resetKey="archive" />);
+
+      expect(screen.getByText("All fine")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("keeps the crash screen while it stays the same", () => {
+      const { rerender } = render(<Page resetKey="inbox" />);
+      broken = false;
+
+      rerender(<Page resetKey="inbox" />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent("Demo failure");
+    });
+  });
+
   describe("the log", () => {
     it("shows no hint and no log button without onOpenLog", () => {
       renderBoundary();
