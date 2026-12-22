@@ -188,6 +188,8 @@ release collects under **Unreleased**.
   color-literal check knows every named color, `hwb`/`lab`/`lch`/`color()`, and scans inline styles.
 - `@burrow/ui`: `InlineText`'s text is named "label: value", so VoiceOver reads the value too.
 - `@burrow/ui`: `useAutoGrow` fits the field again when its lines rewrap: a new width or text size.
+- Playground: `check:playground` hovers every control and lists what moved on hover; the Markdown demo
+  keeps a fixed height, so its Bold and Undo buttons stay put.
 
 ### Behavior changes
 

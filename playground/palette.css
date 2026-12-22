@@ -108,4 +108,5 @@
   --fill-hover: #e6dcc8;
   --accent: #b7791f;
 }
-.playground__editor { max-width: 640px; margin-bottom: 12px; padding: 4px 14px; border-radius: var(--radius-lg); background: var(--panel-bg); border: 1px solid var(--border); }
+/* A fixed height, as an app's note pane has: an edit then never moves the buttons under it. */
+.playground__editor { max-width: 640px; height: 320px; overflow: auto; margin-bottom: 12px; padding: 4px 14px; border-radius: var(--radius-lg); background: var(--panel-bg); border: 1px solid var(--border); }

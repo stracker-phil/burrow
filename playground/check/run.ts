@@ -1,5 +1,5 @@
-// Clicks every control of the playground twice in headless Chrome, in both schemes, and lists what moved
-// beside it (.claude/rules/stable-controls.md). Usage: bun run check:playground [screenshot folder]
+// Hovers every control of the playground and clicks it twice in headless Chrome, in both schemes, and lists
+// what moved beside it (.claude/rules/stable-controls.md). Usage: bun run check:playground [screenshot folder]
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,8 +56,11 @@ async function screenshot(name: string) {
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
 }
-async function click({ x, y }: { x: number; y: number }) {
+async function hover({ x, y }: { x: number; y: number }) {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+}
+async function click({ x, y }: { x: number; y: number }) {
+  await hover({ x, y });
   for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
 }
 
@@ -91,6 +94,21 @@ async function closeOverlays() {
   }
 }
 
+/** Hovers a control and returns what moved while the pointer rests on it; hover may change color only. */
+async function checkHover(probe: number, scheme: string): Promise<string[]> {
+  await hover({ x: 0, y: 0 });
+  const target = await evaluate(scrollToControl(probe));
+  if (!target) return [];
+  await sleep(250);
+  const before: Boxes = await evaluate(BOXES);
+  await hover(target);
+  await sleep(350);
+  const moved = movedControls(before, await evaluate(BOXES));
+  if (moved.length) await screenshot(`${scheme}-${probe}-hover`);
+  await hover({ x: 0, y: 0 });
+  return moved;
+}
+
 /** Clicks a control twice and returns what moved, or that the first click replaced it. */
 async function checkControl(probe: number, scheme: string): Promise<Set<string>> {
   const before: Boxes = await evaluate(BOXES);
@@ -121,6 +139,8 @@ try {
     for (let probe = 0; probe < count; probe++) {
       const control = await evaluate(scrollToControl(probe));
       if (!control || control.disabled) continue;
+      const hovered = await checkHover(probe, scheme);
+      if (hovered.length) report.push(`  [${control.section}] ${control.name} (#${probe}) on hover: ${hovered.slice(0, 4).join("; ")}`);
       const changes = await checkControl(probe, scheme);
       if (changes.size) report.push(`  [${control.section}] ${control.name} (#${probe}): ${[...changes].slice(0, 4).join("; ")}`);
     }
