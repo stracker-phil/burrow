@@ -127,6 +127,9 @@ release collects under **Unreleased**.
 - `Splitter`: a held arrow key resizes live and stores once when let go, where it stored on every repeat;
   Home and End go to the limits; a drag ends when the pointer capture is lost or a move arrives without a
   button, where the pane kept following the pointer. Check: hold → on a sidebar edge.
+- `SegmentedControl` keeps a Tab stop while its chosen option (or, with none chosen, its first) is in
+  `disabledOptions`: the first enabled option takes it. Check: Tab into a control whose stored option is
+  disabled.
 
 ### Migration
 

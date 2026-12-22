@@ -159,6 +159,18 @@ describe("SegmentedControl", () => {
       expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, -1, 0, -1]);
     });
 
+    it("puts the first enabled option in the Tab order while the chosen one is disabled", () => {
+      render(<SegmentedControl label="Room" options={ROOMS} value="attic" disabledOptions={["attic"]} onChange={() => {}} />);
+
+      expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, 0, -1, -1]);
+    });
+
+    it("puts the first enabled option in the Tab order when none is chosen and the first is disabled", () => {
+      render(<SegmentedControl label="Room" options={ROOMS} value={null} disabledOptions={["attic"]} onChange={() => {}} />);
+
+      expect(screen.getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, 0, -1, -1]);
+    });
+
     it("puts only the first option in the Tab order when none is chosen", () => {
       render(<SegmentedControl label="Room" options={ROOMS} value={null} onChange={() => {}} />);
 
