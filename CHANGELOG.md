@@ -187,6 +187,7 @@ release collects under **Unreleased**.
   in the playground (`tests/surface.test.ts`); `styles/index.css` imports every stylesheet under `ui/src`; the
   color-literal check knows every named color, `hwb`/`lab`/`lch`/`color()`, and scans inline styles.
 - `@burrow/ui`: `InlineText`'s text is named "label: value", so VoiceOver reads the value too.
+- `@burrow/ui`: `useAutoGrow` fits the field again when its lines rewrap: a new width or text size.
 
 ### Behavior changes
 
