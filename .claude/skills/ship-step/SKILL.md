@@ -26,7 +26,7 @@ description: Finish a step in Burrow - clean up and review the code, check the p
    `references/log.md`, commit it on its own and list it in the report (`.claude/rules/catalog.md`).
 8. Stage the step's files by path (check `git status` for stray files), then commit following
    `.claude/rules/commits.md`. Never push.
-9. When the change is something an app should adopt now, say so and offer `scripts/release.sh`
-   (`docs/releasing.md`); release only when the owner asks.
+9. When the change is something an app should adopt now, say so and offer a release; release only when the
+   owner asks, following `docs/releasing.md` → Cutting a release (cleanup since the last tag first).
 10. Report: what changed, the `ci` summary, what was checked in the playground and what by tests only, any
     step skipped and why, open review questions, the changelog and migration lines.

@@ -1,10 +1,12 @@
 ---
 name: clean-up-code
 description: Make a scope of code self-explanatory: rename unclear symbols, delete comments that restate the code, shorten the rest, and untangle clever code that only works with a comment attached. Defaults to all uncommitted changes.
-argument-hint: "[file-dir-or-scope]"
+argument-hint: "[file-dir-ref-or-scope]"
 ---
 
 Carefully review the defined code scope and make sure it's easy to understand. If no scope provided, then fall back to reviewing all uncommitted changes.
+
+A git ref as the scope means the hunks of `git diff <ref>`: its commits and the uncommitted changes. "Since the last release" is the last tag, `git describe --tags --abbrev=0`; with no tag, the uncommitted changes.
 
 ## Keyed structures
 

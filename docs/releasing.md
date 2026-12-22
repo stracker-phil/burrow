@@ -26,6 +26,12 @@ to pass, which test to expect to change.
 
 Only when the owner asks:
 
+1. Run the `clean-up-code` skill on the diff since the last release (scope: the last tag,
+   `git describe --tags --abbrev=0`). A step's cleanup covers its own diff; this pass reads the release as a
+   whole, where a name or comment that held in one commit no longer fits after a later one.
+2. If it changed anything, finish that like a step (`ship-step`): tests and lint green, one commit.
+3. Release:
+
 ```sh
 scripts/release.sh minor   # or patch; major only with the owner's approval
 ```

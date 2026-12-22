@@ -7,6 +7,9 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- Plugin: `burrow:clean-up-code` takes a git ref as its scope (`git diff <ref>`); a release first runs it on
+  the diff since the last tag.
+
 ### Behavior changes
 
 None yet.
