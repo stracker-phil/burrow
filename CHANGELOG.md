@@ -7,6 +7,16 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+### Behavior changes
+
+None yet.
+
+### Migration
+
+None yet.
+
+## 0.14.0 (2026-12-22)
+
 - `burrow-core`: `cli`, the launch front half every app wrote itself: `CliOutcome<M>` (`settle`,
   `start_or_exit`), `CliRequest<M>`, `ask`, `answer`, `print_result` and `print_error` (a closed pipe no longer
   panics), `AskError`, `LogLevel` (feature `clap` for `clap::ValueEnum`), `config_dir`, `fail`,
