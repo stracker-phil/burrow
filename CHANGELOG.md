@@ -133,6 +133,8 @@ release collects under **Unreleased**.
 - `MarkdownEditor`: a label or placeholder changed before `documentKey` changes stays on the new editor,
   where the first one came back; ⌘B or ⌘I pressed twice without a selection takes the empty markers off
   again. Check: ⌘B twice in an empty line leaves it empty.
+- `InlineText`: while an `onSave` promise is under way, leaving the field again with the same text sends
+  nothing, and only the answer to the latest save closes or refuses. Check: rename a list twice quickly.
 
 ### Migration
 

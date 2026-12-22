@@ -36,6 +36,10 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
   /** How Return or Escape ended the edit; null while typing or when the field lost the focus. */
   const exit = useRef<"save" | "cancel" | null>(null);
   const refocus = useRef(false);
+  /** Counts saves: only the answer to the latest one counts. */
+  const turn = useRef(0);
+  /** The text whose save is under way: leaving the field again with it does not send it twice. */
+  const saving = useRef<string | null>(null);
 
   const setEditing = (on: boolean) => {
     setOwnEditing(on);
@@ -81,20 +85,30 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
     if (exit.current === null && !document.hasFocus()) return;
     const text = multiline ? draft.trimEnd() : draft.trim();
     if (exit.current === "cancel" || text === value || (!text && required)) return close();
+    if (text === saving.current) return;
     const savedByReturn = exit.current === "save";
     const keepEditing = () => {
       exit.current = null;
       if (savedByReturn) field.current?.focus();
     };
+    turn.current += 1;
+    const mine = turn.current;
     const settle = (reason: string | void) => {
+      if (mine !== turn.current) return;
+      saving.current = null;
       if (!reason) return close();
       setRefusal(reason);
       keepEditing();
     };
     const verdict = onSave(text);
     // A rejected save keeps the field open with the draft; reporting the failure is the app's.
-    if (verdict instanceof Promise) void verdict.then(settle, keepEditing);
-    else settle(verdict);
+    if (!(verdict instanceof Promise)) return settle(verdict);
+    saving.current = text;
+    void verdict.then(settle, () => {
+      if (mine !== turn.current) return;
+      saving.current = null;
+      keepEditing();
+    });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

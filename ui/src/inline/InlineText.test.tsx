@@ -235,6 +235,52 @@ describe("InlineText", () => {
     });
   });
 
+  describe("a save under way", () => {
+    function SlowHarness({ answers, attempts }: { answers: ((reason?: string) => void)[]; attempts: string[] }) {
+      return (
+        <InlineText
+          label="List name"
+          value="Groceries"
+          onSave={(text) => {
+            attempts.push(text);
+            return new Promise<string | void>((resolve) => answers.push(resolve));
+          }}
+        />
+      );
+    }
+
+    it("is not sent again when the field is left again with the same text", async () => {
+      const answers: ((reason?: string) => void)[] = [];
+      const attempts: string[] = [];
+      render(<SlowHarness answers={answers} attempts={attempts} />);
+      await userEvent.click(button());
+      await userEvent.keyboard("Errands{Enter}");
+
+      await userEvent.click(field());
+      await userEvent.keyboard("{Enter}");
+
+      expect(attempts).toEqual(["Errands"]);
+    });
+
+    it("counts only the answer to the latest save", async () => {
+      const answers: ((reason?: string) => void)[] = [];
+      const attempts: string[] = [];
+      render(<SlowHarness answers={answers} attempts={attempts} />);
+      await userEvent.click(button());
+      await userEvent.keyboard("Errands{Enter}");
+      await userEvent.click(field());
+      await userEvent.clear(field());
+      await userEvent.keyboard("Chores{Enter}");
+
+      answers[1]("That name is taken");
+      answers[0]();
+
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That name is taken"));
+      expect(field()).toHaveValue("Chores");
+      expect(attempts).toEqual(["Errands", "Chores"]);
+    });
+  });
+
   describe("a save that rejects", () => {
     it("keeps the field open with the typed draft, and saves again on the next Return", async () => {
       const attempts: string[] = [];
