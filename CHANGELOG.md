@@ -130,6 +130,9 @@ release collects under **Unreleased**.
 - `SegmentedControl` keeps a Tab stop while its chosen option (or, with none chosen, its first) is in
   `disabledOptions`: the first enabled option takes it. Check: Tab into a control whose stored option is
   disabled.
+- `MarkdownEditor`: a label or placeholder changed before `documentKey` changes stays on the new editor,
+  where the first one came back; ⌘B or ⌘I pressed twice without a selection takes the empty markers off
+  again. Check: ⌘B twice in an empty line leaves it empty.
 
 ### Migration
 

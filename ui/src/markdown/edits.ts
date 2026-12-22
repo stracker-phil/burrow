@@ -25,13 +25,15 @@ function runFrom(value: string, index: number, char: string): number {
 const carries = (run: number, marker: string) => (marker.length === 2 ? run >= 2 : run % 2 === 1);
 
 /** Bold (`**`) or italic (`*`): wraps the selection, or unwraps it when it is already wrapped (markers just
- *  outside or included in the selection). Without a selection, the markers go around the caret. */
+ *  outside or included in the selection). Without a selection, the markers go around the caret, and come off
+ *  again when the caret sits between an empty pair. */
 export function toggleWrap(value: string, start: number, end: number, marker: "**" | "*"): Edit {
   const char = marker[0];
   const size = marker.length;
   const before = runBefore(value, start, char);
   const after = runFrom(value, end, char);
-  if (start < end && carries(before, marker) && carries(after, marker)) {
+  // Also a caret between an empty pair, so a second press takes back the first.
+  if (carries(before, marker) && carries(after, marker)) {
     const text = value.slice(start, end);
     return { from: start - size, to: end + size, text, select: [start - size, end - size] };
   }

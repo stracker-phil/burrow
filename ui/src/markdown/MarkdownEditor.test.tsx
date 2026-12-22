@@ -161,6 +161,15 @@ describe("MarkdownEditor", () => {
       expect(reported()).toBe("!hello world");
       expect(content()).toHaveTextContent("!hello world");
     });
+
+    it("keeps a label changed before the key changes", async () => {
+      const { rerender } = render(<Harness />);
+      rerender(<Harness label="Journal" />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Open other note" }));
+
+      expect(screen.getByRole("textbox", { name: "Journal" })).toBeInTheDocument();
+    });
   });
 
   it("calls onBlur when the editor loses focus", async () => {

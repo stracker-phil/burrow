@@ -216,12 +216,14 @@ export function MarkdownEditor({
     if (!parent.current) return;
     const editor = new EditorView({ parent: parent.current, state: EditorState.create({ doc: latest.current.value, extensions }) });
     view.current = editor;
+    // The extensions carry the names of their first render; a label changed since must reach a new editor.
+    editor.dispatch({ effects: names.reconfigure(naming(latest.current.label, latest.current.placeholder)) });
     if (latest.current.autoFocus) editor.focus();
     return () => {
       editor.destroy();
       view.current = null;
     };
-  }, [documentKey, extensions]);
+  }, [documentKey, extensions, names]);
 
   useEffect(() => {
     view.current?.dispatch({ effects: names.reconfigure(naming(label, placeholder)) });

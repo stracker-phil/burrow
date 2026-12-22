@@ -27,6 +27,15 @@ describe("toggleWrap", () => {
     expect(apply("ab", edit)).toBe("a**b");
     expect(edit.select).toEqual([2, 2]);
   });
+
+  it.each([
+    ["bold", "a****b", 3, "**" as const],
+    ["italic", "a**b", 2, "*" as const],
+  ])("takes empty %s markers around the caret off again", (_, value, caret, marker) => {
+    const edit = toggleWrap(value, caret, caret, marker);
+    expect(apply(value, edit)).toBe("ab");
+    expect(edit.select).toEqual([1, 1]);
+  });
 });
 
 describe("toggleUnderline", () => {
