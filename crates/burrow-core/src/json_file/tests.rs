@@ -571,7 +571,8 @@ const TEMP_ID: &str = "0123456789abcdef0123456789abcdef";
 
 fn age(path: &Path, by: std::time::Duration) {
     let file = fs::OpenOptions::new().write(true).open(path).unwrap();
-    file.set_modified(std::time::SystemTime::now() - by).unwrap();
+    file.set_modified(std::time::SystemTime::now() - by)
+        .unwrap();
 }
 
 #[test]
@@ -580,7 +581,9 @@ fn opening_removes_a_temp_file_a_crashed_save_left_and_keeps_a_fresh_one() {
     let path = dir.path().join("doc.json");
     fs::write(&path, r#"{"items":[]}"#).unwrap();
     let stale = dir.path().join(format!("doc.json.{TEMP_ID}.tmp"));
-    let fresh = dir.path().join("doc.json.fedcba9876543210fedcba9876543210.tmp");
+    let fresh = dir
+        .path()
+        .join("doc.json.fedcba9876543210fedcba9876543210.tmp");
     let other = dir.path().join(format!("other.json.{TEMP_ID}.tmp"));
     for temp in [&stale, &fresh, &other] {
         fs::write(temp, "{").unwrap();
