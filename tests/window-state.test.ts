@@ -11,6 +11,7 @@ const resetFile = join(src, "testing/reset.ts");
 const NOT_WINDOW_STATE: Record<string, string> = {
   "settings/reveal.ts": "a WeakMap keyed by the mounted Settings window",
   "query/invalidate.ts": "a WeakMap keyed by a query of the app's client",
+  "list/useListKeys.ts": "the lists mounted now; each leaves it when it unmounts",
 };
 
 function filesUnder(dir: string): string[] {
