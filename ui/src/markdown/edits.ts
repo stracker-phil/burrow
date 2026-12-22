@@ -45,8 +45,10 @@ export function toggleWrap(value: string, start: number, end: number, marker: "*
   return { from: start, to: end, text: `${marker}${selected}${marker}`, select: [start + size, end + size] };
 }
 
-const TASK = /^(\s*[-*+]\s+)\[([ xX])\]/;
-const ITEM = /^(\s*)([-*+]|\d+[.)])\s+/;
+/** A list item's start: a bullet (`-`, `*`, `+`) or a number (`1.`, `1)`), then a space. */
+const MARKER = String.raw`\s*(?:[-*+]|\d+[.)])\s+`;
+const TASK = new RegExp(String.raw`^(${MARKER})\[([ xX])\]`);
+const ITEM = new RegExp(`^${MARKER}`);
 
 function toggledTask(line: string, blankToo: boolean): string {
   const task = TASK.exec(line);

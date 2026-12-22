@@ -116,6 +116,8 @@ describe("taskBox", () => {
     ["an upper-case done todo", "- [X] a", { from: 2, to: 5 }],
     ["an indented todo", "    - [ ] a", { from: 6, to: 9 }],
     ["a todo under a star bullet", "* [ ] a", { from: 2, to: 5 }],
+    ["a numbered todo", "1. [ ] a", { from: 3, to: 6 }],
+    ["a todo numbered with a parenthesis", "12) [x] a", { from: 4, to: 7 }],
   ])("finds the box of %s", (_, line, expected) => {
     expect(taskBox(line)).toEqual(expected);
   });
@@ -176,6 +178,16 @@ describe("toggleTask", () => {
     const edit = toggleTask("a\n  - item\nb", 6, 6);
     expect(apply("a\n  - item\nb", edit)).toBe("a\n  - [ ] item\nb");
     expect(edit.select).toEqual([10, 10]);
+  });
+
+  it.each(["1.", "3)"])("cycles a numbered item (%s) through todo, done and open", (marker) => {
+    let value = `${marker} buy milk`;
+    value = apply(value, toggleTask(value, 5, 5));
+    expect(value).toBe(`${marker} [ ] buy milk`);
+    value = apply(value, toggleTask(value, 9, 9));
+    expect(value).toBe(`${marker} [x] buy milk`);
+    value = apply(value, toggleTask(value, 9, 9));
+    expect(value).toBe(`${marker} [ ] buy milk`);
   });
 
   it("changes every non-empty selected line", () => {

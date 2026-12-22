@@ -95,6 +95,8 @@ release collects under **Unreleased**.
   threw in render and `timeFromNow` printed "NaN y ago". `timeAgo` and `shortWhen` add the year to a date of
   another year ("3 Nov 2023"); `timeFromNow` names a span that rounds up by the next unit ("1 h ago", not
   "60 min ago"). Check: a list with relative times shows them as before.
+- `MarkdownEditor` and `toggleTask` treat a numbered item (`1. [ ] x`) as a todo: ⌘L ticks it instead of
+  adding a second box, and a click on its box ticks it. Check: ⌘L twice on `1. Buy milk`.
 
 ### Migration
 
