@@ -612,7 +612,73 @@ mod known_commands {
             .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
             .unwrap();
 
-        assert_eq!(file_json(dir.path()), json!({"a": "Mod+Q", "new": "Mod+J"}));
+        assert_eq!(
+            file_json(dir.path()),
+            json!({"a": "Mod+Q", "new": "Mod+J", "retired": "Mod+L"})
+        );
+    }
+
+    #[test]
+    fn open_known_keeps_an_unknown_commands_key_in_the_file_for_the_next_launch() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("keybindings.json");
+        fs::write(&path, r#"{"plugin.sync":"Mod+L"}"#).unwrap();
+        let store = KeybindingsStore::open_known(&path, &[], knows_a_and_new);
+
+        store
+            .apply(&KeyEdit::set("a", "Mod+Q"), &defaults())
+            .unwrap();
+        let reopened = KeybindingsStore::open_known(&path, &[], |_| true);
+
+        assert_eq!(
+            reopened.overrides(),
+            ov(&[("a", Some("Mod+Q")), ("plugin.sync", Some("Mod+L"))])
+        );
+    }
+
+    #[test]
+    fn open_known_answers_without_an_unknown_commands_key() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("keybindings.json");
+        fs::write(&path, r#"{"plugin.sync":"Mod+L"}"#).unwrap();
+        let store = KeybindingsStore::open_known(&path, &[], knows_a_and_new);
+
+        assert_eq!(store.overrides(), KeyOverrides::new());
+        assert!(store.holders("a", "Mod+L", &defaults()).is_empty());
+        assert_eq!(store.effective("plugin.sync", &defaults()), None);
+    }
+
+    #[test]
+    fn an_edit_that_names_an_unknown_command_takes_its_old_key_out_of_the_file() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("keybindings.json");
+        fs::write(&path, r#"{"plugin.sync":"Mod+L"}"#).unwrap();
+        let store = KeybindingsStore::open_known(&path, &[], knows_a_and_new);
+
+        store
+            .apply(
+                &KeyEdit::set("a", "Mod+L").taking_from(["plugin.sync"]),
+                &defaults(),
+            )
+            .unwrap();
+
+        assert_eq!(
+            file_json(dir.path()),
+            json!({"a": "Mod+L", "plugin.sync": null})
+        );
+    }
+
+    #[test]
+    fn reset_all_also_drops_the_keys_of_unknown_commands() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("keybindings.json");
+        fs::write(&path, r#"{"a":"Mod+Q","plugin.sync":"Mod+L"}"#).unwrap();
+        let store = KeybindingsStore::open_known(&path, &[], knows_a_and_new);
+
+        let changed = store.apply(&KeyEdit::reset_all(), &defaults()).unwrap();
+
+        assert!(changed);
+        assert_eq!(file_json(dir.path()), json!({}));
     }
 
     #[test]

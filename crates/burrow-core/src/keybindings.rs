@@ -172,11 +172,20 @@ pub fn retain_known(mut overrides: KeyOverrides, knows: impl Fn(&str) -> bool) -
     overrides
 }
 
-/// The file's content. Every entry is read on its own, so one of the wrong type never costs the others.
-#[derive(Serialize, Debug, Clone, Default)]
-#[serde(transparent)]
-struct Stored(KeyOverrides);
+/// The file's content: the overrides the store answers with, and those of commands the app did not know when
+/// it opened the file (a plugin not loaded yet), which are written back unchanged and never answered.
+#[derive(Debug, Clone, Default)]
+struct Stored(KeyOverrides, KeyOverrides);
 
+impl Serialize for Stored {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut all = self.1.clone();
+        all.extend(self.0.clone());
+        all.serialize(serializer)
+    }
+}
+
+/// Every entry is read on its own, so one of the wrong type never costs the others.
 impl<'de> Deserialize<'de> for Stored {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let entries = BTreeMap::<String, serde_json::Value>::deserialize(deserializer)?;
@@ -188,7 +197,7 @@ impl<'de> Deserialize<'de> for Stored {
                 _ => None,
             })
             .collect();
-        Ok(Self(overrides))
+        Ok(Self(overrides, KeyOverrides::new()))
     }
 }
 
@@ -202,20 +211,32 @@ impl KeybindingsStore {
     /// Loads the file at `path` through [`repaired`]; a missing file is no overrides, a file that is not
     /// a JSON object is moved aside.
     pub fn open(path: impl Into<PathBuf>, renamed: &[(&str, &str)]) -> Self {
-        let store =
-            JsonStore::open_with(path, |stored: Stored| Stored(repaired(stored.0, renamed)));
+        let store = JsonStore::open_with(path, |stored: Stored| {
+            Stored(repaired(stored.0, renamed), KeyOverrides::new())
+        });
         Self { store }
     }
 
-    /// [`open`](Self::open), then [`retain_known`]: after the renames, overrides of commands `knows`
-    /// refuses are dropped. Like every repair on load, the file gets it with the next change.
+    /// [`open`](Self::open), then [`retain_known`] for the answers: after the renames, overrides of commands
+    /// `knows` refuses hold no key and are not listed by [`overrides`](Self::overrides). They stay in the file,
+    /// so a command that is only missing now (a plugin switched off) has its key again at the next launch;
+    /// an edit that names one of them, or [`KeyEdit::reset_all`], takes it out.
     pub fn open_known(
         path: impl Into<PathBuf>,
         renamed: &[(&str, &str)],
         knows: impl Fn(&str) -> bool,
     ) -> Self {
         let store = JsonStore::open_with(path, |stored: Stored| {
-            Stored(retain_known(repaired(stored.0, renamed), knows))
+            let all = repaired(stored.0, renamed);
+            let (known, unknown) = all.into_iter().partition(|(command, _)| knows(command));
+            let unknown: KeyOverrides = unknown;
+            if !unknown.is_empty() {
+                log::warn!(
+                    "Ignoring {} key bindings of unknown commands",
+                    unknown.len()
+                );
+            }
+            Stored(known, unknown)
         });
         Self { store }
     }
@@ -240,7 +261,7 @@ impl KeybindingsStore {
     /// A store that never touches the disk, starting at `overrides`: for an app's own tests.
     pub fn in_memory(overrides: KeyOverrides) -> Self {
         Self {
-            store: JsonStore::in_memory(Stored(overrides)),
+            store: JsonStore::in_memory(Stored(overrides, KeyOverrides::new())),
         }
     }
 
@@ -282,7 +303,9 @@ impl KeybindingsStore {
 
 fn change(stored: &mut Stored, edit: &KeyEdit, defaults: &KeyDefaults) -> Result<bool, KeyError> {
     let next = edit.applied(&stored.0, defaults)?;
-    let changed = next != stored.0;
+    let before = stored.1.len();
+    stored.1.retain(|command, _| !edit.names(command));
+    let changed = next != stored.0 || stored.1.len() != before;
     stored.0 = next;
     Ok(changed)
 }

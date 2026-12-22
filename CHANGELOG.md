@@ -37,6 +37,9 @@ release collects under **Unreleased**.
   ⇧⌘. is `Mod+Shift+.` (records, matches, goes on a menu item), and a binding written `Mod+Shift+>` or
   `Mod+Shift+{` reads as `Mod+Shift+.` or `Mod+Shift+[`. `ß` stays `ß` (was `SS` in the page), `F05` is
   `F5` and `CapsLock`/`Fn` name no key in both. Check: record ⇧⌘. in Settings → Shortcuts and press it.
+- `KeybindingsStore::open_known` keeps the bindings of commands `knows` refuses in the file (it still ignores
+  them when answering), where the next edit erased them. Check: switch off a plugin, change a shortcut, switch
+  the plugin on again and relaunch; its shortcuts are back.
 - `ShortcutRecorder` ignores key repeats: a held key that began before the recording records nothing.
 
 ### Migration

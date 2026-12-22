@@ -88,6 +88,17 @@ impl KeyEdit {
         Ok(())
     }
 
+    /// Whether the edit sets, clears or resets `command` itself or takes its key; every command for
+    /// [`reset_all`](Self::reset_all).
+    pub(super) fn names(&self, command: &str) -> bool {
+        let own = match &self.action {
+            Action::Set { command: id, .. } | Action::Reset { command: id } => id.trim() == command,
+            Action::ResetAll => true,
+            Action::Replace(_) => false,
+        };
+        own || self.from.iter().any(|holder| holder.trim() == command)
+    }
+
     pub(super) fn applied(
         &self,
         current: &KeyOverrides,
