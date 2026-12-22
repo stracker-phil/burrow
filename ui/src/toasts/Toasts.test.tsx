@@ -294,6 +294,94 @@ describe("Toasts", () => {
     });
   });
 
+  describe("while someone reads or reaches for it", () => {
+    const stackOf = (text: string) => screen.getByText(text).closest(".toasts") as HTMLElement;
+
+    it("keeps a toast past its time while the pointer is over the stack", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("success", "Saved the filter");
+        render(<Toasts />);
+        act(() => void stackOf("Saved the filter").dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+
+        await advance(60_000);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Saved the filter");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("dismisses it after the time that was left once the pointer leaves", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("info", "Backup finished");
+        render(<Toasts />);
+        await advance(3000);
+        const stack = stackOf("Backup finished");
+        act(() => void stack.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+        await advance(60_000);
+
+        act(() => void stack.dispatchEvent(new PointerEvent("pointerout", { bubbles: true })));
+        await advance(999);
+        expect(screen.getByText("Backup finished")).toBeInTheDocument();
+        await advance(1);
+
+        expect(screen.queryByText("Backup finished")).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps a toast past its time while the focus is inside it", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("success", "Moved to Done", { label: "Undo", run: vi.fn() });
+        render(<Toasts />);
+        act(() => screen.getByRole("button", { name: "Undo" }).focus());
+
+        await advance(60_000);
+
+        expect(screen.getByText("Moved to Done")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("runs the time again once the focus leaves the toast", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("success", "Moved to Done", { label: "Undo", run: vi.fn() });
+        render(<Toasts />);
+        act(() => screen.getByRole("button", { name: "Undo" }).focus());
+        await advance(60_000);
+
+        act(() => screen.getByRole("button", { name: "Undo" }).blur());
+        await advance(10_000);
+
+        expect(screen.queryByText("Moved to Done")).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps an error past its time while its details are open", async () => {
+      vi.useFakeTimers();
+      try {
+        toast("error", "Could not sync\nstack line 1");
+        render(<Toasts />);
+        act(() => screen.getByRole("button", { name: "Details" }).click());
+        act(() => screen.getByRole("button", { name: "Hide details" }).blur());
+
+        await advance(60_000);
+
+        expect(screen.getByText("stack line 1")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe("an action", () => {
     it("shows its label, runs it on click and dismisses the toast", async () => {
       const run = vi.fn();

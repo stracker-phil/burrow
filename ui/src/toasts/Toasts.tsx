@@ -31,7 +31,8 @@ interface Slot {
   gone: boolean;
 }
 
-function ToastItem({ toast, gone, texts }: Slot & { texts: ToastTexts }) {
+/** `held`: the pointer is over the stack, so the clock of every toast stops. */
+function ToastItem({ toast, gone, held, texts }: Slot & { held: boolean; texts: ToastTexts }) {
   const ref = useRef<HTMLDivElement>(null);
   useOverlay("float", ref, !gone);
   const visible = useDocumentVisible();
@@ -41,22 +42,33 @@ function ToastItem({ toast, gone, texts }: Slot & { texts: ToastTexts }) {
   useEffect(() => {
     left.current = ttl;
   }, [toast, ttl]);
-  // The time runs only while the window shows: an error from the tray or the CLI waits to be seen.
+  const [details, setDetails] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // The time runs only while the window shows (an error from the tray or the CLI waits to be seen) and while
+  // nobody reads the toast or reaches for it.
+  const paused = !visible || held || focused || details;
   useEffect(() => {
-    if (gone || !visible) return;
+    if (gone || paused) return;
     const started = Date.now();
     const timer = setTimeout(() => dismissToast(toast.id), left.current);
     return () => {
       clearTimeout(timer);
       left.current -= Date.now() - started;
     };
-  }, [toast, gone, visible]);
-  const [details, setDetails] = useState(false);
+  }, [toast, gone, paused]);
   const Icon = toast.kind === "error" ? AlertTriangle : toast.kind === "success" ? CheckCircle2 : Info;
   const [headline, ...rest] = toast.kind === "error" ? errorLines(toast.message) : [toast.message];
   const role = gone ? undefined : toast.kind === "error" ? "alert" : "status";
   return (
-    <div ref={ref} data-glide={toast.id} className={`toast toast--${toast.kind}`} role={role} aria-hidden={gone || undefined}>
+    <div
+      ref={ref}
+      data-glide={toast.id}
+      className={`toast toast--${toast.kind}`}
+      role={role}
+      aria-hidden={gone || undefined}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
+    >
       {/* Above the message, so opening it moves nothing on the toast's line. */}
       {details && <pre className="toast__details scroller">{rest.join("\n")}</pre>}
       <div className="toast__line">
@@ -124,7 +136,8 @@ function keepSlots(shown: Slot[], toasts: readonly Toast[], hovered: boolean): S
 }
 
 /** The window's toasts (`toast()`): in a corner, newest on top, so a new toast never moves one under the
- *  cursor; dismissed slots collapse, gliding, once the pointer leaves the stack. */
+ *  cursor; dismissed slots collapse, gliding, once the pointer leaves the stack. A toast's time stands still
+ *  while the pointer is over the stack, the focus is in the toast or its details are open. */
 export function Toasts({ texts }: { texts?: Partial<ToastTexts> }) {
   const toasts = useToasts();
   const [hovered, setHovered] = useState(false);
@@ -140,7 +153,7 @@ export function Toasts({ texts }: { texts?: Partial<ToastTexts> }) {
   return (
     <div ref={stack} className="toasts" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
       {slots.map(({ toast, gone }) => (
-        <ToastItem key={toast.id} toast={toast} gone={gone} texts={itemTexts} />
+        <ToastItem key={toast.id} toast={toast} gone={gone} held={hovered} texts={itemTexts} />
       ))}
     </div>
   );

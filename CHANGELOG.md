@@ -139,6 +139,8 @@ release collects under **Unreleased**.
   nothing, and only the answer to the latest save closes or refuses. Check: rename a list twice quickly.
 - `useHeightGlide` stops only its own glides when the state changes again, where it also cancelled a
   `data-flash` wash or a fade on the same child.
+- `Toasts`: a toast's time stands still while the pointer is over the stack, the focus is inside it or its
+  Details are open. Check: rest the pointer on an error toast for longer than 8 s; it stays.
 
 ### Migration
 
