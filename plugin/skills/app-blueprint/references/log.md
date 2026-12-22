@@ -2,6 +2,9 @@
 
 Every change, newest first: date, what changed, the app it came from.
 
+- 2026-12-22: Process: before a release, `burrow:clean-up-code` runs on the diff since the last tag (template
+  `ship-step` step 1, which releases at step 7), so commits made outside `ship-step` get cleaned too. From
+  the owner's request in Burrow.
 - 2026-12-22: hardening.md, busy flags: the reference names `ClearOnDrop::try_begin`, which sets the flag and
   guards it in one step (the `swap` plus guard DataBee and Daybook write by hand). From Burrow.
 - 2026-12-22: ux.md Stable controls: push buttons show no hover, the default action is the only filled
