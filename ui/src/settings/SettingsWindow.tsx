@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import ChevronLeft from "lucide-react/icons/chevron-left";
 import { useState, type ReactNode } from "react";
 import { textsOf } from "../texts";
 import { openedPage, type SettingsMatch, type SettingsPage } from "./pages";

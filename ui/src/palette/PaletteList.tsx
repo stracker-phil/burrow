@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import Check from "lucide-react/icons/check";
 import { memo, useCallback, useEffect, useMemo, useRef, type Ref } from "react";
 import type { IndexedRows, PaletteRow, PaletteRunEvent } from "./rows";
 import { classNames } from "../classNames";

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import AlertTriangle from "lucide-react/icons/triangle-alert";
+import CheckCircle2 from "lucide-react/icons/circle-check";
+import Info from "lucide-react/icons/info";
+import X from "lucide-react/icons/x";
 import { useListGlide } from "../motion/motion";
 import { useOverlay } from "../overlay/overlays";
 import { textsOf } from "../texts";

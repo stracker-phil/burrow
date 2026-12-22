@@ -1,4 +1,5 @@
-import { RotateCcw, X } from "lucide-react";
+import RotateCcw from "lucide-react/icons/rotate-ccw";
+import X from "lucide-react/icons/x";
 import { useRef, type ReactNode } from "react";
 import { chordLabel, type Chord } from "../keys/chord";
 import type { Question } from "../modal/confirm";

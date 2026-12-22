@@ -1,4 +1,4 @@
-import { ChevronsUpDown } from "lucide-react";
+import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import { useCallback, useState, type ReactNode, type Ref } from "react";
 import type { DataAttributes } from "../attributes";
 import { openMenu, useMenuOpenOn, type MenuEntry } from "./menuState";

@@ -113,6 +113,19 @@ describe("repository", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("imports each lucide icon by its subpath in ui/src, so an app's tests load the icons used, not all of them", () => {
+    const rootImport = /^import\s+(?!type\b)[^;]*?from\s+["']lucide-react["']/gm;
+    const offenders = filesUnder(join(root, "ui/src"))
+      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+      .filter((file) => rootImport.test(readFileSync(file, "utf8")))
+      .map((file) => relative(root, file));
+    expect(offenders).toEqual([]);
+  });
+
+  it("marks only stylesheets as having side effects", () => {
+    expect(pkg.sideEffects).toEqual(["**/*.css"]);
+  });
+
   it("keeps ui/src/query free of Tauri imports", () => {
     const files = filesUnder(join(root, "ui/src/query")).filter((file) => /\.tsx?$/.test(file));
     expect(files.length).toBeGreaterThan(0);

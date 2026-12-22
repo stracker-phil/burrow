@@ -1,4 +1,6 @@
-import { Check, ChevronRight, Search } from "lucide-react";
+import Check from "lucide-react/icons/check";
+import ChevronRight from "lucide-react/icons/chevron-right";
+import Search from "lucide-react/icons/search";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ariaKeyShortcuts, chordLabel } from "../keys/chord";
 import { isDisabled, isEnabled, isItem, narrowed, nextEnabled, rowStartingWith, startRow } from "./keys";

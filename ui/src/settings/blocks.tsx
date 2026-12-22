@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import ChevronRight from "lucide-react/icons/chevron-right";
 import { useContext, useId, type ReactNode } from "react";
 import { SegmentedControl, type SegmentedControlProps } from "../segmented/SegmentedControl";
 import { OpenSettingsContext, useRevealAnchor } from "./reveal";

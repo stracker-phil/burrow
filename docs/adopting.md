@@ -103,6 +103,10 @@ server: { deps: { inline: ["@burrow/ui"] } },   // Vitest transforms it instead 
 ESLint and `tsconfig.json` need nothing: `node_modules` is not linted, and the package is written for the
 family template's compiler settings (strict, bundler resolution, `react-jsx`).
 
+The package imports each lucide icon by its subpath (`lucide-react/icons/<name>`), which needs `lucide-react`
+1.63 or later, so an app's dev server and test files load the dozen icons it draws, not the whole set. Its
+`package.json` marks only stylesheets as having side effects.
+
 An app that reads through TanStack Query also imports `@burrow/ui/query` ([ui.md](ui.md) → Query helpers); its
 own `@tanstack/react-query` dependency satisfies the package's optional peer. An app without it imports
 nothing from that entry.

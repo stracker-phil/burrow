@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import Search from "lucide-react/icons/search";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
 import type { DataAttributes } from "../attributes";
 import { classNames } from "../classNames";

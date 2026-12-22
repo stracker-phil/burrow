@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import ChevronDown from "lucide-react/icons/chevron-down";
 import { useId, useRef, type ReactNode } from "react";
 import type { DataAttributes } from "../attributes";
 import { useHeightGlide } from "../motion/motion";

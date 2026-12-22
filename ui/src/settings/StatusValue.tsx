@@ -1,4 +1,8 @@
-import { CircleAlert, CircleCheck, CircleX, Copy, type LucideIcon } from "lucide-react";
+import CircleAlert from "lucide-react/icons/circle-alert";
+import CircleCheck from "lucide-react/icons/circle-check";
+import CircleX from "lucide-react/icons/circle-x";
+import Copy from "lucide-react/icons/copy";
+import type { LucideIcon } from "lucide-react";
 import { textsOf } from "../texts";
 import { copyWithToast } from "../toasts/copyWithToast";
 

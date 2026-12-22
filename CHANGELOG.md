@@ -180,6 +180,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `useAutosave`/`createAutosave` `isDirty()` stays true while a save is queued or running.
 - `@burrow/ui`: `AccentSwatches` shows a hue given twice once, and `AccentRow` with `withSystem` and a
   `"system"` in `hues` one System swatch, where both gave React a duplicate key and two checked radios.
+- `@burrow/ui`: icons are imported by subpath (`lucide-react/icons/<name>`), so a test file or the dev server
+  no longer loads every lucide icon; `package.json` sets `sideEffects` to the stylesheets. Burrow's own Vitest
+  run went from 17.4 s to 15.4 s.
 
 ### Behavior changes
 
@@ -425,6 +428,8 @@ release collects under **Unreleased**.
 - An app that moved the toast stack over a status bar (`.toasts { bottom: … }`, or `--toasts-inset` set on
   `.toasts`) sets `--toasts-lift` on `:root` to the bar's height instead (Taskboard, DataBee, TimeTracker),
   and drops its own `transition: bottom`.
+- Raise `lucide-react` to 1.63 or later (`bun add lucide-react@latest`): the package imports icons by
+  subpath, which older versions do not export. DataBee (1.57), Daybook and TimeTracker (1.61) need it.
 
 ## 0.13.0 (2026-12-16)
 
