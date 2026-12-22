@@ -141,6 +141,8 @@ release collects under **Unreleased**.
   `data-flash` wash or a fade on the same child.
 - `Toasts`: a toast's time stands still while the pointer is over the stack, the focus is inside it or its
   Details are open. Check: rest the pointer on an error toast for longer than 8 s; it stays.
+- `TooltipHost`: the tooltip hides when the pointer leaves the window, its element is removed or the page
+  scrolls by itself. Check: rest on a toolbar button, move up into the title bar; the tooltip goes.
 
 ### Migration
 

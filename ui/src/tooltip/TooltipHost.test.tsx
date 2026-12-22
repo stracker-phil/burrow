@@ -213,6 +213,8 @@ describe("TooltipHost", () => {
       ["a key", (el: HTMLElement) => fireEvent.keyDown(el, { key: "a" })],
       ["leaving the element", () => fireEvent.pointerOver(screen.getByText("No tip here"))],
       ["scrolling", (el: HTMLElement) => fireEvent.wheel(el)],
+      ["the page scrolling by itself", () => fireEvent.scroll(screen.getByText("No tip here"))],
+      ["the pointer leaving the window", () => fireEvent.pointerLeave(document.documentElement)],
       ["the window losing focus", () => fireEvent.blur(window)],
     ])("hides the tooltip on %s", async (_name, hide) => {
       renderHost();
@@ -221,6 +223,36 @@ describe("TooltipHost", () => {
       expect(screen.getByRole("tooltip")).toBeInTheDocument();
 
       hide(iconOnly());
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+    it("shows nothing when the pointer leaves the window before the delay is over", async () => {
+      renderHost();
+      fireEvent.pointerOver(iconOnly());
+      await wait(200);
+
+      fireEvent.pointerLeave(document.documentElement);
+      await wait(600);
+
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("hides the tooltip when its element is removed from the page", async () => {
+      function Row({ shown }: { shown: boolean }) {
+        return (
+          <>
+            {shown && <button type="button" title="Archive the row" />}
+            <TooltipHost />
+          </>
+        );
+      }
+      const { rerender } = render(<Row shown />);
+      fireEvent.pointerOver(screen.getByRole("button", { name: "Archive the row" }));
+      await wait(450);
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+
+      rerender(<Row shown={false} />);
+      await wait(0);
 
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     });

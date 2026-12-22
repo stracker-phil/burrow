@@ -86,7 +86,9 @@ function tipText(element: Element): string | null {
   return text && command ? withKey(text, command) : text;
 }
 
-const HIDE_EVENTS = ["pointerdown", "keydown", "focusout", "wheel"] as const;
+/** Listened to on the document in the capture phase; `scroll` so a page that scrolls by itself takes the tip
+ *  away from the place it no longer points at. */
+const HIDE_EVENTS = ["pointerdown", "keydown", "focusout", "wheel", "scroll"] as const;
 
 /** One tooltip for the whole window: after a short rest, at once while moving between controls, and on keyboard
  *  focus. Any element with a `title` gets it, and any text cut off with an ellipsis shows in full. A titled
@@ -105,8 +107,13 @@ export function TooltipHost() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let current: Element | null = null;
     let hiddenAt = 0;
+    // Watches the page only while a tip shows: an owner a list refresh removed takes its tip along.
+    const removal = new MutationObserver(() => {
+      if (current && !current.isConnected) hide();
+    });
     const hide = () => {
       clearTimeout(timer);
+      removal.disconnect();
       if (current) hiddenAt = Date.now();
       current = null;
       setTip(null);
@@ -117,7 +124,9 @@ export function TooltipHost() {
       clearTimeout(timer);
       current = element;
       const reveal = () => {
-        if (current === element && element.isConnected) setTip({ text, rect: element.getBoundingClientRect() });
+        if (current !== element || !element.isConnected) return;
+        removal.observe(document.body, { childList: true, subtree: true });
+        setTip({ text, rect: element.getBoundingClientRect() });
       };
       if (delay === 0) reveal();
       else timer = setTimeout(reveal, delay);
@@ -145,10 +154,14 @@ export function TooltipHost() {
     };
     document.addEventListener("pointerover", onOver);
     document.addEventListener("focusin", onFocus);
-    for (const event of HIDE_EVENTS) document.addEventListener(event, hide, true);
+    for (const event of HIDE_EVENTS) document.addEventListener(event, hide, { capture: true, passive: true });
+    // The pointer left the window (into the title bar, another app): no `pointerover` follows.
+    document.documentElement.addEventListener("pointerleave", hide);
     window.addEventListener("blur", hide);
     return () => {
       clearTimeout(timer);
+      removal.disconnect();
+      document.documentElement.removeEventListener("pointerleave", hide);
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("focusin", onFocus);
       for (const event of HIDE_EVENTS) document.removeEventListener(event, hide, true);
