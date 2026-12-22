@@ -212,6 +212,43 @@ describe("ShortcutRow", () => {
   });
 });
 
+describe("ShortcutRow focus", () => {
+  function Saving({ initial }: { initial: string | null }) {
+    const [binding, setBinding] = useState(initial);
+    return <ShortcutRow title="New Task" binding={binding} defaultBinding="Mod+K" onChange={setBinding} />;
+  }
+  const recorder = () => screen.getByRole("button", { name: "Record shortcut for New Task" });
+
+  it("stays in the row when Reset hides itself", async () => {
+    const user = userEvent.setup();
+    render(<Saving initial="Mod+J" />);
+
+    await user.click(resetButton()!);
+
+    expect(resetButton()).not.toBeInTheDocument();
+    expect(recorder()).toHaveFocus();
+  });
+
+  it("stays in the row when Remove hides itself", async () => {
+    const user = userEvent.setup();
+    render(<Saving initial="Mod+K" />);
+
+    await user.click(removeButton()!);
+
+    expect(removeButton()).not.toBeInTheDocument();
+    expect(recorder()).toHaveFocus();
+  });
+
+  it("does not start a recording when it moves to the recorder", async () => {
+    const user = userEvent.setup();
+    render(<Saving initial="Mod+K" />);
+
+    await user.click(removeButton()!);
+
+    expect(recorder()).not.toHaveAttribute("data-recording");
+  });
+});
+
 describe("FixedShortcutRow", () => {
   it("shows the command, its description and the key as key caps with the key as one label", () => {
     render(<FixedShortcutRow title="Quit Notebook" description="Closes every window" binding="Mod+Shift+Q" />);

@@ -162,6 +162,7 @@ export { SettingsFilter, type SettingsFilterProps } from "./settings/SettingsFil
 export {
   ShortcutsPage,
   type ShortcutGroup,
+  type ShortcutEdit,
   type ShortcutHolder,
   type ShortcutItem,
   type ShortcutsPageProps,

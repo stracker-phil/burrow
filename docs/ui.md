@@ -190,10 +190,10 @@ const pages: SettingsPage[] = [
 | `SettingsFilter` | A filter field for the top of a long page: `value`, `onChange`, `label`; Escape clears it first |
 | `TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField` | Fields that commit on blur or Return through `onCommit(value)`, which returns nothing or the reason it refuses. A refused value stays in the field with the reason below it; Escape brings the saved value back; an untouched field follows a value changed elsewhere. `NumberField` without both `min` and `max` checks only for a whole number and leaves the limits to the app's save. `DraftField` takes a `className` for its wrapper, for a field outside a settings row; `type="number"` with `min`/`max` (and `texts`) checks a whole number like `NumberField`; `bare` leaves out the wrapper (the input, its suffix and its message, `className` on the input) for a field inside a line of its own |
 | `useDraft({ value, onCommit, check?, required?, commitSteps? })` | The same behavior for an app's own input: spread `onChange`, `onBlur` and `onKeyDown` on it, show `text`, and `error` below it |
-| `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears) and reports it in stored form; the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
+| `ShortcutRecorder`, `ShortcutRow`, `reassignQuestion` | A control that shows a binding and records a new one on click (`data-recording`; Escape cancels, ⌫ clears, key repeats are ignored) and reports it in stored form (`ref` reaches its button); the row around it with Reset (only off the default) and Remove, each keeping its slot; the question for `confirm()` when another command holds the key |
 | | Recorder and row also take `onRecordingChange(recording)` (the app rests its menu accelerators meanwhile; `false` also when unmounted mid-recording) and `accepts(chord)` (a press it rejects is ignored and recording goes on, for global keys that need a modifier). The row takes `removable={false}` (Reset only, the slot stays) and `error` |
 | `FixedShortcutRow`, `KeyCaps` | A key that cannot be changed, as a row of key caps without controls; the caps alone, from a binding |
-| `ShortcutsPage` | The whole Settings → Shortcuts page, see below |
+| `ShortcutsPage`, `ShortcutEdit` | The whole Settings → Shortcuts page and the one edit it hands the app, see below |
 | `menuShortcutGroups(shortcuts, { oneGroup? })`, `MenuShortcut`, `MenuShortcutGroupsOptions` | The page's groups for the menu's keys: one per menu, rows keyed by command, from `Plan::shortcuts()` as it crosses IPC; `oneGroup: { id, title }` puts them all in one group with the menu as each row's description |
 | `AppearanceRow`, `SchemePicker`, `AccentRow`, `TextSizeRow` | The rows of an Appearance page, see below |
 | `AboutPage`, `DataFolderRow`, `LogFolderRow` | An About page: the icon, name and a Version row, then the app's rows; the "Data" row with Show Data Folder (`onShow`) and the "Logs" row with Open Log Folder (`onOpen`, `appName` for its description, or `description` in its place, e.g. the folder's path) |
@@ -214,7 +214,7 @@ or a click opens the page at the row; ⌘F focuses the field; Escape clears it. 
   groups={groups}                                  // the app's order: [{ id, title, description?, anchor?, rows }]
   holders={(item, binding) => holdersOf(item.id, binding)}   // who else has the key: [{ id, title }]
   refuse={(item, binding) => menuRefusal(item, binding)}     // a reason, or nothing; also a promise
-  onChange={(item, binding, takenFrom) => save(item.id, binding, takenFrom)}
+  onChange={(edit) => api.keybindingEdit(edit)}             // one ShortcutEdit, read by Rust as a KeyEdit
   onRecordingChange={(recording) => api.pauseMenuKeys(recording)}
 />
 ```
@@ -223,8 +223,15 @@ A row is a `ShortcutItem`: `id` (also its anchor for the Settings search), `titl
 `binding`, `defaultBinding`, and optionally `fixed` (shown as key caps, not changeable), `removable`,
 `accepts`. The page owns the flow, so it is the same in every app: a key another command holds asks first
 (`reassignQuestion` through `confirm`, so the window needs a `ConfirmHost`) and reports the holders as
-`takenFrom`; a reason from `refuse` shows on the row and nothing is saved; Reset runs through the same
-check; recording the key a row already has does nothing. The filter at the top narrows by title,
+`takenFrom`; a reason from `refuse` shows on the row and nothing is saved (a rejected `refuse` shows
+`texts.checkFailed`, and only a row's latest attempt counts); Reset runs through the same check; recording
+the key a row already has does nothing. Reset and Remove leave the focus on the row's recorder.
+
+Each change reaches `onChange(edit, item)` as one `ShortcutEdit`: `{ action: "set", command, binding,
+takenFrom }`, `{ action: "clear", command }` or `{ action: "reset", command, takenFrom }` (a key equal to the
+default is a reset). It is the JSON shape `burrow_core::keybindings::KeyEdit` deserializes, so the app's Rust
+command takes a `KeyEdit` and calls `KeybindingsStore::apply`: the store applies the edit and the takeovers in
+one write against the keys on disk, so the main window and Settings never overwrite each other's changes. The filter at the top narrows by title,
 description and group title without reordering (`filter={false}` leaves it out). What stays the app's:
 building the rows (page commands, `Plan::shortcuts` from the menu, global keys), their grouping, and saving.
 

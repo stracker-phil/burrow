@@ -1,5 +1,7 @@
 //! [`KeyEdit`]: one change to the owner's bindings, for the store or for a map the app keeps itself.
 
+use serde::Deserialize;
+
 use super::{KeyDefaults, KeyError, repaired};
 use crate::keys::{KeyOverrides, normalize};
 
@@ -16,8 +18,12 @@ enum Action {
     Replace(KeyOverrides),
 }
 
-/// One change to the owner's bindings, applied and saved as a whole: one save, one undo step.
-#[derive(Debug, Clone)]
+/// One change to the owner's bindings, applied and saved as a whole: one save, one undo step. It reads from
+/// the JSON a Shortcuts page sends (`@burrow/ui`'s `ShortcutEdit`), so an app's command takes it as is:
+/// `{"action":"set","command":"…","binding":"Mod+K","takenFrom":[…]}`, `{"action":"clear","command":"…"}`,
+/// `{"action":"reset","command":"…","takenFrom":[…]}` or `{"action":"resetAll"}`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(from = "PageEdit")]
 pub struct KeyEdit {
     action: Action,
     from: Vec<String>,
@@ -171,5 +177,48 @@ fn assign(
         overrides.remove(command);
     } else {
         overrides.insert(command.to_string(), binding);
+    }
+}
+
+/// The page's notation of a [`KeyEdit`].
+#[derive(Deserialize)]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum PageEdit {
+    Set {
+        command: String,
+        binding: String,
+        #[serde(default)]
+        taken_from: Vec<String>,
+    },
+    Clear {
+        command: String,
+    },
+    Reset {
+        command: String,
+        #[serde(default)]
+        taken_from: Vec<String>,
+    },
+    ResetAll,
+}
+
+impl From<PageEdit> for KeyEdit {
+    fn from(edit: PageEdit) -> Self {
+        match edit {
+            PageEdit::Set {
+                command,
+                binding,
+                taken_from,
+            } => Self::set(command, binding).taking_from(taken_from),
+            PageEdit::Clear { command } => Self::clear(command),
+            PageEdit::Reset {
+                command,
+                taken_from,
+            } => Self::reset(command).taking_from(taken_from),
+            PageEdit::ResetAll => Self::reset_all(),
+        }
     }
 }

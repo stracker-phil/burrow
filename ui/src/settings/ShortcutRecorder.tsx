@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { chordLabel, chordOfEvent, formatBinding, type Chord } from "../keys/chord";
 import { textsOf } from "../texts";
 
@@ -51,13 +51,15 @@ export interface ShortcutRecorderProps {
    *  ignored and the recording goes on. */
   accepts?: (chord: Chord) => boolean;
   texts?: Partial<ShortcutTexts>;
+  /** The recorder's button, so its row can move the focus to it. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const bare = (event: KeyboardEvent) => !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
 
 /** Shows a command's key; a click records the next key press. While it records it carries `data-recording`,
  *  so the window's shortcuts rest: Escape cancels, ⌫ or ⌦ clears the key, Tab and a click elsewhere leave. */
-export function ShortcutRecorder({ value, name, onChange, onRecordingChange, accepts, texts }: ShortcutRecorderProps) {
+export function ShortcutRecorder({ value, name, onChange, onRecordingChange, accepts, texts, ref }: ShortcutRecorderProps) {
   const [recording, setRecording] = useState(false);
   const text = textsOf(SHORTCUT_TEXTS, texts);
   const label = chordLabel(value);
@@ -93,6 +95,7 @@ export function ShortcutRecorder({ value, name, onChange, onRecordingChange, acc
 
   return (
     <button
+      ref={ref}
       type="button"
       className="settings-recorder"
       data-recording={recording || undefined}

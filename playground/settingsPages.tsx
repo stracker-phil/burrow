@@ -81,7 +81,11 @@ export function ShortcutsDemoPage() {
           const menuKey = DEMO_MENU_KEYS.find((key) => chordLabel(key.binding) === chordLabel(binding));
           return menuKey && `${chordLabel(binding)} belongs to ${menuKey.title} in the menu.`;
         }}
-        onChange={(row, binding, takenFrom) => setBindings((before) => ({ ...before, ...Object.fromEntries(takenFrom.map((id) => [id, null])), [row.id]: binding }))}
+        onChange={(edit, row) => {
+          const binding = edit.action === "set" ? edit.binding : edit.action === "reset" ? row.defaultBinding : null;
+          const takenFrom = edit.action === "clear" ? [] : edit.takenFrom;
+          setBindings((before) => ({ ...before, ...Object.fromEntries(takenFrom.map((id) => [id, null])), [row.id]: binding }));
+        }}
         onRecordingChange={setRecording}
       />
     </>

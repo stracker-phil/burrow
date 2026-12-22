@@ -1,5 +1,5 @@
 import { RotateCcw, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { chordLabel, type Chord } from "../keys/chord";
 import type { Question } from "../modal/confirm";
 import { textsOf } from "../texts";
@@ -50,6 +50,12 @@ export interface ShortcutRowProps {
  *  there is a key. Both buttons keep their slot, so the recorder never moves. */
 export function ShortcutRow({ title, description, anchor, binding, defaultBinding, onChange, removable = true, error, onRecordingChange, accepts, texts }: ShortcutRowProps) {
   const text = textsOf(SHORTCUT_TEXTS, texts);
+  const recorder = useRef<HTMLButtonElement>(null);
+  // Reset and Remove hide themselves once the key changes; the focus stays in the row instead of falling to the page.
+  const press = (binding: string | null) => {
+    recorder.current?.focus();
+    onChange(binding);
+  };
   // By label, so the same key in stored form and as an accelerator counts as one.
   const changed = chordLabel(binding) !== chordLabel(defaultBinding);
   const detail = error ? (
@@ -65,13 +71,14 @@ export function ShortcutRow({ title, description, anchor, binding, defaultBindin
   return (
     <Row label={title} description={detail} anchor={anchor}>
       <span className="settings-shortcut">
-        <SlotButton shown={changed} label={text.reset(title)} title={text.resetTitle} onClick={() => onChange(defaultBinding)}>
+        <SlotButton shown={changed} label={text.reset(title)} title={text.resetTitle} onClick={() => press(defaultBinding)}>
           <RotateCcw size={11} aria-hidden="true" />
         </SlotButton>
-        <SlotButton shown={removable && chordLabel(binding) !== ""} label={text.remove(title)} title={text.removeTitle} onClick={() => onChange(null)}>
+        <SlotButton shown={removable && chordLabel(binding) !== ""} label={text.remove(title)} title={text.removeTitle} onClick={() => press(null)}>
           <X size={11} aria-hidden="true" />
         </SlotButton>
         <ShortcutRecorder
+          ref={recorder}
           value={binding}
           name={title}
           onChange={(next) => (next !== null || removable) && onChange(next)}

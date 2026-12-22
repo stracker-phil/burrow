@@ -21,6 +21,8 @@ release collects under **Unreleased**.
   Launcher); `remote::quit_after_reply`; `notifications` (feature `notifications`): `read`, `ask`,
   `Permission`, `settings_url` (from Daybook and Hamster).
 - `@burrow/ui`: `registerPageScope` returns the function that removes the scope, like `registerPageCommands`.
+- `@burrow/ui`: `ShortcutEdit`, `ShortcutsPageTexts.checkFailed`, `ShortcutRecorder` `ref`. `burrow-core`:
+  `KeyEdit` deserializes from the page's `ShortcutEdit`.
 - `tests/fixtures/keys.json`: one table of bindings (stored form, label, accelerator, menu fit) read by the
   page's and both crates' tests.
 - `@burrow/ui`: the window's key handler reads each command's key from a cache the registry keeps, instead of
@@ -40,11 +42,24 @@ release collects under **Unreleased**.
 - `KeybindingsStore::open_known` keeps the bindings of commands `knows` refuses in the file (it still ignores
   them when answering), where the next edit erased them. Check: switch off a plugin, change a shortcut, switch
   the plugin on again and relaunch; its shortcuts are back.
+- `ShortcutsPage`: a rejected `refuse` shows `texts.checkFailed` on the row instead of an unhandled
+  rejection, and a check that answers after a newer attempt on the same row is ignored. Reset and Remove in
+  `ShortcutRow` leave the focus on the row's recorder, where it fell to the page. Check: press Remove with
+  the keyboard, then Tab.
 - `ShortcutRecorder` ignores key repeats: a held key that began before the recording records nothing.
 
 ### Migration
 
-None yet.
+- `ShortcutsPage` `onChange(item, binding, takenFrom)` becomes `onChange(edit, item)` with one `ShortcutEdit`
+  (`set` with `binding` and `takenFrom`, `clear`, `reset` with `takenFrom`). Keys are saved one edit per action
+  and conflicts are resolved in Rust:
+  1. Give the app one Tauri command that takes `edit: burrow_core::keybindings::KeyEdit` (it deserializes the
+     page's `ShortcutEdit`) and calls `KeybindingsStore::apply(&edit, &defaults)` (or `apply_async`), then
+     sends the new overrides as before.
+  2. On the page, pass `onChange={(edit) => api.keybindingEdit(edit)}`.
+  3. Whole-map apps (Taskboard, Daybook, TimeTracker, DataBee): drop the page's `withBinding` call and the
+     `KeyEdit::replace` command. Per-action apps (Hamster, Claude Manager, Launcher): drop the `save` helper
+     that chose between set, reset and reassign; Hamster keeps its own checks in its command before `apply`.
 
 ## 0.13.0 (2026-12-16)
 

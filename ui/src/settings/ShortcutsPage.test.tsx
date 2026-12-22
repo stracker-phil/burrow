@@ -106,7 +106,7 @@ describe("ShortcutsPage", () => {
       await user.click(recorder("Quick Find"));
       await user.keyboard("{Meta>}l{/Meta}");
 
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+L", []);
+      expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+L", takenFrom: [] }, expect.objectContaining({ id: "quick-find" }));
     });
 
     it("asks first when another command holds the key, naming the holders", async () => {
@@ -132,7 +132,7 @@ describe("ShortcutsPage", () => {
       await user.keyboard("{Meta>}e{/Meta}");
       await user.click(screen.getByRole("button", { name: "Reassign" }));
 
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+E", ["archive"]));
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+E", takenFrom: ["archive"] }, expect.objectContaining({ id: "quick-find" })));
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
 
@@ -161,6 +161,18 @@ describe("ShortcutsPage", () => {
 
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("hands a recorded default key over as a reset", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const groups: ShortcutGroup[] = [{ id: "main", title: "Main", rows: [NEW_TASK, QUICK_FIND] }];
+      render(<Harness groups={groups} onChange={onChange} />);
+
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}k{/Meta}");
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith({ action: "reset", command: "quick-find", takenFrom: [] }, expect.objectContaining({ id: "quick-find" })));
     });
 
     it("ignores a chord the item's accepts turns down", async () => {
@@ -221,7 +233,7 @@ describe("ShortcutsPage", () => {
       await user.click(recorder("Quick Find"));
       await user.keyboard("{Meta>}l{/Meta}");
 
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+L", []));
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+L", takenFrom: [] }, expect.objectContaining({ id: "quick-find" })));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
@@ -246,7 +258,41 @@ describe("ShortcutsPage", () => {
       await user.click(recorder("Quick Find"));
       await user.keyboard("{Meta>}l{/Meta}");
 
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+L", []));
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+L", takenFrom: [] }, expect.objectContaining({ id: "quick-find" })));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("refuses the key with a line of its own when the check fails", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { container } = render(<Harness refuse={() => Promise.reject(new Error("no answer"))} onChange={onChange} />);
+
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}l{/Meta}");
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Could not check this shortcut.");
+      expect(anchored(container, "quick-find")).toContainElement(alert);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("follows the row's latest attempt when an earlier check answers last", async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      let answerFirst: (reason: string | undefined) => void = () => {};
+      const refuse = (_item: ShortcutItem, binding: string) =>
+        binding === "Mod+W" ? new Promise<string | undefined>((resolve) => (answerFirst = resolve)) : Promise.resolve(undefined);
+      render(<Harness refuse={refuse} onChange={onChange} />);
+
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}w{/Meta}");
+      await user.click(recorder("Quick Find"));
+      await user.keyboard("{Meta>}l{/Meta}");
+      await settle();
+      await act(async () => answerFirst("⌘W belongs to the window."));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+L", takenFrom: [] }, expect.objectContaining({ id: "quick-find" }));
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
@@ -272,7 +318,7 @@ describe("ShortcutsPage", () => {
 
       await user.click(screen.getByRole("button", { name: "Remove shortcut for New Task" }));
 
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "new-task" }), null, []);
+      expect(onChange).toHaveBeenCalledWith({ action: "clear", command: "new-task" }, expect.objectContaining({ id: "new-task" }));
     });
 
     it("hands a default nobody else holds over straight away", async () => {
@@ -283,7 +329,7 @@ describe("ShortcutsPage", () => {
 
       await user.click(screen.getByRole("button", { name: "Reset Quick Find" }));
 
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+K", []);
+      expect(onChange).toHaveBeenCalledWith({ action: "reset", command: "quick-find", takenFrom: [] }, expect.objectContaining({ id: "quick-find" }));
     });
 
     it("asks first when another command holds the default", async () => {
@@ -297,7 +343,7 @@ describe("ShortcutsPage", () => {
       expect(onChange).not.toHaveBeenCalled();
 
       await user.click(screen.getByRole("button", { name: "Reassign" }));
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+K", ["palette"]));
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith({ action: "reset", command: "quick-find", takenFrom: ["palette"] }, expect.objectContaining({ id: "quick-find" })));
     });
 
     it("calls nothing when the question about the default is cancelled", async () => {
@@ -416,7 +462,7 @@ describe("ShortcutsPage", () => {
       await user.click(recorder("Quick Find"));
       await user.keyboard("{Meta>}l{/Meta}");
 
-      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ id: "quick-find" }), "Mod+L", []);
+      expect(onChange).toHaveBeenCalledWith({ action: "set", command: "quick-find", binding: "Mod+L", takenFrom: [] }, expect.objectContaining({ id: "quick-find" }));
     });
 
     it("shows no field with filter={false}", () => {

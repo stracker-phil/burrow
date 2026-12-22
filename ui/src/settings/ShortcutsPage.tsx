@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { chordLabel, type Chord } from "../keys/chord";
 import { confirm } from "../modal/confirm";
 import { matching } from "../rank/rank";
@@ -41,11 +41,21 @@ export interface ShortcutHolder {
   title: string;
 }
 
+/** One change on the Shortcuts page, in the JSON shape `burrow_core::keybindings::KeyEdit` reads, so the app's
+ *  Rust command takes it as it is and applies it to the stored keys in one write. `takenFrom` lists the commands
+ *  that lose the key, which the owner agreed to. A key equal to the default is a `reset`. */
+export type ShortcutEdit =
+  | { action: "set"; command: string; binding: string; takenFrom: string[] }
+  | { action: "clear"; command: string }
+  | { action: "reset"; command: string; takenFrom: string[] };
+
 export interface ShortcutsPageTexts extends ShortcutTexts {
   /** The filter field's accessible name. */
   filter: string;
   filterPlaceholder: string;
   noResults: string;
+  /** Shown on a row when its `refuse` check failed (the promise was rejected); nothing is saved. */
+  checkFailed: string;
 }
 
 const TEXTS: ShortcutsPageTexts = {
@@ -53,6 +63,7 @@ const TEXTS: ShortcutsPageTexts = {
   filter: "Search shortcuts",
   filterPlaceholder: "Search commands",
   noResults: "No matching commands.",
+  checkFailed: "Could not check this shortcut.",
 };
 
 export interface ShortcutsPageProps {
@@ -62,11 +73,11 @@ export interface ShortcutsPageProps {
    *  from them. */
   holders: (item: ShortcutItem, binding: string) => readonly ShortcutHolder[];
   /** Why `item` cannot have `binding` (a menu key without ⌘, a key the system keeps), also through a promise
-   *  (asked of Rust); the reason shows on the row until its next change. */
+   *  (asked of Rust); the reason shows on the row until its next change. A rejected promise refuses the key with
+   *  `texts.checkFailed`; only the row's latest attempt counts. */
   refuse?: (item: ShortcutItem, binding: string) => string | undefined | Promise<string | undefined>;
-  /** Saves a recorded key, the default on Reset or null on Remove, in one step with `takenFrom`: the ids of
-   *  the commands that lose the key, which the owner agreed to. */
-  onChange: (item: ShortcutItem, binding: string | null, takenFrom: string[]) => void;
+  /** Saves one edit: a recorded key, Reset or Remove, with the commands that lose the key. */
+  onChange: (edit: ShortcutEdit, item: ShortcutItem) => void;
   onRecordingChange?: (recording: boolean) => void;
   /** The filter field above the groups; on unless set to false. */
   filter?: boolean;
@@ -80,26 +91,38 @@ export function ShortcutsPage({ groups, holders, refuse, onChange, onRecordingCh
   const text = textsOf(TEXTS, texts);
   const [query, setQuery] = useState("");
   const [refusals, setRefusals] = useState<Record<string, string>>({});
+  const attempts = useRef(new Map<string, number>());
+
+  const reasonFor = async (item: ShortcutItem, binding: string | null): Promise<string | undefined> => {
+    if (binding === null || !refuse) return undefined;
+    try {
+      return await refuse(item, binding);
+    } catch {
+      return text.checkFailed;
+    }
+  };
 
   const change = async (item: ShortcutItem, binding: string | null) => {
-    const reason = binding === null ? undefined : await refuse?.(item, binding);
+    const attempt = (attempts.current.get(item.id) ?? 0) + 1;
+    attempts.current.set(item.id, attempt);
+    const reason = await reasonFor(item, binding);
+    // A check that answers after a newer attempt on the same row is out of date.
+    if (attempts.current.get(item.id) !== attempt) return;
     setRefusals((before) => {
       const next = { ...before };
       delete next[item.id];
       return reason ? { ...next, [item.id]: reason } : next;
     });
     if (reason) return;
-    if (binding === null) return onChange(item, null, []);
+    if (binding === null) return onChange({ action: "clear", command: item.id }, item);
     // By label, so the same key in stored form and as an accelerator counts as one.
     if (chordLabel(binding) === chordLabel(item.binding)) return;
     const held = holders(item, binding);
     const question = reassignQuestion({ binding, command: item.title, holders: held.map((holder) => holder.title) }, texts);
     if (held.length > 0 && !(await confirm(question))) return;
-    onChange(
-      item,
-      binding,
-      held.map((holder) => holder.id),
-    );
+    const takenFrom = held.map((holder) => holder.id);
+    const isDefault = chordLabel(binding) === chordLabel(item.defaultBinding);
+    onChange(isDefault ? { action: "reset", command: item.id, takenFrom } : { action: "set", command: item.id, binding, takenFrom }, item);
   };
 
   const shown = groups

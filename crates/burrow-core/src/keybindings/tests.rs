@@ -923,3 +923,101 @@ mod sharing_and_failure {
         assert_eq!(message, "the key binding names no single key");
     }
 }
+
+mod page_edits {
+    use super::*;
+
+    fn edit(value: serde_json::Value) -> KeyEdit {
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn applied(value: serde_json::Value, start: KeyOverrides) -> KeyOverrides {
+        let mut overrides = start;
+        edit(value).apply_to(&mut overrides, &defaults()).unwrap();
+        overrides
+    }
+
+    #[test]
+    fn a_set_from_the_page_takes_the_key_from_the_named_commands_in_one_step() {
+        let result = applied(
+            json!({"action": "set", "command": "c", "binding": "CmdOrCtrl+K", "takenFrom": ["a"]}),
+            KeyOverrides::new(),
+        );
+
+        assert_eq!(result, ov(&[("a", None), ("c", Some("Mod+K"))]));
+    }
+
+    #[test]
+    fn a_set_without_taken_from_changes_only_its_command() {
+        let result = applied(
+            json!({"action": "set", "command": "c", "binding": "Mod+L"}),
+            ov(&[("b", Some("Mod+Q"))]),
+        );
+
+        assert_eq!(result, ov(&[("b", Some("Mod+Q")), ("c", Some("Mod+L"))]));
+    }
+
+    #[test]
+    fn a_clear_from_the_page_leaves_the_command_without_a_key() {
+        let result = applied(
+            json!({"action": "clear", "command": "a"}),
+            KeyOverrides::new(),
+        );
+
+        assert_eq!(result, ov(&[("a", None)]));
+    }
+
+    #[test]
+    fn a_reset_from_the_page_removes_the_override_and_takes_the_default_from_its_holder() {
+        let result = applied(
+            json!({"action": "reset", "command": "a", "takenFrom": ["c"]}),
+            ov(&[("a", Some("Mod+L")), ("c", Some("Mod+K"))]),
+        );
+
+        assert_eq!(result, KeyOverrides::new());
+    }
+
+    #[test]
+    fn reset_all_from_the_page_removes_every_override() {
+        let result = applied(
+            json!({"action": "resetAll"}),
+            ov(&[("a", None), ("b", Some("Mod+L"))]),
+        );
+
+        assert_eq!(result, KeyOverrides::new());
+    }
+
+    #[test]
+    fn edits_of_two_windows_both_survive_in_the_store() {
+        let store = KeybindingsStore::in_memory(KeyOverrides::new());
+
+        store
+            .apply(
+                &edit(json!({"action": "set", "command": "a", "binding": "Mod+L"})),
+                &defaults(),
+            )
+            .unwrap();
+        store
+            .apply(
+                &edit(json!({"action": "clear", "command": "b"})),
+                &defaults(),
+            )
+            .unwrap();
+
+        assert_eq!(store.overrides(), ov(&[("a", Some("Mod+L")), ("b", None)]));
+    }
+
+    #[test]
+    fn an_unknown_action_or_a_set_without_a_binding_is_refused() {
+        for value in [
+            json!({"action": "swap", "command": "a"}),
+            json!({"action": "set", "command": "a"}),
+            json!({"command": "a", "binding": "Mod+K"}),
+        ] {
+            assert!(
+                serde_json::from_value::<KeyEdit>(value.clone()).is_err(),
+                "{value}"
+            );
+        }
+    }
+}
