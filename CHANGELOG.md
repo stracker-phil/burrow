@@ -90,6 +90,11 @@ release collects under **Unreleased**.
 - `burrow-core`: a `RotatingLog` rotation removes files numbered past `keep`, left by a larger `keep` before.
 - `burrow-core` `no_network`: `dependency_names` names a renamed dependency by its package and reads a section
   header followed by a comment, so `declared_network_dependencies` sees both.
+- `@burrow/ui/testing`: `resetWindowState()` and `installDomStubs()` for an app's test setup; the style and
+  boundary checks every app copied (`readSources`, `colorLiteralProblems`, `paletteProblems`,
+  `scrollRuleProblemsIn`, `tauriImportOffenders`); the OKLCH contrast audit (`paletteColors`, `rgbToOklch`,
+  `oklchToRgb`, `mixOklch`). Repository: a check that every module with window state is reset by
+  `resetWindowState`.
 
 ### Behavior changes
 
@@ -329,6 +334,10 @@ release collects under **Unreleased**.
   `&KeyOverrides::new()`: check whether their owner's bindings belong on the menu (they do for the app's
   bar). Add `if bar.wake_keys_on(event) { refresh(app) }` to the window-event handler. The free `plan` and
   `plan_with` stay for tests. Check: rebind a menu command in Settings → Shortcuts; the menu shows the new key.
+- Test setup: replace the list of resets (`closeMenu`, `resetToasts`, `resetConfirm`, `resetPrompt`,
+  `resetOverlays`, `resetPageCommands`, `resetFocusFallback`) with `resetWindowState()` and the DOM stubs
+  with `installDomStubs()`, both from `@burrow/ui/testing`. Optional, but a reset added later reaches only
+  apps that call it.
 
 ## 0.13.0 (2026-12-16)
 

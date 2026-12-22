@@ -565,11 +565,14 @@ It reports a `::-webkit-scrollbar` rule, `scrollbar-gutter`, `scrollbar-color`, 
   `closeMenu(); resetToasts(); resetConfirm(); resetPrompt(); resetOverlays(); resetFocusFallback();
   resetPageCommands();`.
 - Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`, `<PromptHost />`) in the harness, as the
+- The setup file calls `installDomStubs()` once and `resetWindowState()` after each test, beside the app's
+  own store reset (both from the test door below).
+- Render the hosts the test needs (`<MenuHost />`, `<Toasts />`, `<ConfirmHost />`) in the harness, as the
   window root does.
 
 ### The test door (`@burrow/ui/testing`)
 
-Imports Vitest (an optional peer dependency), so only test files import it; the main door never does.
+Imports Vitest (an optional peer dependency) and Node's `fs`, so only test files import it; the main door never does.
 
 ```ts
 const events = createEventHub<EventPayloads>();
@@ -583,3 +586,25 @@ events.emit("settings_changed", settings());
 |---|---|
 | `mockApi(defaults)` | The app's `api` with every function wrapped in `vi.fn` around its default, so a test overrides one (`mockResolvedValue`) or reads its calls. `defaults` is typed as the whole `Api`, so a command added without a default does not compile. `MockedApi<A>` is its type |
 | `createEventHub<Payloads>()` | Rust's events for tests: `listen(event, handler)` as Tauri's, or `on(event)` for an API with one `onSomething(handler)` per event, both resolving to the unlisten; `emit(event, payload)` calls the current handlers inside `act`; `listening(event)` counts them |
+| `resetWindowState()` | Forgets all window state the package keeps: the open menu, toasts, confirm questions, prompts, overlays, page commands (scopes, overrides, error handler), the focus fallback, the usage recorder, the time locale, the Settings search field. A repository check keeps every module with module state reached by it |
+| `installDomStubs()` | What jsdom lacks: `ResizeObserver`, `matchMedia` (never matching), `scrollIntoView`, a clipboard whose `writeText` resolves, and a Mac's `navigator.platform` (`Mod` is ⌘); a stub the environment has stays |
+| `readSources(dir, { extensions?, skip? })` | The files under `dir` as `{ path, text }` (`SourceFile`), sorted, read from disk (Vitest blanks CSS modules); `.css`, `.ts`, `.tsx` by default |
+| `colorLiteralProblems(files)`, `colorLiterals(path, text)` | `path: literal, …` for each file holding a color: a hex (in TS only inside a string) or an `rgb()`/`hsl()` call; pass the files without the palettes |
+| `paletteProblems(palettes, required?)`, `customProperties(css)` | A palette that defines other properties than the first, and a token of `required` (`PALETTE_TOKENS` and every accent hue by default) one lacks |
+| `scrollRuleProblemsIn(files)` | `scrollRuleProblems` over every stylesheet among `files` |
+| `tauriImportOffenders(files, allowed)`, `importSpecifiers(source)` | The files outside `allowed(path)` that import `@tauri-apps/api` or a Tauri plugin |
+| `paletteColors(css, overrides?)` | A palette's tokens resolved to colors for a contrast audit, as a function `(fg, bg) => ratio` with `.color(token, bg?)`: hex, `rgb()`/`rgba()`, `var()`, `oklch()`, `oklch(from X L calc(c * P) h)`, `color-mix()` in srgb (with `transparent`) and in oklch; `overrides` replace tokens (a `data-accent` rule); anything else throws. `PaletteColors` is its type |
+| `rgbToOklch(rgb)`, `oklchToRgb(oklch)`, `mixOklch(a, b, shareB)` | OKLCH conversion (`Oklch` is `[L, C, hue]`), clamped to sRGB on the way back, and `color-mix(in oklch, …)` along the shorter hue arc |
+
+An app's style checks then read:
+
+```ts
+const files = readSources(resolve("src"), { skip: (path) => /\.test\.|\.gen\.ts$/.test(path) });
+const palettes = files.filter(({ path }) => path.includes("/palettes/"));
+expect(colorLiteralProblems(files.filter((file) => !palettes.includes(file)))).toEqual([]);
+expect(paletteProblems(palettes)).toEqual([]);
+expect(scrollRuleProblemsIn(files)).toEqual([]);
+expect(tauriImportOffenders(files, (path) => path.endsWith("/src/api/index.ts"))).toEqual([]);
+const ratio = paletteColors(palettes[0].text);
+expect(ratio("--text-secondary", "--panel-bg")).toBeGreaterThanOrEqual(4.5);
+```
