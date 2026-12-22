@@ -62,6 +62,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `visit` with `maxBack: 0` keeps no place behind, where it kept them all.
 - `@burrow/ui`: `useListKeys` `primary`: with two lists in a window only the one holding the focus answers ↑↓,
   and the one marked primary when the focus is in neither; the listener is added once per mount.
+- `@burrow/ui`: `rankIndex(items, text)`, a prepared index that folds the texts once for a list ranked on
+  each keystroke; `ranked` and `matching` split the query once per call; `rankMatch` folds its query itself
+  (a pre-folded query still works); scattered letters beyond the basic plane (emoji) match.
 
 ### Behavior changes
 

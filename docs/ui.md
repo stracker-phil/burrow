@@ -438,7 +438,8 @@ recorded.
 | `createRequestHelpers({ messageOf, fieldMessageOf?, report? })` | The app's `fail(error, failure)`, `attempt(call, failure)` (a rejection shows as `failure: <reason>` and resolves to null), `succeeded(call, failure)` (the same for a call without a value: true or false) and `refusalOf(error, failure)` (a commit field's answer: the field's own message from Rust, else `failure`, shown too), built once from how the app's errors read; `report` defaults to an error toast |
 | `scrollRuleProblems(css, file?)` | For an app's stylesheet test, see Scroll boxes below |
 | `isDocumentVisible()`, `useDocumentVisible()` | Whether the window shows; background work pauses while it does not |
-| `ranked(items, query, text)`, `matching(…)`, `rankMatch(…)`, `fold(text)` | Fuzzy ranking for palettes and searches; case and accents do not count |
+| `ranked(items, query, text)`, `matching(…)`, `rankMatch(label, detail, query)`, `fold(text)` | Fuzzy ranking for palettes and searches; case, accents and the query's outer spaces do not count (`rankMatch` folds its query itself) |
+| `rankIndex(items, text)` → `RankIndex<T>` | The items' texts folded once, with `ranked(query)` and `matching(query)`: build it when the items change (`useMemo`) and ask it on each keystroke, for long lists |
 | `contrastRatio`, `hexToRgb`, `over` | WCAG contrast, for an app's palette audit; `hexToRgb` reads `#rgb` and `#rrggbb` and throws on anything else |
 | `PALETTE_TOKENS` | The names of the token contract, for an app's palette test |
 

@@ -109,7 +109,7 @@ export {
   type MotionToken,
   type Presence,
 } from "./motion/motion";
-export { fold, matching, ranked, rankMatch } from "./rank/rank";
+export { fold, matching, rankIndex, ranked, rankMatch, type RankIndex } from "./rank/rank";
 export { MenuHost, type MenuHostProps, type MenuTexts } from "./menu/MenuHost";
 export {
   closeMenu,

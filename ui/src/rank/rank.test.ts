@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fold, matching, rankMatch, ranked } from "../index";
+import { fold, matching, rankIndex, rankMatch, ranked } from "../index";
 
 describe("fold", () => {
   it("drops case and accents", () => {
@@ -41,6 +41,15 @@ describe("rankMatch", () => {
 
   it("ignores spaces when matching scattered letters", () => {
     expect(rankMatch("Toggle Sidebar", "", "t sb")).toBe(3);
+  });
+
+  it("folds the query itself, so a typed query needs no fold first", () => {
+    expect(rankMatch("Toggle Sidebar", "", "Tog")).toBe(0);
+    expect(rankMatch("Café öffnen", "", "  CAFÉ ")).toBe(0);
+  });
+
+  it("matches scattered letters beyond the basic plane", () => {
+    expect(rankMatch("🍎 Apple pie", "", "🍎pie")).toBe(3);
   });
 });
 
@@ -106,5 +115,32 @@ describe("matching", () => {
 
   it("returns nothing when no item matches", () => {
     expect(matching(["Alpha", "Beta"], "zq", text)).toEqual([]);
+  });
+});
+
+describe("rankIndex", () => {
+  const items = ["Show Sidebar", "Sidebar Toggle", "Side Panel", "Inside", "Reload"];
+  const text = (label: string): [string, string] => [label, ""];
+
+  it("ranks like ranked for every query asked of it", () => {
+    const index = rankIndex(items, text);
+
+    for (const query of ["side", "  SIDE ", "rel", "tsb", "", "zq"]) expect(index.ranked(query)).toEqual(ranked(items, query, text));
+  });
+
+  it("keeps the items' own order in matching", () => {
+    const index = rankIndex(items, text);
+
+    expect(index.matching("side")).toEqual(["Show Sidebar", "Sidebar Toggle", "Side Panel", "Inside"]);
+  });
+
+  it("ranks 5,000 items for ten queries within a bound", () => {
+    const many = Array.from({ length: 5000 }, (_, i) => `Project ${i} – Café Nummer ${i % 97}`);
+    const index = rankIndex(many, text);
+    const started = performance.now();
+
+    for (const query of ["p", "pr", "pro", "proj", "proje", "projec", "project", "project 4", "project 49", "cafe"]) index.ranked(query);
+
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
