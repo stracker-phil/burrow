@@ -110,6 +110,8 @@ release collects under **Unreleased**.
   `undoToast(message, undo, label?)`.
 - `@burrow/ui`: `EmptyState`, `Disclosure` (a folding section, from Launcher's inspector) and
   `HistoryButtons` (Back and Forward on two page commands).
+- `@burrow/ui`: `SheetForm`, `FormField` and `fieldErrors` (from TimeTracker and Hamster): a form sheet that
+  keeps what was typed through a stray click and a refused save, a field whose error line keeps its height.
 
 ### Behavior changes
 

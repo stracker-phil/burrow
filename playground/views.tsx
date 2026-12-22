@@ -1,6 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Disclosure, EmptyState, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
+import { Disclosure, EmptyState, fieldErrors, FormField, SheetForm, toast, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -65,7 +65,59 @@ function ViewPartsDemo() {
   );
 }
 
+/** A sheet form whose save is refused once with a field's message, as Rust would. */
+function FormDemo() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [servings, setServings] = useState("4");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const create = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    if (name.trim().toLowerCase() === "tomato soup") {
+      setErrors(fieldErrors({ kind: "invalid_input", message: "name: is taken", field: { path: "name", message: "A recipe has this name" } }));
+      throw new Error("taken");
+    }
+    setOpen(false);
+    toast("success", `Created “${name.trim()}”`);
+  };
+  return (
+    <Section title="Sheet form and form fields">
+      <div className="playground__row">
+        <button className="btn" title="“Tomato soup” is refused once" onClick={() => setOpen(true)}>
+          New Recipe…
+        </button>
+      </div>
+      {open && (
+        <SheetForm title="New Recipe" action="Create" canSubmit={name.trim() !== ""} onSubmit={create} onCancel={() => setOpen(false)}>
+          <FormField label="Name" error={errors.name}>
+            {(control) => (
+              <input
+                className="input"
+                autoFocus
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setErrors({});
+                }}
+                {...control}
+              />
+            )}
+          </FormField>
+          <FormField label="Servings" hint="For how many people">
+            {(control) => <input className="input" inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} {...control} />}
+          </FormField>
+        </SheetForm>
+      )}
+    </Section>
+  );
+}
+
 /** The view parts, the form parts and the Settings glue, with made-up content. */
 export function ViewsDemo() {
-  return <ViewPartsDemo />;
+  return (
+    <>
+      <ViewPartsDemo />
+      <FormDemo />
+    </>
+  );
 }

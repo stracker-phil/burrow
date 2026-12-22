@@ -75,6 +75,8 @@ export {
 export { askedConfirmation, confirm, resetConfirm, type Confirmation, type Question } from "./modal/confirm";
 export { ConfirmHost, ConfirmSheet, type ConfirmSheetProps, type ConfirmTexts } from "./modal/ConfirmSheet";
 export { Modal, type ModalProps } from "./modal/Modal";
+export { FormField, fieldErrors, type FieldControlProps, type FormFieldProps } from "./form/FormField";
+export { SheetForm, type SheetFormProps, type SheetFormTexts } from "./form/SheetForm";
 export { askedPrompt, prompt, resetPrompt, type OpenPrompt, type PromptQuestion } from "./modal/prompt";
 export { PromptHost, PromptSheet, type PromptSheetProps, type PromptTexts } from "./modal/PromptSheet";
 export { resetFocusFallback, setFocusFallback } from "./overlay/focusFallback";

@@ -1,0 +1,8 @@
+/* A labelled field (FormField): the label above the control, a line under it for the hint or the error
+   that keeps its height, so nothing below moves when an error comes or goes. */
+@layer burrow {
+  .form-field { display: flex; flex-direction: column; gap: calc(5 * var(--px)); min-width: 0; }
+  .form-field__label { font-size: var(--fs-meta); font-weight: 500; color: var(--text-secondary); }
+  .form-field__line { min-height: calc(16 * var(--px)); font-size: var(--fs-meta); line-height: calc(16 * var(--px)); color: var(--text-muted); }
+  .form-field__line[data-error] { color: var(--danger-text); animation: fade-in var(--motion-fast) var(--ease-out); }
+}
