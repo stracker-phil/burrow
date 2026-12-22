@@ -17,7 +17,7 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 | Candidate | Copies | Holds it back |
 |---|---|---|
 | Launch at login with optimistic state | `LaunchAtLoginSwitch.tsx` in Daybook and TimeTracker | the state moving into `LaunchAtLoginRow` |
-| Palette glue | `parsePrefix` in Taskboard, Launcher, Claude Manager; Settings pages and the menu plan as palette rows in four apps | the menu plan's palette rows from Rust (`Plan::items()`) in one key notation |
+| Palette rows from the menu plan | The menu plan as palette rows in Taskboard, Claude Manager, Launcher, TimeTracker (each with its own `MenuCommand`) | the menu plan's rows from Rust (`Plan::items()` with `checked` and `enabled`) in one key notation |
 | CSS utilities and control variants | `.grow-text`, `.spacer`, a skeleton pulse (DataBee `Loading.tsx`, Taskboard `BodySkeleton.tsx`), checkbox and inline-switch styles; `.btn:hover`, a small button size, `.btn--danger` filled, `.icon-btn:disabled` | a look decision in `ux.md` for each |
 | Sidebar surface and metrics | `.sidebar__body` and `.sidebar__footer` padding (5 apps), `background: var(--sidebar-bg)` (4), the strip at toolbar height (3) | a sidebar surface token in the contract (breaking: every palette) |
 | Toasts above a status bar | Taskboard, DataBee, TimeTracker move the stack | a bottom inset apart from `--toasts-inset` |

@@ -18,7 +18,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | A sheet; a form in a sheet; a labelled field with its error line | `Modal`, `SheetForm`, `FormField` with `fieldErrors` |
 | A menu, a context menu, a pop-up button | `openMenu`, `openContextMenu`, `PopUpButton` |
 | A popover under a button | `Popover` |
-| A command palette | `Palette` |
+| A command palette, its prefixes, the Settings pages in it | `Palette`, `parsePrefix`, `settingsPaletteRows` |
 | A sidebar, its rows and sections | `Sidebar`, `SidebarRow`, `SidebarSection` |
 | A filter or search field | `SearchField` (`SettingsFilter` in Settings) |
 | A splitter between panes | `Splitter`, `usePaneSize` |
@@ -345,6 +345,8 @@ them and owns the keys.
 | `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it. Keys as `useFieldListKeys`: ↑↓ wrap, PageUp/PageDown, Home/End, disabled rows skipped. Every row is drawn (no windowing): a key move renders only the two rows whose highlight changed, which keeps 2,000 rows quick as long as `sections` keeps its identity between the app's renders (`useMemo`); a list that may grow past a few thousand rows is capped by the app, with a row that says more are there |
 | `PaletteRow` | `id` (unique among the rows shown), `title`, `note?` (muted, after the title), `detail?`, `meta?` (a node at the right, before the keys), `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?` (a check in a slot at the row's end, which every row keeps once one row is checkable), `disabled?`, `content?` (a node in place of the title area for a rich row; `title` stays its name), `attributes?` (`data-*` on the row) |
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
+| `parsePrefix(text, prefixes)` → `{ prefix, query }` | The prefix the text starts with (`PalettePrefix`: `char`, `mode`, `label`, `placeholder`, the app's list) or null, and the trimmed query after it |
+| `settingsPaletteRows(pages, { title?, skipRowsOf? })` | One `SettingsPaletteRow` per Settings page (`Settings: Appearance`, `page` the id to open), its keywords and rows' titles in `detail` so a row's name finds its page; the rows of `skipRowsOf` (`["shortcuts"]`) are not searched (`SettingsPaletteRowsOptions`) |
 | `PaletteRunEvent` | The click or key press that ran a row, handed to `onRun` (`event.metaKey` for ⌘↩) |
 | `PaletteTexts` | `label`, `placeholder`, `empty` |
 

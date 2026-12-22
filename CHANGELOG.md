@@ -137,6 +137,8 @@ release collects under **Unreleased**.
   draws its swatches with it.
 - `@burrow/ui`: `useLook({ scheme, accent, textSize })` and `useSystemDark()` (from Daybook, TimeTracker,
   DataBee): a window's scheme, accent and text size in one call; Dark Mode for code outside CSS.
+- `@burrow/ui`: palette glue: `parsePrefix(text, prefixes)` (from Taskboard, Launcher, Claude Manager) and
+  `settingsPaletteRows(pages)`, the Settings pages as palette rows.
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
