@@ -34,6 +34,7 @@ pub mod keybindings;
 pub mod keys;
 pub mod launch;
 pub mod lenient;
+pub mod links;
 pub mod lock;
 pub mod log_dir;
 pub mod log_file;

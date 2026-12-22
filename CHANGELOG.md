@@ -62,6 +62,8 @@ release collects under **Unreleased**.
   queued; a line torn by a crash no longer swallows the next one.
 - `burrow-core`: `panic_log::install_hook()` logs every panic with its message, place and thread;
   `panic_log::panic_message(payload)`; `restart_on_panic` logs the panic's message.
+- `burrow-core`: `links::is_web_url(text)`, the check before a link goes to the browser (from the apps'
+  copies; http and https, a host, no credentials).
 
 ### Behavior changes
 
