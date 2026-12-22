@@ -47,7 +47,7 @@ release collects under **Unreleased**.
   state in objc2's `ivars` variable: the panel class repeats whatever variables the window's class adds.
 - `burrow-tauri`: logging in one plugin, `log::plugin(level)` or `log::plugin_with(builder, level)`, and
   `log::start(level)` before the builder, which keeps early records for the file; every panic is logged with
-  message, place and thread (`log::log_panics()`); a log file that fails to open is tried again after five
+  message, place and thread (`burrow_core::panic_log::install_hook`); a log file that fails to open is tried again after five
   seconds instead of staying silent.
 - `burrow-tauri`: `MenuBar::with_keys(source)` and `MenuBar::plan(menus, commands)`, the one way to plan a bar,
   with the owner's bindings and the resting keys; `MenuBar::wake_keys_on(event)`, a backstop that wakes resting

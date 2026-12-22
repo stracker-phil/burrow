@@ -12,11 +12,10 @@
 //! ```
 
 mod early;
-mod panic;
 
 use std::io::{self, Write};
 use std::path::PathBuf;
-use std::sync::OnceLock;
+use std::sync::{Once, OnceLock};
 use std::time::{Duration, Instant};
 
 use burrow_core::log_file::RotatingLog;
@@ -24,8 +23,6 @@ use log::LevelFilter;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy, fern};
-
-pub use panic::log_panics;
 
 const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
 const KEPT_LOG_FILES: usize = 3;
@@ -35,7 +32,7 @@ const KEPT_LOG_FILES: usize = 3;
 static LOG_FILE: OnceLock<(PathBuf, String)> = OnceLock::new();
 
 /// Starts logging at `level` before anything else runs: what is logged until `plugin` sets up is kept and
-/// written to the log file then, and every panic is logged (`log_panics`). Call it first in the app's `run`;
+/// written to the log file then, and every panic is logged (`burrow_core::panic_log::install_hook`). Call it first in the app's `run`;
 /// `plugin` calls it too, for an app that logs nothing earlier.
 pub fn start(level: LevelFilter) {
     if early::install() {
@@ -43,7 +40,8 @@ pub fn start(level: LevelFilter) {
     } else {
         eprintln!("Another logger was set first; Burrow's log file stays empty");
     }
-    log_panics();
+    static PANICS_LOGGED: Once = Once::new();
+    PANICS_LOGGED.call_once(burrow_core::panic_log::install_hook);
 }
 
 /// The log plugin with the family's settings (`log_builder`), at `level`: registered first, so every other
