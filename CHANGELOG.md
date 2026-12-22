@@ -78,9 +78,13 @@ release collects under **Unreleased**.
   rotation runs once under a lock, and a writer whose file was rotated away or deleted follows at its next flush.
 - `burrow-core`: `ClearOnDrop::try_begin(&flag)` sets a busy flag and returns its guard in one step, or `None`
   while the flag is set.
+- `burrow-core`: `JsonFile::save` (and every store on it) writes a file that is a link at the link's target.
 
 ### Behavior changes
 
+- A settings file the owner linked into a dotfiles folder stays a link when the app saves it; the target gets
+  the new content (atomically, 0600), where the link was replaced by a plain file. Check: link a settings
+  file elsewhere, change a setting, `ls -l` the config folder.
 - `registerPageCommands`: a second registration of an id covers the first while it is registered; removing it
   gives the id back to the first owner, where it removed the command for both. Check: open and close a second
   instance of a view that registers commands; the first instance's keys and menu items still work.

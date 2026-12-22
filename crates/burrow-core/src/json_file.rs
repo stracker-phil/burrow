@@ -284,7 +284,8 @@ impl JsonFile {
     }
 
     /// Makes the folder private and writes the file 0600 through [`write_atomic`], so a crash leaves
-    /// either the old or the new file, never half of one.
+    /// either the old or the new file, never half of one. A file that is a link (an owner's dotfiles) is
+    /// written at the link's target, which is replaced atomically; the link stays.
     pub fn save<T: Serialize>(&self, value: &T) -> Result<(), SaveError> {
         let json = serde_json::to_vec_pretty(value)
             .map_err(|e| SaveError::Io(named(&self.path, std::io::Error::other(e))))?;
@@ -303,11 +304,13 @@ impl JsonFile {
         if let Some(dir) = self.path.parent() {
             create_private_dir(dir).map_err(|e| SaveError::Io(named(&self.path, e)))?;
         }
-        let written = if durable {
-            write_atomic(&self.path, json, 0o600)
-        } else {
-            write_atomic_relaxed(&self.path, json, 0o600)
-        };
+        let written = link_target(&self.path).and_then(|target| {
+            if durable {
+                write_atomic(&target, json, 0o600)
+            } else {
+                write_atomic_relaxed(&target, json, 0o600)
+            }
+        });
         written.map_err(|e| SaveError::Io(named(&self.path, e)))
     }
 
@@ -369,6 +372,25 @@ pub(crate) fn file_name(path: &Path) -> String {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned()
+}
+
+/// Where a save of `path` lands: the end of its chain of links, or `path` itself when it is no link.
+fn link_target(path: &Path) -> std::io::Result<PathBuf> {
+    const MAX_LINKS: usize = 32;
+    let mut current = path.to_path_buf();
+    for _ in 0..MAX_LINKS {
+        match fs::symlink_metadata(&current) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                let next = fs::read_link(&current)?;
+                current = match current.parent() {
+                    Some(folder) => folder.join(next),
+                    None => next,
+                };
+            }
+            _ => return Ok(current),
+        }
+    }
+    Err(std::io::Error::from_raw_os_error(libc::ELOOP))
 }
 
 #[cfg(test)]

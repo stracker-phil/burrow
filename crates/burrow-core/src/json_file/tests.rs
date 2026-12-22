@@ -694,3 +694,55 @@ fn every_keep_copy_after_the_third_drops_the_oldest() {
     contents.sort();
     assert_eq!(contents, ["four", "three", "two"]);
 }
+
+#[test]
+fn saving_through_a_link_writes_its_target_and_keeps_the_link() {
+    let config = temp_config_dir();
+    let dotfiles = temp_config_dir();
+    let target = dotfiles.path().join("settings.json");
+    fs::write(&target, r#"{"items":["old"]}"#).unwrap();
+    let link = config.path().join("doc.json");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let file = JsonFile::new(&link);
+
+    file.save(&doc("new")).unwrap();
+
+    assert!(link.is_symlink());
+    assert_eq!(fs::read_link(&link).unwrap(), target);
+    assert_eq!(file.load::<Doc>(), doc("new"));
+    assert_eq!(folder_listing(config.path()), ["doc.json"]);
+    assert_eq!(folder_listing(dotfiles.path()), ["settings.json"]);
+}
+
+#[test]
+fn saving_through_a_relative_link_chain_writes_the_last_target() {
+    let config = temp_config_dir();
+    let shared = config.path().join("shared");
+    fs::create_dir(&shared).unwrap();
+    fs::write(shared.join("real.json"), r#"{"items":["old"]}"#).unwrap();
+    std::os::unix::fs::symlink("real.json", shared.join("middle.json")).unwrap();
+    let link = config.path().join("doc.json");
+    std::os::unix::fs::symlink("shared/middle.json", &link).unwrap();
+
+    JsonFile::new(&link).save(&doc("new")).unwrap();
+
+    assert!(link.is_symlink());
+    assert!(shared.join("middle.json").is_symlink());
+    let saved: Doc = serde_json::from_slice(&fs::read(shared.join("real.json")).unwrap()).unwrap();
+    assert_eq!(saved, doc("new"));
+}
+
+#[test]
+fn saving_through_a_link_to_a_missing_file_creates_the_target() {
+    let config = temp_config_dir();
+    let dotfiles = temp_config_dir();
+    let target = dotfiles.path().join("settings.json");
+    let link = config.path().join("doc.json");
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+
+    JsonFile::new(&link).save(&doc("new")).unwrap();
+
+    assert!(link.is_symlink());
+    let saved: Doc = serde_json::from_slice(&fs::read(&target).unwrap()).unwrap();
+    assert_eq!(saved, doc("new"));
+}

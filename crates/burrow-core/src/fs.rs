@@ -20,7 +20,8 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
 /// Writes a temp file beside `path` and renames it over `path`, so readers never see half a file. The
 /// temp file has a random name and must be new, so a link planted under a guessable name is never
 /// written through. The folder is synced after the rename, so the new name survives a power cut; a
-/// folder that cannot be synced is logged, since the file is in place by then.
+/// folder that cannot be synced is logged, since the file is in place by then. A link at `path` is
+/// replaced by the file, never followed.
 pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
     replace(path, bytes, mode, None, true)
 }
