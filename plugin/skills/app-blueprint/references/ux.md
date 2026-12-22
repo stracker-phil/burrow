@@ -114,7 +114,7 @@ search lists matching pages and rows, a row
 hit as two lines (the page, then the row's title); a hit opens its page scrolled to the row and washes it in
 the accent once. Controls: TextField, NumberField, DraftField with Rust's field error in red below,
 Segmented, switches; destructive buttons ask in an alertdialog sheet. With another window in front,
-switches, primary buttons and the list turn gray (`window-blurred`). Generic pages: Appearance (Mode:
+switches, primary buttons and the list turn gray (`data-window-blurred` on `<html>`). Generic pages: Appearance (Mode:
 Automatic, Light, Dark; accent swatches with System first; scheme tiles where an app has more schemes),
 Shortcuts (rows grouped by where the key works, a filter on top that never reorders, Reset and Remove in
 fixed slots; a key another command holds asks "Reassign?" naming who loses it, a key that cannot be used

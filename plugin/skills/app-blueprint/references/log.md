@@ -8,6 +8,8 @@ Every change, newest first: date, what changed, the app it came from.
 - 2026-12-22: keyboard-first: shortcuts save one edit per action, applied in Rust in one write (no
   whole-map replace), and a shifted digit or punctuation key with ⌘ or ⌃ is named by its key. From the
   owner's decisions in Burrow's library review (two windows overwrote each other; ⇧⌘. never matched).
+- 2026-12-22: motion-and-stable-controls and ux.md: `.motion-off` and `window-blurred` are the attributes
+  `data-motion-off` and `data-window-blurred`, as `@burrow/ui` 0.14 sets them (ADR 0010). From Burrow.
 - 2026-12-20: hardening.md, every-debounce-has-a-maximum-wait: the reference names `burrow-core`
   `watch::FolderWatch::start` (`MAX_WAIT`), which Daybook now uses, instead of its gone `vault/watch.rs`.
   From Daybook.

@@ -550,7 +550,7 @@ options and recording which. **Optional** capabilities are adopted only when the
   breathes, `--motion-pulse`; `--ease-out`, `--ease-in-out`; a global `prefers-reduced-motion` rule) and the
   `@burrow/ui` motion hooks (`useGlide`, `useListGlide`, `useHeightGlide`, `usePresence`, `useFlash`); an app
   keeps no motion module of its own. The stable-controls rule is `ux.md` → Stable controls;
-  `scripts/dev/e2e.sh` checks it. A container with `.motion-off` (`transition: none` on it and its children)
+  `scripts/dev/e2e.sh` checks it. A container with `data-motion-off` (`transition: none` on it and its children)
   shows a new state at once where a glide would mislead, e.g. a row of controls switching to another view.
 - **Why:** Nothing jumps; the same click does the same thing again.
 - **Reference:** `@burrow/ui` motion hooks and `styles/motion.css`; template `.claude/rules/stable-controls.md`.
