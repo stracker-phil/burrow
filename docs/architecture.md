@@ -53,7 +53,7 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 | `plugin/skills/clean-up-code/` | The skill every app (and Burrow, through a link in `.claude/skills/clean-up-code/`) runs before a commit |
 | `plugin/skills/change-requests/` | The skill an app session uses for the owner's list of changes and bug reports |
 | `ui/src/index.ts` | The public API of `@burrow/ui` ([ui.md](ui.md)) |
-| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `alert`, `commands`, `error`, `format`, `hooks`, `inline`, `keys`, `launch`, `list`, `menu`, `modal`, `motion`, `overlay`, `palette`, `panel`, `popover`, `radio`, `rank`, `requests`, `search`, `segmented`, `settings`, `shortcuts`, `sidebar`, `splitter`, `theme`, `time`, `toasts`, `tooltip`, `usage`, `window` |
+| `ui/src/<folder>/` | One folder per component or hook family, with its tests and its CSS: `alert`, `commands`, `error`, `format`, `hooks`, `inline`, `keys`, `launch`, `list`, `menu`, `modal`, `motion`, `overlay`, `palette`, `panel`, `popover`, `radio`, `rank`, `requests`, `search`, `segmented`, `settings`, `shortcuts`, `sidebar`, `splitter`, `theme`, `time`, `toasts`, `tooltip`, `usage`, `views`, `window` |
 | `ui/src/query/` | The TanStack Query helpers, exported as `@burrow/ui/query` and never from `index.ts` |
 | `ui/src/markdown/` | The Markdown editor on CodeMirror 6, exported as `@burrow/ui/markdown` and never from `index.ts` |
 | `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |

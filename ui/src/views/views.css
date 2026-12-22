@@ -1,0 +1,26 @@
+/* Parts of a view: the empty state (EmptyState), a folding section (Disclosure), Back and Forward
+   (HistoryButtons). */
+@layer burrow {
+  .empty-state {
+    display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: 0; padding: var(--space-4); color: var(--text-secondary); text-align: center; animation: fade-in var(--motion-fast) var(--ease-out);
+  }
+  .empty-state__icon { display: inline-flex; color: var(--text-muted); }
+  .empty-state__title { margin: 0; font-size: var(--fs-body); font-weight: 600; color: var(--text); }
+  .empty-state__text { max-width: calc(320 * var(--px)); margin: 0; font-size: var(--fs-meta); }
+  .empty-state__actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+
+  .disclosure { overflow: clip; overflow-clip-margin: calc(4 * var(--px)); }
+  .disclosure__head { display: flex; align-items: center; gap: var(--space-2); min-height: calc(24 * var(--px)); }
+  .disclosure__toggle {
+    display: flex; flex: 1; align-items: center; gap: var(--space-1); min-width: 0; padding: 0;
+    border: none; background: transparent; color: var(--text); font: inherit; text-align: left;
+  }
+  .disclosure__title { min-width: 0; overflow: hidden; font-size: var(--fs-body); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .disclosure__chevron { flex: none; color: var(--text-muted); transition: transform var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+  .disclosure__toggle[aria-expanded="false"] .disclosure__chevron { transform: rotate(-90deg); }
+  .disclosure__toggle:hover .disclosure__chevron { color: var(--text); }
+  .disclosure__body { display: flex; flex-direction: column; padding-top: var(--space-1); }
+
+  .history-buttons { display: inline-flex; flex: none; align-items: center; gap: calc(2 * var(--px)); }
+}

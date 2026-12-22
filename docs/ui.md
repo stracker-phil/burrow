@@ -395,7 +395,7 @@ they would beat `@layer burrow`. It reads the contract's colors and the metrics;
 'unsafe-inline'` (catalog `hardened-runtime`, Options); `cspNonce` is for a page whose server hands it a
 nonce, which Tauri does not.
 
-## Shell pieces (`sidebar/`, `search/`, `splitter/`, `shortcuts/`)
+## Shell pieces (`sidebar/`, `search/`, `views/`, `splitter/`, `shortcuts/`)
 
 | Export | Does | The app passes |
 |---|---|---|
@@ -407,6 +407,9 @@ nonce, which Tauri does not.
 | `SearchField` | A search or filter field: a leading icon and a bare input in one frame. The first Escape clears it; with nothing to clear Escape is the window's. `SettingsFilter` is one | `value`, `onChange`, `label` (also the placeholder), `placeholder?`, `icon?` (`null` for none), `onEnter?(value, backwards)` (↩, ⇧↩), `status?` (at the end, "3 of 12"), `inputRef?`, `className?`, `attributes?` |
 | `Splitter` | The drag edge between two panes: drag, ←→ or ↑↓ in steps of 16, double-click to reset; a `separator` with its value for assistive tech. While one is dragged, the resize cursor holds over every pane and no text is selected | `axis`, `size`, `min`, `max`, `onResize` (live), `onCommit` (once, on release), `onReset?`, `paneAfter?` (the pane it sizes comes after it), `label`, `attributes?` |
 | `usePaneSize({ stored, fallback, min, max, onStore })` | The size state behind a `Splitter`: live while dragging, else the stored size clamped or the fallback; `onStore` saves it | |
+| `EmptyState` | A view or list with nothing to show yet, centered in its place, fading in | `title`, `text?`, `icon?`, `children?` (its one action) |
+| `Disclosure` | A titled section whose body folds: the head is one button with `aria-expanded`, the chevron turns, the section glides to its new height. Controlled; remembering the fold is the app's | `title`, `open`, `onToggle(open)`, `children`, `aside?` (at the head's end, outside the toggle), `attributes?` |
+| `HistoryButtons` | Back and Forward: each runs its page command and shows its key in the tooltip (`data-command`); a button with nowhere to go stays in place, disabled | `back`, `forward` (command ids), `canBack`, `canForward`, `texts: { back, forward }` (`HistoryButtonsTexts`) |
 | `InlineAlert` | A view or page that failed to load, in its place: an icon, what failed, an optional detail and retry button | `title`, `children?`, `action?: { label, run }`, `className?` |
 | `InlineText` | Text that turns into a field on click: ↩ (⌘↩ when `multiline`) or leaving saves, Esc keeps the old value, the focus returns to the text; leaving the app keeps the field open. The field stops clicks, so it works inside a clickable row or tab | `value`, `label`, `onSave(text)` (trimmed, only when changed; returns nothing, or the reason it refuses, also as a promise: the field stays open with the reason under it), `placeholder?`, `multiline?`, `required?` (an emptied field saves nothing), `readOnly?`, `editing?` and `onEditingChange?` (edit mode held by the app, for a Rename command), `className?` |
 | `ShortcutsDialog` | The `?` overview: every command that has a key now, grouped by the scopes active when it opened, innermost first | `onClose`, `scopes?` (the scopes whose keys it shows; the ones active when it opens without it), `scopeLabel?(scope)`, `attributes?`, `texts: { title, close, window }` |

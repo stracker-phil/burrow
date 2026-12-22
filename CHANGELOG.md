@@ -108,6 +108,8 @@ release collects under **Unreleased**.
   the `.spin` utility class.
 - `@burrow/ui`: `useNow`, `useElementSize`, `useWindowSize`, `useListen` and `unlisten`, `onShown`,
   `undoToast(message, undo, label?)`.
+- `@burrow/ui`: `EmptyState`, `Disclosure` (a folding section, from Launcher's inspector) and
+  `HistoryButtons` (Back and Forward on two page commands).
 
 ### Behavior changes
 

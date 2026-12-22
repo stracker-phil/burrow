@@ -28,6 +28,7 @@ import {
   withKey,
   type PaletteRow,
 } from "../ui/src/index";
+import { ViewsDemo } from "./views";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -309,6 +310,7 @@ export function ExtrasDemo() {
       <PanelPalette />
       <InlineDemo />
       <StatesDemo />
+      <ViewsDemo />
     </>
   );
 }
