@@ -20,6 +20,7 @@ export interface Autosave<T> {
   flush: () => Promise<void>;
   /** Drops an unsaved draft, also one waiting behind a running save, e.g. when another document loads. */
   reset: () => void;
+  /** A draft waits, or a save is queued or running: a close or quit handler awaits `flush` first. */
   isDirty: () => boolean;
 }
 
@@ -61,6 +62,8 @@ export function resetAutosaves() {
 export function createAutosave<T>(options: AutosaveOptions<T>): StandingAutosave<T> {
   let draft: Draft<T> | null = null;
   let dirty = false;
+  /** Saves queued or running; a draft counts as unsaved until its save is through. */
+  let saving = 0;
   let generation = 0;
   let pause: Timer | undefined;
   let deadline: Timer | undefined;
@@ -78,14 +81,16 @@ export function createAutosave<T>(options: AutosaveOptions<T>): StandingAutosave
     const pending = draft;
     if (!dirty || pending === null) return chain;
     dirty = false;
+    saving += 1;
     chain = chain.then(async () => {
-      if (pending.generation !== generation) return;
       try {
-        await pending.save(pending.value);
+        if (pending.generation === generation) await pending.save(pending.value);
       } catch (error) {
         // A draft dropped by `reset` meanwhile stays dropped; a newer one is dirty already.
         if (draft === pending) dirty = true;
         options.onError(error);
+      } finally {
+        saving -= 1;
       }
     });
     return chain;
@@ -128,7 +133,7 @@ export function createAutosave<T>(options: AutosaveOptions<T>): StandingAutosave
     },
     flush,
     reset,
-    isDirty: () => dirty,
+    isDirty: () => dirty || saving > 0,
     dispose() {
       stopListening();
       return flush();

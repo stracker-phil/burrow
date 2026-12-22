@@ -130,6 +130,33 @@ describe("useAutosave", () => {
       expect(result.current.isDirty()).toBe(false);
     });
 
+    it("stays dirty while the save is in flight, so a quit handler waits for it", async () => {
+      const gate = deferred();
+      const { result } = setup({ save: () => gate.promise });
+
+      act(() => result.current.change("Water the ferns"));
+      const flushing = result.current.flush();
+      await wait(0);
+      expect(result.current.isDirty()).toBe(true);
+
+      gate.resolve();
+      await act(() => flushing);
+      expect(result.current.isDirty()).toBe(false);
+    });
+
+    it("stays dirty while a save started by the pause is in flight", async () => {
+      const gate = deferred();
+      const { result } = setup({ delayMs: 500, save: () => gate.promise });
+
+      act(() => result.current.change("Prune the roses"));
+      await wait(500);
+      expect(result.current.isDirty()).toBe(true);
+
+      gate.resolve();
+      await wait(0);
+      expect(result.current.isDirty()).toBe(false);
+    });
+
     it("does not save again when the pause elapses afterwards", async () => {
       const { result, saved } = setup({ delayMs: 500 });
 

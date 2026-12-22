@@ -177,6 +177,7 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `useRecordedView` records one view once under StrictMode, where its doubled effect recorded
   it twice.
 - Repository: Burrow's UI tests render under StrictMode, as the apps do.
+- `@burrow/ui`: `useAutosave`/`createAutosave` `isDirty()` stays true while a save is queued or running.
 
 ### Behavior changes
 
@@ -341,6 +342,9 @@ release collects under **Unreleased**.
   quickly in the app's editor while it saves; nothing typed disappears.
 - `Sidebar` paints its column with `--sidebar-bg`. Check: the main window's sidebar in both schemes.
 - The toast stack glides when its bottom changes. Check: a toast, then whatever lifts the stack in the app.
+- `useAutosave`/`createAutosave`: `isDirty()` is true until the save of the last change is through, where it
+  turned false when the save started. Check: a close or quit handler that skips `flush()` when nothing is
+  dirty; editing then quitting at once keeps the edit.
 
 ### Migration
 
