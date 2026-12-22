@@ -39,6 +39,12 @@ ts-rs = { version = "12", optional = true, features = ["serde-compat", "no-serde
 url = "2"
 
 [dev-dependencies]
+objc2 = "0.6"
 serde_json = "1"
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"
+
+[[test]]
+name = "panel"
+harness = false
+required-features = ["panel"]

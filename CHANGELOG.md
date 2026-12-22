@@ -43,6 +43,8 @@ release collects under **Unreleased**.
   change made outside the store's memory first; `coalescing(delay)` and `flush()` for UI-state stores;
   `try_update_async` and `save_async`; `Loaded::Newer` and the `"version"` convention; unknown top-level
   keys survive a save; a debug build panics on a store called from inside its own closure.
+- `burrow-tauri`: `Panel::make` works with tao 0.37.2 and later (Tauri 2.13), whose `TaoWindow` keeps its
+  state in objc2's `ivars` variable: the panel class repeats whatever variables the window's class adds.
 
 ### Behavior changes
 

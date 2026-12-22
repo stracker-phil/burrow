@@ -1,20 +1,21 @@
 //! A window as a non-activating `NSPanel`, like Spotlight: it takes the keyboard without activating the app, so
 //! the app in front stays in front and closing it never switches Spaces. The window's class is swapped for an
-//! `NSPanel` subclass with tao's layout; a window whose class has another layout stays a plain window. Every
-//! call runs on the main thread with a live `NSWindow` (`WebviewWindow::ns_window`).
+//! `NSPanel` subclass that repeats the instance variables the window's own class adds to `NSWindow`, so the
+//! object keeps its layout whatever tao declares (`focusable` in tao 0.37.1, objc2's `ivars` from 0.37.2); a
+//! window whose class is no `NSWindow` or lays its variables out otherwise stays a plain window. Every call
+//! runs on the main thread with a live `NSWindow` (`WebviewWindow::ns_window`).
 
-use std::ffi::{CStr, c_void};
+use std::ffi::{CStr, CString, c_void};
 
-use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
-use objc2::{class, msg_send, sel};
+use objc2::encode::Encode;
+use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, Sel};
+use objc2::{class, ffi, msg_send, sel};
 
 const NONACTIVATING_PANEL: usize = 1 << 7;
 const CAN_JOIN_ALL_SPACES: usize = 1 << 0;
 const MOVE_TO_ACTIVE_SPACE: usize = 1 << 1;
 const IGNORES_CYCLE: usize = 1 << 6;
 const FULL_SCREEN_AUXILIARY: usize = 1 << 8;
-/// The ivar tao's `TaoWindow` adds; the panel class repeats it so the swapped window keeps its layout.
-const FOCUSABLE: &CStr = c"focusable";
 
 /// Whether the panel takes the keyboard. Both never become the main window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,42 +64,111 @@ extern "C-unwind" fn no(_: &AnyObject, _: Sel) -> Bool {
     Bool::NO
 }
 
-/// The panel class `name`, declared on its first use; a name keeps the keyboard choice it was declared with.
-fn panel_class(name: &CStr, keyboard: Keyboard) -> &'static AnyClass {
+/// An instance variable a window class adds to `NSWindow`.
+struct Ivar {
+    name: CString,
+    offset: isize,
+    encoding: CString,
+}
+
+/// The instance variables `class` and its superclasses below `NSWindow` declare, by offset; `None` when
+/// `class` is no `NSWindow`. A window macOS observes has a key-value-observing subclass that adds none.
+fn window_ivars(class: &AnyClass) -> Option<Vec<Ivar>> {
+    let window = class!(NSWindow);
+    let mut ivars = Vec::new();
+    let mut current = Some(class);
+    while let Some(class) = current {
+        if class == window {
+            ivars.sort_by_key(|ivar: &Ivar| ivar.offset);
+            return Some(ivars);
+        }
+        ivars.extend(class.instance_variables().iter().map(|ivar| Ivar {
+            name: ivar.name().to_owned(),
+            offset: ivar.offset(),
+            encoding: ivar.type_encoding().to_owned(),
+        }));
+        current = class.superclass();
+    }
+    None
+}
+
+/// The panel class `name`, declared on its first use with the instance variables of `window`; a name keeps
+/// the keyboard choice and the layout it was declared with. `None` when `window` is no `NSWindow` or its
+/// variables cannot follow `NSPanel`'s own.
+fn panel_class(name: &CStr, keyboard: Keyboard, window: &AnyClass) -> Option<&'static AnyClass> {
     if let Some(class) = AnyClass::get(name) {
-        return class;
+        return Some(class);
     }
-    let mut builder =
-        ClassBuilder::new(name, class!(NSPanel)).expect("checked above that it is new");
-    builder.add_ivar::<Bool>(FOCUSABLE);
-    type Answer = extern "C-unwind" fn(&'static AnyObject, Sel) -> Bool;
-    let (yes, no): (Answer, Answer) = (yes, no);
-    let can_become_key = match keyboard {
-        Keyboard::Takes => yes,
-        Keyboard::Never => no,
-    };
-    // SAFETY: both selectors take no arguments and return BOOL.
+    let ivars = window_ivars(window)?;
+    let panel = class!(NSPanel);
+    // SAFETY: a new class pair under a name no class has (checked above), filled and registered on this
+    // thread, or disposed of when a variable does not fit.
     unsafe {
-        builder.add_method(sel!(canBecomeKeyWindow), can_become_key);
-        builder.add_method(sel!(canBecomeMainWindow), no);
+        let class = ffi::objc_allocateClassPair(panel, name.as_ptr(), 0);
+        if class.is_null() {
+            return None;
+        }
+        let ends = ivars
+            .iter()
+            .skip(1)
+            .map(|ivar| ivar.offset)
+            .chain([window.instance_size() as isize]);
+        let mut end = panel.instance_size() as isize;
+        for (ivar, next) in ivars.iter().zip(ends) {
+            let size = next - ivar.offset;
+            let alignment = ivar.offset.trailing_zeros().min(3) as u8;
+            let added = ivar.offset >= end
+                && size > 0
+                && ffi::class_addIvar(
+                    class,
+                    ivar.name.as_ptr(),
+                    size as usize,
+                    alignment,
+                    ivar.encoding.as_ptr(),
+                )
+                .as_bool();
+            if !added {
+                ffi::objc_disposeClassPair(class);
+                return None;
+            }
+            end = next;
+        }
+        let types = CString::new(format!(
+            "{}{}{}",
+            Bool::ENCODING,
+            <&AnyObject>::ENCODING,
+            Sel::ENCODING
+        ))
+        .expect("an encoding has no NUL");
+        type Answer = extern "C-unwind" fn(&AnyObject, Sel) -> Bool;
+        let answer = |answer: Answer| std::mem::transmute::<Answer, Imp>(answer);
+        let can_become_key = match keyboard {
+            Keyboard::Takes => yes,
+            Keyboard::Never => no,
+        };
+        ffi::class_addMethod(
+            class,
+            sel!(canBecomeKeyWindow),
+            answer(can_become_key),
+            types.as_ptr(),
+        );
+        ffi::class_addMethod(class, sel!(canBecomeMainWindow), answer(no), types.as_ptr());
+        ffi::objc_registerClassPair(class);
+        Some(&*class)
     }
-    builder.register()
 }
 
-/// Where `class` or one of its superclasses keeps the `FOCUSABLE` ivar. A window macOS observes has a
-/// key-value-observing subclass of `TaoWindow`, which declares no ivars of its own.
-fn focusable_offset(class: &AnyClass) -> Option<isize> {
-    std::iter::successors(Some(class), |class| class.superclass())
-        .find_map(|class| class.instance_variable(FOCUSABLE))
-        .map(|ivar| ivar.offset())
-}
-
-/// Whether an object of `from` can become a `to` in place: same size and the same ivar where it was.
+/// Whether an object of `from` can become a `to` in place: the same size, and every variable `from` adds to
+/// `NSWindow` where `to` has it.
 fn same_layout(from: &AnyClass, to: &AnyClass) -> bool {
-    let Some(focusable) = focusable_offset(from) else {
+    let Some(ivars) = window_ivars(from) else {
         return false;
     };
-    from.instance_size() == to.instance_size() && focusable_offset(to) == Some(focusable)
+    from.instance_size() == to.instance_size()
+        && ivars.iter().all(|ivar| {
+            to.instance_variable(&ivar.name)
+                .is_some_and(|found| found.offset() == ivar.offset)
+        })
 }
 
 /// A live `NSWindow`, reached on the main thread.
@@ -117,12 +187,14 @@ impl Panel<'_> {
     /// unexpected layout: the caller logs that the window stays a plain one.
     pub fn make(&self, class: &CStr, keyboard: Keyboard) -> bool {
         let window = self.0;
-        let panel = panel_class(class, keyboard);
+        let Some(panel) = panel_class(class, keyboard, window.class()) else {
+            return false;
+        };
         if window.class() != panel {
             if !same_layout(window.class(), panel) {
                 return false;
             }
-            // SAFETY: checked above that the panel class matches the window's size and ivar.
+            // SAFETY: checked above that the panel class matches the window's size and variables.
             unsafe { AnyObject::set_class(window, panel) };
         }
         // SAFETY: plain NSWindow / NSPanel setters on a live window.
@@ -199,46 +271,26 @@ mod tests {
     use objc2::rc::Retained;
     use objc2::runtime::NSObject;
 
-    // Makes sure AppKit is loaded so `NSPanel` resolves without the `webkit` feature.
+    // Makes sure AppKit is loaded so `NSWindow` and `NSPanel` resolve without the `webkit` feature.
     #[link(name = "AppKit", kind = "framework")]
     unsafe extern "C" {}
 
-    fn plain_object() -> Retained<NSObject> {
-        NSObject::new()
-    }
-
     fn panel_of(object: &Retained<NSObject>) -> Panel<'_> {
-        // SAFETY: the object is live; the tests only call `make`, which rejects it before sending any
-        // window selector.
+        // SAFETY: the object is live; `make` rejects it before sending any window selector.
         unsafe { Panel::new(Retained::as_ptr(object) as *mut c_void) }
     }
 
     #[test]
-    fn an_object_with_another_layout_stays_a_plain_object_for_every_keyboard_choice() {
+    fn an_object_that_is_no_window_stays_a_plain_object_for_every_keyboard_choice() {
         for (name, keyboard) in [
             (c"BurrowTestPanelTakes", Keyboard::Takes),
             (c"BurrowTestPanelNever", Keyboard::Never),
         ] {
-            let object = plain_object();
+            let object = NSObject::new();
 
             assert!(!panel_of(&object).make(name, keyboard), "{name:?}");
 
             assert_eq!(object.class(), NSObject::class(), "{name:?}");
         }
-    }
-
-    #[test]
-    fn making_the_same_class_name_again_still_leaves_a_plain_object_alone() {
-        let object = plain_object();
-        let panel = panel_of(&object);
-
-        let results = [
-            panel.make(c"BurrowTestPanelReused", Keyboard::Takes),
-            panel.make(c"BurrowTestPanelReused", Keyboard::Takes),
-            panel.make(c"BurrowTestPanelReused", Keyboard::Never),
-        ];
-
-        assert_eq!(results, [false, false, false]);
-        assert_eq!(object.class(), NSObject::class());
     }
 }
