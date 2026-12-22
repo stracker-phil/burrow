@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,6 +43,36 @@ function Harness({ rows = ROWS, initial = null, onEnter }: { rows?: Row[]; initi
     </div>
   );
 }
+
+function NamedList({ name, rows = ROWS, primary }: { name: string; rows?: Row[]; primary?: boolean }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<string | null>(rows[0].id);
+  useListKeys({ list, rows, selected, idOf, textOf, select: (row) => setSelected(row.id), primary });
+  return (
+    <div ref={list} role="listbox" aria-label={name} tabIndex={0}>
+      {rows.map((row) => (
+        <div key={row.id} role="option" aria-selected={row.id === selected}>
+          {row.name}
+          <button tabIndex={-1}>Open {row.name}</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A sidebar and a detail list in one window; the sidebar re-renders on each click of its counter. */
+function TwoLists() {
+  const [clicks, setClicks] = useState(0);
+  return (
+    <div>
+      <button onClick={() => setClicks(clicks + 1)}>Count {clicks}</button>
+      <NamedList key="sidebar" name="Sidebar" rows={clicks % 2 ? [...ROWS] : ROWS} />
+      <NamedList name="Detail" primary={false} />
+    </div>
+  );
+}
+
+const selectedIn = (name: string) => within(screen.getByRole("listbox", { name })).queryByRole("option", { selected: true })?.firstChild?.textContent ?? null;
 
 function WithOverlay({ kind, active = true }: { kind: OverlayKind; active?: boolean }) {
   useOverlay(kind, undefined, active);
@@ -363,6 +393,18 @@ describe("useListKeys", () => {
       expect(selectedName()).toBe("Apple");
     });
 
+    it("runs onEnter once for a held Return", async () => {
+      const onEnter = vi.fn();
+      render(<Harness initial="apple" onEnter={onEnter} />);
+      await user.tab();
+
+      fireEvent.keyDown(listbox(), { key: "Enter" });
+      fireEvent.keyDown(listbox(), { key: "Enter", repeat: true });
+      fireEvent.keyDown(listbox(), { key: "Enter", repeat: true });
+
+      expect(onEnter).toHaveBeenCalledTimes(1);
+    });
+
     it("is not triggered by Space", async () => {
       const onEnter = vi.fn();
       render(<Harness initial="apple" onEnter={onEnter} />);
@@ -371,6 +413,53 @@ describe("useListKeys", () => {
       await user.keyboard(" ");
 
       expect(onEnter).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("two lists in one window", () => {
+    it("moves only the list that holds the focus", async () => {
+      render(<TwoLists />);
+      screen.getByRole("listbox", { name: "Detail" }).focus();
+
+      await user.keyboard("{ArrowDown}");
+
+      expect(selectedIn("Detail")).toBe("Bazaar");
+      expect(selectedIn("Sidebar")).toBe("Apple");
+      expect(screen.getByRole("listbox", { name: "Detail" })).toHaveFocus();
+    });
+
+    it("keeps answering in the focused list after the other list re-renders", async () => {
+      render(<TwoLists />);
+      await user.click(screen.getByRole("button", { name: /Count/ }));
+      screen.getByRole("listbox", { name: "Detail" }).focus();
+
+      await user.keyboard("{ArrowDown}");
+      await user.click(screen.getByRole("button", { name: /Count/ }));
+      screen.getByRole("listbox", { name: "Detail" }).focus();
+      await user.keyboard("{ArrowDown}");
+
+      expect(selectedIn("Detail")).toBe("Bar");
+      expect(selectedIn("Sidebar")).toBe("Apple");
+    });
+
+    it("moves the list whose row holds the focus", async () => {
+      render(<TwoLists />);
+      within(screen.getByRole("listbox", { name: "Detail" })).getByRole("button", { name: "Open Cedar" }).focus();
+
+      await user.keyboard("{ArrowDown}");
+
+      expect(selectedIn("Detail")).toBe("Bazaar");
+      expect(selectedIn("Sidebar")).toBe("Apple");
+    });
+
+    it("leaves the keys outside every list to the primary list", async () => {
+      render(<TwoLists />);
+      screen.getByRole("button", { name: /Count/ }).focus();
+
+      await user.keyboard("{ArrowDown}");
+
+      expect(selectedIn("Sidebar")).toBe("Bazaar");
+      expect(selectedIn("Detail")).toBe("Apple");
     });
   });
 });

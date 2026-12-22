@@ -60,6 +60,8 @@ release collects under **Unreleased**.
 - `burrow-tauri`: `window::close_focused` asks the window to close instead of hiding it, so ⌘W goes through
   the app's `CloseRequested` handler like the red button.
 - `@burrow/ui`: `visit` with `maxBack: 0` keeps no place behind, where it kept them all.
+- `@burrow/ui`: `useListKeys` `primary`: with two lists in a window only the one holding the focus answers ↑↓,
+  and the one marked primary when the focus is in neither; the listener is added once per mount.
 
 ### Behavior changes
 
@@ -217,6 +219,8 @@ release collects under **Unreleased**.
   every window of the app, then show it again.
 - `MainWindow::show`/`show_in_background` unhide an app hidden with ⌘H. Check: ⌘H, then the Dock icon or a
   link shows the window.
+- `useListKeys`: a held ↩ runs `onEnter` once, not on every repeat; with the focus inside another
+  `useListKeys` list, ↑↓ no longer move this one. Check: hold ↩ on a list row; one edit opens.
 
 ### Migration
 
