@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { acceptCompletion, completionStatus, currentCompletions } from "@codemirror/autocomplete";
 import { EditorView } from "@codemirror/view";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorProps } from "./index";
+import { PALETTE_TOKENS } from "../index";
+import { DEFAULT_HIGHLIGHT, MarkdownEditor, type MarkdownEditorHandle, type MarkdownEditorProps } from "./index";
 
 // jsdom has no layout: CodeMirror's measuring asks ranges for rectangles, so they are empty.
 beforeAll(() => {
@@ -250,5 +251,15 @@ describe("MarkdownEditor", () => {
       });
       expect(reported()).toBe(expected);
     });
+  });
+});
+
+describe("DEFAULT_HIGHLIGHT", () => {
+  it("paints with the token contract only", () => {
+    const painted = DEFAULT_HIGHLIGHT.flatMap((style) => [style.color, style.backgroundColor]).filter((value): value is string => typeof value === "string");
+    const tokens = painted.map((value) => /^var\((--[\w-]+)\)$/.exec(value)?.[1]);
+
+    expect(painted.length).toBeGreaterThan(0);
+    expect(tokens.filter((token) => !token || !(PALETTE_TOKENS as readonly string[]).includes(token))).toEqual([]);
   });
 });

@@ -20,14 +20,35 @@ function filesUnder(dir: string): string[] {
 const cssFiles = filesUnder(join(root, "ui/src")).filter((file) => file.endsWith(".css"));
 const sources = cssFiles.map((file) => ({ file: relative(root, file), css: stripComments(readText(file)) }));
 
+/** The CSS named colors; `transparent` and `currentColor` are no palette color. */
+const NAMED_COLORS = [
+  "aliceblue", "antiquewhite", "aqua", "aquamarine", "azure", "beige", "bisque", "black", "blanchedalmond",
+  "blue", "blueviolet", "brown", "burlywood", "cadetblue", "chartreuse", "chocolate", "coral", "cornflowerblue",
+  "cornsilk", "crimson", "cyan", "darkblue", "darkcyan", "darkgoldenrod", "darkgray", "darkgreen", "darkgrey",
+  "darkkhaki", "darkmagenta", "darkolivegreen", "darkorange", "darkorchid", "darkred", "darksalmon",
+  "darkseagreen", "darkslateblue", "darkslategray", "darkslategrey", "darkturquoise", "darkviolet", "deeppink",
+  "deepskyblue", "dimgray", "dimgrey", "dodgerblue", "firebrick", "floralwhite", "forestgreen", "fuchsia",
+  "gainsboro", "ghostwhite", "gold", "goldenrod", "gray", "green", "greenyellow", "grey", "honeydew", "hotpink",
+  "indianred", "indigo", "ivory", "khaki", "lavender", "lavenderblush", "lawngreen", "lemonchiffon", "lightblue",
+  "lightcoral", "lightcyan", "lightgoldenrodyellow", "lightgray", "lightgreen", "lightgrey", "lightpink",
+  "lightsalmon", "lightseagreen", "lightskyblue", "lightslategray", "lightslategrey", "lightsteelblue",
+  "lightyellow", "lime", "limegreen", "linen", "magenta", "maroon", "mediumaquamarine", "mediumblue",
+  "mediumorchid", "mediumpurple", "mediumseagreen", "mediumslateblue", "mediumspringgreen", "mediumturquoise",
+  "mediumvioletred", "midnightblue", "mintcream", "mistyrose", "moccasin", "navajowhite", "navy", "oldlace",
+  "olive", "olivedrab", "orange", "orangered", "orchid", "palegoldenrod", "palegreen", "paleturquoise",
+  "palevioletred", "papayawhip", "peachpuff", "peru", "pink", "plum", "powderblue", "purple", "rebeccapurple",
+  "red", "rosybrown", "royalblue", "saddlebrown", "salmon", "sandybrown", "seagreen", "seashell", "sienna",
+  "silver", "skyblue", "slateblue", "slategray", "slategrey", "snow", "springgreen", "steelblue", "tan", "teal",
+  "thistle", "tomato", "turquoise", "violet", "wheat", "white", "whitesmoke", "yellow", "yellowgreen",
+];
+const hexColor = String.raw`#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])`;
+const colorFunction = String.raw`(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklch|oklab|color)\(`;
 const colorLiteralPattern = new RegExp(
-  [
-    String.raw`#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])`,
-    String.raw`(?<![\w-])(?:rgba?|hsla?|oklch|oklab)\(`,
-    String.raw`(?<![\w.#-])(?:white|black)(?![\w-])`,
-  ].join("|"),
+  [hexColor, colorFunction, String.raw`(?<![\w.#-])(?:${NAMED_COLORS.join("|")})(?![\w-])`].join("|"),
   "gi",
 );
+// In code a hue's name ("red", "teal") is an id, not a paint, so only hex values and color functions count.
+const codeColorPattern = new RegExp(`["'\`][^"'\`\n]*?(?:${hexColor}|${colorFunction})`, "g");
 const readPattern = /var\(\s*(--[\w-]+)/g;
 const definitionPattern = /(?<![\w-])(--[\w-]+)\s*:/g;
 
@@ -43,6 +64,16 @@ describe("shared stylesheets", () => {
     const offenders = sources.flatMap(({ file, css }) =>
       [...css.matchAll(colorLiteralPattern)].map((match) => `${file}: ${match[0]}`),
     );
+    expect(offenders).toEqual([]);
+  });
+
+  it("set no color literal in a component's inline style or editor theme", () => {
+    // Color math (`paletteColors.ts`) and the style checks in `testing/` handle colors by design.
+    const painting = filesUnder(join(root, "ui/src"))
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .filter((file) => file.endsWith(".tsx") || (file.endsWith(".ts") && readText(file).includes("EditorView.theme(")));
+    expect(painting.length).toBeGreaterThan(0);
+    const offenders = painting.flatMap((file) => [...readText(file).matchAll(codeColorPattern)].map((match) => `${relative(root, file)}: ${match[0]}`));
     expect(offenders).toEqual([]);
   });
 
@@ -138,12 +169,11 @@ describe("shared stylesheets", () => {
     const index =stripComments(readText(join(stylesDir, "index.css")));
     const imported = [...index.matchAll(/@import\s+["']([^"']+)["']/g)].map((match) => match[1]);
 
-    it("imports every other stylesheet in the folder", () => {
-      const others = readdirSync(stylesDir).filter((name) => name.endsWith(".css") && name !== "index.css");
+    it("imports every other stylesheet under ui/src, a component's own included", () => {
+      const others = cssFiles.filter((file) => file !== join(stylesDir, "index.css"));
       expect(others.length).toBeGreaterThan(0);
-      expect(imported.map((path) => resolve(stylesDir, path))).toEqual(
-        expect.arrayContaining(others.map((name) => join(stylesDir, name))),
-      );
+      const missing = others.filter((file) => !imported.some((path) => resolve(stylesDir, path) === file));
+      expect(missing.map((file) => relative(root, file))).toEqual([]);
     });
 
     it("imports only files that exist", () => {

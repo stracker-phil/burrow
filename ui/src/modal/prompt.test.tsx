@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askedPrompt, prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
+import { askedPrompt, prompt, PromptHost, PromptSheet, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
 
 afterEach(() => {
   act(() => resetPrompt());
@@ -321,5 +321,58 @@ describe("askedPrompt", () => {
 
     await expect(answer).resolves.toBe("Kitchen herbs");
     expect(askedPrompt()).toBeNull();
+  });
+});
+
+describe("PromptSheet", () => {
+  function renderSheet() {
+    const answers: string[] = [];
+    let cancelled = 0;
+    render(
+      <PromptSheet
+        title="Rename bed"
+        label="Bed name"
+        value="Herbs"
+        action="Rename"
+        texts={{ cancel: "Keep" }}
+        onCancel={() => void cancelled++}
+        onSubmit={(text) => void answers.push(text)}
+      />,
+    );
+    return { answers, cancelled: () => cancelled };
+  }
+
+  it("offers the value in a field named by its label", () => {
+    renderSheet();
+
+    expect(screen.getByRole("textbox", { name: "Bed name" })).toHaveValue("Herbs");
+    expect(screen.getByRole("dialog", { name: "Rename bed" })).toBeInTheDocument();
+  });
+
+  it("sends the trimmed text", async () => {
+    const { answers } = renderSheet();
+
+    await userEvent.clear(screen.getByRole("textbox"));
+    await userEvent.type(screen.getByRole("textbox"), "  Salad bed {Enter}");
+
+    expect(answers).toEqual(["Salad bed"]);
+  });
+
+  it("cannot send an empty text", async () => {
+    const { answers } = renderSheet();
+
+    await userEvent.clear(screen.getByRole("textbox"));
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.getByRole("button", { name: "Rename" })).toBeDisabled();
+    expect(answers).toEqual([]);
+  });
+
+  it("cancels by its translated Cancel button", async () => {
+    const { cancelled } = renderSheet();
+
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
+
+    expect(cancelled()).toBe(1);
   });
 });

@@ -183,6 +183,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: icons are imported by subpath (`lucide-react/icons/<name>`), so a test file or the dev server
   no longer loads every lucide icon; `package.json` sets `sideEffects` to the stylesheets. Burrow's own Vitest
   run went from 17.4 s to 15.4 s.
+- Repository: checks that every export has a test naming it and every component and motion hook is drawn
+  in the playground (`tests/surface.test.ts`); `styles/index.css` imports every stylesheet under `ui/src`; the
+  color-literal check knows every named color, `hwb`/`lab`/`lch`/`color()`, and scans inline styles.
 
 ### Behavior changes
 

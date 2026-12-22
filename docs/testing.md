@@ -52,21 +52,29 @@ commit.
 - the marketplace's plugin entry points at a folder whose manifest has the same name, and every skill's
   `SKILL.md` names its folder;
 - nothing in `ui/src` imports `@tauri-apps/*` or a path outside `ui/`;
+- `ui/src` imports each lucide icon by its subpath, and `package.json` marks only stylesheets as having side
+  effects;
 - no tracked text file holds a path under a home folder (`/Users/<name>`).
 
 `tests/styles.test.ts` guards the shared stylesheets (ADR 0010):
 
-- no color literal in `ui/src/**/*.css`;
+- no color literal in `ui/src/**/*.css` (hex, a color function, a named color), and no hex value or color
+  function in a component's inline style or the editor theme;
 - every token a stylesheet reads is in `PALETTE_TOKENS` or defined in the package; no stylesheet defines a
   palette token;
 - `playground/palette.css` defines every palette token for both schemes;
-- `ui/src/styles/index.css` imports every stylesheet in `ui/src/styles/`;
+- `ui/src/styles/index.css` imports every stylesheet under `ui/src`, a component's own included;
 - no class modifier names a state (`--active`, `--open`, `--disabled`, …): state is an attribute.
+
+`tests/surface.test.ts` holds every export of the four doors to a test that names it, and every component
+and motion hook to the playground: the playground draws it, or a component the playground draws draws it, so
+`check:playground` clicks and hovers it.
 
 `tests/exports.test.ts` resolves every entry point of the package's `exports` map. `tests/docs.test.ts` finds
 every name the entry points export in `docs/ui.md` and every relative link under `docs/` on disk.
 `tests/drift.test.ts` and `tests/unused-commands.test.ts` pin the blueprint's align scripts, and
-`tests/playground-check.test.ts` the playground check's comparison.
+`tests/playground-check.test.ts` the playground check's comparison. `bun run check:playground` hovers every
+control as well as clicking it twice, and lists what moved on hover apart from what moved on a click.
 
 `crates/burrow-core/tests/no_network.rs` holds both crates to "no network" (ADR 0005) with the helper the apps
 use ([crates.md](crates.md)).
