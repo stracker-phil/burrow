@@ -59,6 +59,7 @@ release collects under **Unreleased**.
   shows that page once it has loaded; two first asks at once both get the window.
 - `burrow-tauri`: `window::close_focused` asks the window to close instead of hiding it, so ⌘W goes through
   the app's `CloseRequested` handler like the red button.
+- `@burrow/ui`: `visit` with `maxBack: 0` keeps no place behind, where it kept them all.
 
 ### Behavior changes
 

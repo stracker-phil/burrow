@@ -403,7 +403,7 @@ nonce, which Tauri does not.
 |---|---|
 | `useListKeys({ list, rows, selected, idOf, textOf, select, onEnter? })` | A selectable list's keys: ↑↓ move the selection wherever the focus is (clamped; the first row when none is selected) and focus the list, unless a field, a menu, a dialog or an overlay that takes keys has them; while the list has the focus, letters typed in quick succession select the next row whose `textOf` starts with them (case and accents do not count), and ↩ runs `onEnter`. Keys with ⌘, ⌃ or ⌥ stay with the page commands |
 | `revealIn(scroller, element)` | Scrolls only `scroller` just far enough to show `element` on both axes (a tab in a tab bar, a row in one of several lists), at once, so it lands in a background window too |
-| `visit(history, place, now, rules)`, `stepBack`, `stepForward`, `emptyHistory()` | Back and forward (⌘[ ⌘]) as pure functions over `History<P>` the app holds in its store. `rules.same` says when a visit changes nothing; `rules.settles(from, to)` marks a move that, within `settleMs` (800) of the last, replaces it, so ↑↓ through a list is one step back; `maxBack` (100) places are kept. A step returns null when there is nowhere to go |
+| `visit(history, place, now, rules)`, `stepBack`, `stepForward`, `emptyHistory()` | Back and forward (⌘[ ⌘]) as pure functions over `History<P>` the app holds in its store. `rules.same` says when a visit changes nothing; `rules.settles(from, to)` marks a move that, within `settleMs` (800) of the last, replaces it, so ↑↓ through a list is one step back; `maxBack` (100; 0 keeps none) places are kept. A step returns null when there is nowhere to go |
 
 ## Usage log (`usage/`)
 

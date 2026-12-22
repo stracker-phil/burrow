@@ -30,9 +30,12 @@ export function visit<P>(history: History<P>, place: P, now: number, rules: Hist
   if (current === null) return { ...history, current: place, visitedAt: now };
   if (rules.same(current, place)) return history;
   const quick = now - history.visitedAt < (rules.settleMs ?? 800) && (rules.settles?.(current, place) ?? false);
-  const back = quick ? history.back : [...history.back, current].slice(-(rules.maxBack ?? 100));
+  const back = quick ? history.back : kept([...history.back, current], rules.maxBack ?? 100);
   return { back, current: place, forward: [], visitedAt: now };
 }
+
+/** The newest `max` places; `slice(-0)` would keep them all. */
+const kept = <P>(places: P[], max: number): P[] => (max > 0 ? places.slice(-max) : []);
 
 /** One step back; null when there is nowhere to go. */
 export function stepBack<P>(history: History<P>): History<P> | null {

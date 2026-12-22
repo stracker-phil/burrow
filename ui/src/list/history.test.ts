@@ -126,6 +126,15 @@ describe("visit", () => {
 
       expect(history.back).toEqual([place("b"), place("c")]);
     });
+
+    it("keeps no place behind with a maxBack of 0", () => {
+      const noBack = { ...rules, maxBack: 0 };
+      const history = visitAll([place("a"), place("b"), place("c")], noBack);
+
+      expect(history.back).toEqual([]);
+      expect(history.current).toEqual(place("c"));
+      expect(stepBack(history)).toBeNull();
+    });
   });
 });
 
