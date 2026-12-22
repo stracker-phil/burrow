@@ -573,15 +573,19 @@ fn dies_within(pid: libc::pid_t, limit: Duration) -> bool {
 }
 
 #[test]
-fn twenty_short_runs_cost_far_less_than_a_poll_each() {
-    let started = Instant::now();
-    for _ in 0..20 {
-        assert!(Run::program("/usr/bin/true").run().unwrap().success);
-    }
+fn a_short_run_costs_far_less_than_a_poll() {
+    // The fastest of twenty: a loaded machine slows some runs, not all of them, while polling every 20 ms
+    // made each one take at least that long.
+    let fastest = (0..20)
+        .map(|_| {
+            let started = Instant::now();
+            assert!(Run::program("/usr/bin/true").run().unwrap().success);
+            started.elapsed()
+        })
+        .min()
+        .unwrap();
 
-    // Polling every 20 ms cost at least 400 ms for these.
-    let took = started.elapsed();
-    assert!(took < Duration::from_millis(300), "{took:?}");
+    assert!(fastest < Duration::from_millis(15), "{fastest:?}");
 }
 
 #[test]

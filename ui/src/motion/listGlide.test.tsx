@@ -91,6 +91,7 @@ describe("useListGlide with rows", () => {
 
     for (let i = 0; i < 200; i++) rerender(<Stack order={order} watch />);
 
-    expect(performance.now() - started).toBeLessThan(2000);
+    // About 0.6 s on an idle Mac; room for the full suite's load.
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 });
