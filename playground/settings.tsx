@@ -95,7 +95,19 @@ function GeneralPage() {
         </Row>
       </Group>
       <Group title="Startup">
-        <LaunchAtLoginRow appName={DEMO_APP} checked={login} onChange={setLogin} />
+        {/* A slow macOS answer: the switch holds the asked state until it comes. */}
+        <LaunchAtLoginRow
+          appName={DEMO_APP}
+          checked={login}
+          onChange={(on) =>
+            new Promise<boolean>((done) =>
+              setTimeout(() => {
+                setLogin(on);
+                done(on);
+              }, 600),
+            )
+          }
+        />
       </Group>
     </>
   );

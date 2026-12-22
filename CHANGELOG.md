@@ -155,6 +155,9 @@ release collects under **Unreleased**.
   menus' commands for the palette with the key in the stored form; `@burrow/ui`: `menuPaletteRows(commands)`
   builds the palette's rows from them (from Taskboard, Claude Manager, Launcher and TimeTracker, whose
   `MenuCommand`s carried the key in three notations).
+- `@burrow/ui`: `LaunchAtLoginRow` holds the asked state while an `onChange` promise is out and shows the state
+  it resolves to (or the one before on `null` or a rejection); `checked` may be `undefined` while macOS is
+  asked (from Daybook's and TimeTracker's `LaunchAtLoginSwitch`).
 
 ### Behavior changes
 
