@@ -7,6 +7,7 @@ import {
   resetOverlays,
   resetPageCommands,
   setBindingOverrides,
+  setMenuKeys,
   ShortcutsDialog,
   type PageCommand,
   type ShortcutsDialogProps,
@@ -39,6 +40,16 @@ describe("ShortcutsDialog", () => {
       expect(within(row).getByText("⇧")).toBeInTheDocument();
       expect(within(row).getByText("⌘")).toBeInTheDocument();
       expect(within(row).getByText("W")).toBeInTheDocument();
+    });
+
+    it("lists a command whose key is the native menu item's accelerator", () => {
+      registerPageCommands([command("view.zoom", "Zoom in")]);
+      setMenuKeys({ "page:view.zoom": "CmdOrCtrl+=" });
+
+      open();
+
+      const row = screen.getByText("Zoom in").parentElement!;
+      expect(within(row).getByLabelText("⌘=")).toBeInTheDocument();
     });
 
     it("leaves out a command without a key", () => {

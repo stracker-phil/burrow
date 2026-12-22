@@ -122,6 +122,21 @@ describe("ShortcutRecorder", () => {
       expect(idle()).not.toHaveAttribute("data-recording");
     });
 
+    it("ignores a held key's repeats and records the next fresh press", async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={null} />);
+
+      await user.click(idle());
+      fireEvent.keyDown(recording(), { key: "Enter", repeat: true });
+      fireEvent.keyDown(recording(), { key: "j", metaKey: true, repeat: true });
+
+      expect(recording()).toHaveAttribute("data-recording");
+      expect(reports()).toBeEmptyDOMElement();
+
+      fireEvent.keyDown(recording(), { key: "j", metaKey: true });
+      expect(reports()).toHaveTextContent("Mod+J");
+    });
+
     it("keeps listening after a modifier on its own", async () => {
       const user = userEvent.setup();
       render(<Harness initial="Mod+K" />);

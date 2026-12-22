@@ -77,6 +77,8 @@ export function ShortcutRecorder({ value, name, onChange, onRecordingChange, acc
     if (!recording || event.key === "Tab") return;
     event.preventDefault();
     event.stopPropagation();
+    // A key held since before the recording began (the Return that started it) is no new press.
+    if (event.repeat) return;
     if (bare(event) && event.key === "Escape") return setRecording(false);
     if (bare(event) && (event.key === "Backspace" || event.key === "Delete")) {
       setRecording(false);

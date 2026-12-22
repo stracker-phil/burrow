@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { DataAttributes } from "../attributes";
 import { usePageCommands } from "../commands/hooks";
-import { bindingOf, type PageCommand } from "../commands/registry";
+import { shownBindingOf, type PageCommand } from "../commands/registry";
 import { activePageScopes, getPageScope, scopeDepth } from "../commands/scopes";
 import { chordLabel } from "../keys/chord";
 import { Modal } from "../modal/Modal";
@@ -43,7 +43,7 @@ function groupsOf(commands: readonly PageCommand[], scopes: readonly string[]): 
       scope,
       rows: commands
         .filter((command) => command.scope === scope && command.fallbackFor === undefined)
-        .map((command) => ({ id: command.id, title: command.title, keys: chordLabel(bindingOf(command.id)) }))
+        .map((command) => ({ id: command.id, title: command.title, keys: chordLabel(shownBindingOf(command.id)) }))
         .filter((row) => row.keys !== ""),
     }))
     .filter((group) => group.rows.length > 0);
