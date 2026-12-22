@@ -106,6 +106,8 @@ release collects under **Unreleased**.
   `SettingsFilter` is built.
 - `@burrow/ui`: `formatCount`, `formatBytes`, `plural` (from TimeTracker and DataBee); `classNames` exported;
   the `.spin` utility class.
+- `@burrow/ui`: `useNow`, `useElementSize`, `useWindowSize`, `useListen` and `unlisten`, `onShown`,
+  `undoToast(message, undo, label?)`.
 
 ### Behavior changes
 

@@ -39,6 +39,11 @@ export {
   type KeyVerdictOptions,
 } from "./keys/dispatch";
 export { useAutoGrow } from "./hooks/useAutoGrow";
+export { useNow } from "./hooks/useNow";
+export { useElementSize, useWindowSize, type Size } from "./hooks/useSize";
+export { unlisten, useListen, type Subscription } from "./hooks/useListen";
+export { onShown } from "./window/onShown";
+export { undoToast } from "./toasts/undoToast";
 export { useDebounced, type DebounceOptions } from "./hooks/useDebounced";
 export { useApiResult, type ApiResult, type ApiResultOptions } from "./hooks/useApiResult";
 export { flushAutosaves, useAutosave, type Autosave, type AutosaveOptions } from "./hooks/useAutosave";
