@@ -1,5 +1,5 @@
 import { PALETTE_TOKENS } from "../styles/contract";
-import { accentHueTokens } from "../settings/AccentRow";
+import { accentHueTokens } from "../accent/hues";
 import { scrollRuleProblems } from "../styles/scrollRules";
 import type { SourceFile } from "./sources";
 

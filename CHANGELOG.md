@@ -132,6 +132,9 @@ release collects under **Unreleased**.
 - `@burrow/ui/testing`: a pop-up button driver, `popUpValue`, `popUpOptions`, `choosePopUp`, `popUpButton`,
   `withMenus` (from Daybook, Hamster, TimeTracker); `@testing-library/react` and `user-event` are optional
   peers for it.
+- `@burrow/ui`: `AccentSwatches` and `AccentDot` (from Daybook, TimeTracker, DataBee `components/Accent.tsx`):
+  the accent swatch row outside Settings, as a radio group, and the dot before a colored name. `AccentRow`
+  draws its swatches with it.
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
@@ -307,6 +310,9 @@ release collects under **Unreleased**.
   `KeybindingsStore::open_reported(…)` becomes `open_known(…)` and `loaded()` (no app calls either today).
 - `burrow_core::process::path_with_tools()` returns `OsString` instead of `String`: `Command::env("PATH", …)`
   takes it as it is; where the app needs text, call `.to_string_lossy()` on it.
+- An app stylesheet that styles `.settings-accent` or `.settings-accent__swatch` styles `.accent-swatches`
+  and `.accent-swatches__swatch` instead; an app's own `.accent-dot` and `.accent-swatches` rules give way to
+  `AccentDot` and `AccentSwatches`.
 - `ShortcutsPage` `onChange(item, binding, takenFrom)` becomes `onChange(edit, item)` with one `ShortcutEdit`
   (`set` with `binding` and `takenFrom`, `clear`, `reset` with `takenFrom`). Keys are saved one edit per action
   and conflicts are resolved in Rust:

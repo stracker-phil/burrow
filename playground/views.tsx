@@ -1,6 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Disclosure, EmptyState, fieldErrors, FormField, SheetForm, toast, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
+import { AccentDot, AccentSwatches, Disclosure, EmptyState, fieldErrors, FormField, SheetForm, toast, emptyHistory, HistoryButtons, registerPageCommands, stepBack, stepForward, undoToast, visit, type History } from "../ui/src/index";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -112,12 +112,27 @@ function FormDemo() {
   );
 }
 
+/** A project's color: the swatches in a small row and the dot before its name. */
+function AccentDemo() {
+  const [hue, setHue] = useState<string | null>("teal");
+  return (
+    <Section title="Accent swatches and dot">
+      <AccentSwatches label="Project color" value={hue} onChange={setHue} />
+      <AccentSwatches label="Project color, small" value={hue} onChange={setHue} small />
+      <div className="playground__row">
+        {hue && <AccentDot hue={hue} />} Garden shed
+      </div>
+    </Section>
+  );
+}
+
 /** The view parts, the form parts and the Settings glue, with made-up content. */
 export function ViewsDemo() {
   return (
     <>
       <ViewPartsDemo />
       <FormDemo />
+      <AccentDemo />
     </>
   );
 }

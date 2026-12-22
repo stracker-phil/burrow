@@ -205,7 +205,9 @@ export {
   type AppearanceTexts,
   type SchemePickerProps,
 } from "./settings/AppearanceRow";
-export { ACCENT_HUES, accentHueToken, accentHueTokens, AccentRow, type AccentHue, type AccentRowProps } from "./settings/AccentRow";
+export { ACCENT_HUES, accentHueToken, accentHueTokens, type AccentHue } from "./accent/hues";
+export { AccentDot, AccentSwatches, type AccentDotProps, type AccentSwatch, type AccentSwatchesProps } from "./accent/AccentSwatches";
+export { AccentRow, type AccentRowProps } from "./settings/AccentRow";
 export { TEXT_SIZES, TextSizeRow, type TextSizeName, type TextSizeRowProps, type TextSizeStep } from "./settings/TextSizeRow";
 export { nextTextSize, textSizeCommands, type TextSizeCommandsOptions, type TextSizeCommandTexts } from "./settings/textSizeCommands";
 export {

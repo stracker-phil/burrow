@@ -1,0 +1,15 @@
+@layer burrow {
+  /* Accent swatches: dots of one size in the palette's hues (set inline from --accent-hue-<hue>); the chosen
+     one is ringed by an outline. */
+  .accent-swatches { --accent-swatch-size: var(--settings-swatch-size); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .accent-swatches--small { --accent-swatch-size: calc(12 * var(--px)); gap: calc(6 * var(--px)); }
+  .accent-swatches__swatch {
+    flex: none; width: var(--accent-swatch-size); height: var(--accent-swatch-size); margin: 0; padding: 0; border: none; border-radius: 50%;
+    outline: 2px solid transparent; outline-offset: 2px; box-shadow: inset 0 0 0 0.5px var(--field-line);
+    transition: outline-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+  }
+  .accent-swatches__swatch[aria-checked="true"] { outline-color: var(--text-secondary); }
+  .accent-swatches__swatch:focus-visible { box-shadow: inset 0 0 0 0.5px var(--field-line), 0 0 0 6px var(--focus-ring-color); }
+
+  .accent-dot { display: inline-block; flex: none; width: calc(8 * var(--px)); height: calc(8 * var(--px)); border-radius: 50%; box-shadow: inset 0 0 0 0.5px var(--field-line); }
+}
