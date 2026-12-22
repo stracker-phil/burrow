@@ -492,3 +492,52 @@ fn the_typescript_types_are_named_by_their_burrow_ui_declarations() {
         r#"import("@burrow/ui").UsageOverlayAction"#
     );
 }
+
+#[test]
+fn a_named_command_keeps_every_segment_its_namer_returns() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.name_commands_by(|id| Some(id.to_string()));
+    log.record(command("view:zoom:in"));
+    log.close();
+    assert_eq!(ids(dir.path()), [json!("view:zoom:in")]);
+}
+
+#[test]
+fn events_past_the_budget_of_a_minute_are_dropped() {
+    let dir = tempfile::tempdir().unwrap();
+    let events = (0..MAX_EVENTS_PER_MINUTE + 50)
+        .map(|_| UsageEvent::View {
+            route: "list/board".into(),
+        })
+        .collect();
+    let written = record_and_close(dir.path(), events);
+    // A minute may turn during the loop and open a fresh budget.
+    assert!(written.len() >= MAX_EVENTS_PER_MINUTE, "{}", written.len());
+    assert!(
+        written.len() < MAX_EVENTS_PER_MINUTE + 50,
+        "{}",
+        written.len()
+    );
+}
+
+#[test]
+fn dropping_the_log_writes_what_is_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let log = started(dir.path(), true);
+    log.record(UsageEvent::Quit);
+    drop(log);
+    assert_eq!(lines(dir.path()).len(), 1);
+}
+
+#[test]
+fn a_line_torn_by_a_crash_does_not_swallow_the_next_one() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(month_file(dir.path()), "{\"v\":1,\"at\":\"2026-").unwrap();
+    let log = started(dir.path(), true);
+    log.record(UsageEvent::Quit);
+    log.close();
+    let text = std::fs::read_to_string(month_file(dir.path())).unwrap();
+    let last: Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
+    assert_eq!(last["event"], json!("quit"));
+}

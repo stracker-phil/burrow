@@ -2,7 +2,7 @@
 
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -52,13 +52,19 @@ impl Writer {
         }
     }
 
-    /// Ends the thread once it wrote what is queued.
+    /// Ends the thread once it wrote what is queued; dropping the writer does the same.
     pub(super) fn close(&self) {
         let worker = self.worker.lock_unpoisoned().take();
         if let Some(Worker { queue, thread }) = worker {
             drop(queue);
             let _ = thread.join();
         }
+    }
+}
+
+impl Drop for Writer {
+    fn drop(&mut self) {
+        self.close();
     }
 }
 
@@ -103,14 +109,24 @@ fn by_month(queued: impl Iterator<Item = Queued>) -> Vec<(NaiveDate, String)> {
     batches
 }
 
-/// `O_NOFOLLOW`: a link planted under the month's name is refused, never written through.
+/// `O_NOFOLLOW`: a link planted under the month's name is refused, never written through. A line a crash
+/// left without its line break is ended first, so it does not swallow the next one.
 fn append(dir: &Path, day: NaiveDate, text: &str) -> std::io::Result<()> {
     create_private_dir(dir)?;
-    OpenOptions::new()
+    let mut file = OpenOptions::new()
         .create(true)
+        .read(true)
         .append(true)
         .mode(0o600)
         .custom_flags(libc::O_NOFOLLOW)
-        .open(dir.join(file_name(day)))?
-        .write_all(text.as_bytes())
+        .open(dir.join(file_name(day)))?;
+    let len = file.metadata()?.len();
+    let mut last = *b"\n";
+    if len > 0 {
+        file.read_exact_at(&mut last, len - 1)?;
+    }
+    if last[0] != b'\n' {
+        file.write_all(b"\n")?;
+    }
+    file.write_all(text.as_bytes())
 }

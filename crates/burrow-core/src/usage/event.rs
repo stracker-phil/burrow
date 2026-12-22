@@ -83,8 +83,9 @@ pub enum UsageEvent {
 }
 
 impl UsageEvent {
-    /// The event with id characters only in its text, and a command without its family's argument.
-    pub(super) fn cleaned(self) -> Self {
+    /// The event with id characters only in its text, and a command without its family's argument unless
+    /// the app's namer already named it exactly.
+    pub(super) fn cleaned(self, command_named: bool) -> Self {
         match self {
             Self::Window { name, action } => Self::Window {
                 name: clean_text(&name),
@@ -94,7 +95,11 @@ impl UsageEvent {
                 route: clean_text(&route),
             },
             Self::Command { id, via } => Self::Command {
-                id: usage_id(&id),
+                id: if command_named {
+                    clean_text(&id)
+                } else {
+                    usage_id(&id)
+                },
                 via,
             },
             Self::Overlay { kind, action } => Self::Overlay {

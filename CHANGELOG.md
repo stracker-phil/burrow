@@ -57,6 +57,9 @@ release collects under **Unreleased**.
   per run; the reserved request shape is documented on `Handler::Message`.
 - `burrow-core`: `NETWORK_CRATES` adds the TLS crates and more clients (`minreq`, `tonic`, `quinn`, `git2`,
   `ssh2`, `lettre`, the DNS resolvers); `resolved_network_crates` reads the tree with all features on.
+- `burrow-core`: `usage::MAX_EVENTS_PER_MINUTE`, a budget past which `UsageLog::record` drops events; a
+  command id named by `name_commands_by` keeps all its segments; dropping a `UsageLog` writes what is
+  queued; a line torn by a crash no longer swallows the next one.
 
 ### Behavior changes
 
@@ -68,6 +71,9 @@ release collects under **Unreleased**.
   `LaunchError::Rejected` at once, and ends in `NoAnswer` when it keeps happening. Check: quit the app and
   reopen it at once; the new launch opens a window. `try_forward` reports a connection the instance reset
   as `Forward::Rejected`, where it was an `Err`.
+- The usage log keeps at most 300 events a minute, and a command id its namer returns with three segments
+  is recorded whole (`view:zoom:in`, where it was `view:zoom`). Check: nothing, unless the app's usage
+  report groups by the cut ids.
 - The no-network check finds more crates and looks behind features. Check: the app's no-network test is
   still green, or its allowed list names what it finds.
 
