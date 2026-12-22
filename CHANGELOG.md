@@ -129,6 +129,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `setMenuKeys` also takes the `MenuShortcut[]` list as Rust sends it.
 - `@burrow/ui`: `settingsWindowCommands({ close })`, the ⌘F and Escape commands of the Settings window five
   apps declared.
+- `@burrow/ui/testing`: a pop-up button driver, `popUpValue`, `popUpOptions`, `choosePopUp`, `popUpButton`,
+  `withMenus` (from Daybook, Hamster, TimeTracker); `@testing-library/react` and `user-event` are optional
+  peers for it.
 - `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
   (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).

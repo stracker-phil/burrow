@@ -47,7 +47,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | The usage log | `setUsageRecorder`, `recorded`, `recordCommand`, `runVia`, `useRecordedView` |
 | A Markdown editor | `MarkdownEditor` (`@burrow/ui/markdown`) |
 | TanStack Query defaults, invalidation | `createQueryClient`, `invalidate`, `catchUpOnShow` (`@burrow/ui/query`) |
-| Test setup, a mocked `api`, Rust's events in a test | `resetWindowState`, `installDomStubs`, `mockApi`, `createEventHub` (`@burrow/ui/testing`) |
+| Test setup, a mocked `api`, Rust's events, a pop-up button in a test | `resetWindowState`, `installDomStubs`, `mockApi`, `createEventHub`, `choosePopUp` (`@burrow/ui/testing`) |
 | The style, palette, contrast and Tauri-import checks | `readSources`, `colorLiteralProblems`, `paletteProblems`, `scrollRuleProblemsIn`, `paletteColors`, `tauriImportOffenders` (`@burrow/ui/testing`) |
 | A spinning icon | the `.spin` class |
 
@@ -673,6 +673,7 @@ events.emit("settings_changed", settings());
 | `createEventHub<Payloads>()` | Rust's events for tests: `listen(event, handler)` as Tauri's, or `on(event)` for an API with one `onSomething(handler)` per event, both resolving to the unlisten; `emit(event, payload)` calls the current handlers inside `act`; `listening(event)` counts them |
 | `resetWindowState()` | Forgets all window state the package keeps: the open menu, toasts, confirm questions, prompts, overlays, page commands (scopes, overrides, error handler), the focus fallback, the usage recorder, the time locale, the Settings search field. A repository check keeps every module with module state reached by it |
 | `installDomStubs()` | What jsdom lacks: `ResizeObserver`, `matchMedia` (never matching), `scrollIntoView`, a clipboard whose `writeText` resolves, and a Mac's `navigator.platform` (`Mod` is ⌘); a stub the environment has stays |
+| `withMenus(ui)`, `popUpButton(name, options?)`, `popUpValue(name, options?)`, `popUpOptions(name, options?)`, `choosePopUp(name, choice, options?)` | Drives a `PopUpButton` as the owner does, by its accessible name: the choice it shows (`""` for its placeholder), its menu's choices in order (opened and closed again), picking one. `withMenus` renders the `MenuHost` beside a page that has no `WindowRoot`; `options` (`PopUpOptions`) take the test's `userEvent.setup()` as `user` (`PopUpUser`) and a part of the page as `inside`. Needs `@testing-library/react` and `@testing-library/user-event` |
 | `readSources(dir, { extensions?, skip? })` | The files under `dir` as `{ path, text }` (`SourceFile`), sorted, read from disk (Vitest blanks CSS modules); `.css`, `.ts`, `.tsx` by default |
 | `colorLiteralProblems(files)`, `colorLiterals(path, text)` | `path: literal, …` for each file holding a color: a hex (in TS only inside a string) or an `rgb()`/`hsl()` call; pass the files without the palettes |
 | `paletteProblems(palettes, required?)`, `customProperties(css)` | A palette that defines other properties than the first, and a token of `required` (`PALETTE_TOKENS` and every accent hue by default) one lacks |

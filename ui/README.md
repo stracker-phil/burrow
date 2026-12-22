@@ -8,7 +8,7 @@ repository root's `package.json` (ADR 0004); apps compile it with their own Vite
 | `src/index.ts` | The public API. Only what it exports is a contract (ADR 0006) |
 | `src/<component>/` | One folder per component or hook family, with its tests and its CSS |
 | `src/styles/` | The shared stylesheets, the token contract (`contract.ts`) |
-| `src/testing/` | The test door `@burrow/ui/testing`: `resetWindowState`, DOM stubs, `mockApi`, the style and boundary checks |
+| `src/testing/` | The test door `@burrow/ui/testing`: `resetWindowState`, DOM stubs, `mockApi`, a pop-up button driver, the style and boundary checks |
 | `src/test-setup.ts` | The Vitest setup for this package's own tests |
 
 Rules for code in here ([docs/architecture.md](../docs/architecture.md), ADR 0007):

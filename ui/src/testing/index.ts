@@ -8,3 +8,4 @@ export { colorLiteralProblems, colorLiterals, customProperties, paletteProblems,
 export { importSpecifiers, tauriImportOffenders } from "./boundary";
 export { mixOklch, oklchToRgb, rgbToOklch, type Oklch } from "../styles/oklch";
 export { paletteColors, type PaletteColors } from "../styles/paletteColors";
+export { choosePopUp, popUpButton, popUpOptions, popUpValue, withMenus, type PopUpOptions, type PopUpUser } from "./popUp";
