@@ -71,17 +71,22 @@ fn agent<R: Runtime>(args: &[&'static str], name: Option<&str>) -> TauriPlugin<R
 
 /// Whether the LaunchAgent is installed; false when that cannot be read or the build has none.
 pub fn is_on<R: Runtime>(app: &AppHandle<R>) -> bool {
-    app.try_state::<AutoLaunchManager>()
-        .is_some_and(|agent| agent.is_enabled().unwrap_or(false))
+    app.try_state::<AutoLaunchManager>().is_some_and(|agent| {
+        agent
+            .is_enabled()
+            .inspect_err(|e| log::warn!("Couldn't read the launch-at-login agent: {e}"))
+            .unwrap_or(false)
+    })
 }
 
-/// Installs or removes the LaunchAgent unless it already matches, and returns whether it is installed
-/// now: the value the app stores as its setting.
+/// Installs or removes the LaunchAgent and returns whether it is installed now: the value the app stores as
+/// its setting. Switching on always writes the agent, so one with an old path or old arguments (the app
+/// was moved) is repaired.
 pub fn set<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<bool, AutostartError> {
     let agent = app
         .try_state::<AutoLaunchManager>()
         .ok_or(AutostartError::DebugBuild)?;
-    if is_on(app) != on {
+    if on || is_on(app) {
         let result = if on { agent.enable() } else { agent.disable() };
         result.map_err(|e| AutostartError::Failed(e.to_string()))?;
     }
@@ -91,6 +96,15 @@ pub fn set<R: Runtime>(app: &AppHandle<R>, on: bool) -> Result<bool, AutostartEr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_build_without_the_agent_reports_off_and_refuses_to_switch() {
+        let app = tauri::test::mock_app();
+
+        assert!(!is_on(app.handle()));
+        assert_eq!(set(app.handle(), true), Err(AutostartError::DebugBuild));
+        assert_eq!(set(app.handle(), false), Err(AutostartError::DebugBuild));
+    }
 
     #[test]
     fn every_error_has_its_own_text() {

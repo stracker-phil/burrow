@@ -53,6 +53,8 @@ release collects under **Unreleased**.
   with the owner's bindings and the resting keys; `MenuBar::wake_keys_on(event)`, a backstop that wakes resting
   keys when a window loses the focus or goes away; a menu update whose native call failed makes the next
   `show` build the menu again.
+- `burrow-tauri`: `autostart::set(app, true)` writes the LaunchAgent every time, so one left with an old path or
+  old arguments is repaired; `is_on` logs an agent it cannot read.
 
 ### Behavior changes
 
@@ -203,6 +205,8 @@ release collects under **Unreleased**.
   setting; the key stays.
 - An update that serializes to the bytes last written writes nothing (the comparison is against the last
   saved bytes, one serialization per update).
+- `autostart::set(app, true)` rewrites the LaunchAgent even when one exists. Check: move the app, switch
+  launch at login off and on, log out and in; the app starts.
 
 ### Migration
 
