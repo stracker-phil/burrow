@@ -230,6 +230,8 @@ dependencies = [
  "libc",
  "log",
  "notify",
+ "objc2",
+ "objc2-foundation",
  "security-framework",
  "serde",
  "serde_ignored",

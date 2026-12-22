@@ -13,6 +13,8 @@ workspace = true
 [features]
 # `cli::LogLevel` as a `clap::ValueEnum`, for an app's `--log-level`.
 clap = ["dep:clap"]
+# `dates`: dates and times written by macOS's `NSDateFormatter` for a locale.
+dates = ["dep:objc2", "dep:objc2-foundation"]
 # Test helpers (`test_util`) for an app's own tests; never part of a release build.
 test-util = ["dep:tempfile"]
 # `ts_rs::TS` on the types that cross IPC (`status`), so an app's generated types can name them.
@@ -26,6 +28,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 libc = "0.2"
 log = "0.4"
 notify = { version = "8", optional = true }
+objc2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSDate", "NSDateFormatter", "NSFormatter", "NSLocale", "NSString", "NSTimeZone"] }
 security-framework = "3"
 serde = { version = "1", features = ["derive"] }
 serde_ignored = "0.1"

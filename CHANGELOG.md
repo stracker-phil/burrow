@@ -166,6 +166,9 @@ release collects under **Unreleased**.
   delivery to the page and `launch_listen`'s body), `folders::{reveal, reveal_log_folder}`,
   `log::page_error` (`log_frontend_error`'s body), `window::set_dock_icon`, `file_panel` (feature `dialog`:
   the file panels awaited); `burrow-core` `chosen_paths::ChosenPaths` (from TimeTracker and DataBee).
+- `burrow-core`: `dates` (feature `dates`): `DateLocale` writes dates and times through `NSDateFormatter` from
+  an ICU template, in the Mac's locale, a named one or English in the Mac's region; `DateOrder` (from
+  TimeTracker, Hamster, Claude Manager and Daybook).
 
 ### Behavior changes
 

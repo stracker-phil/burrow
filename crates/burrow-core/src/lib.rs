@@ -24,6 +24,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod bus;
 pub mod chosen_paths;
 pub mod cli;
+#[cfg(feature = "dates")]
+pub mod dates;
 pub mod error;
 pub mod error_json;
 pub mod fs;
