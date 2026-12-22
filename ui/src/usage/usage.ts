@@ -64,7 +64,11 @@ export function recorded<C extends { id: string; run: () => void | Promise<void>
 
 /** Records the kind of page shown (`list/board`) each time it changes; null records nothing. */
 export function useRecordedView(route: string | null) {
+  // StrictMode runs the effect twice on mount; the ref survives that, so one view is one record.
+  const recorded = useRef<string | null>(null);
   useEffect(() => {
+    if (recorded.current === route) return;
+    recorded.current = route;
     if (route) recordUsage({ event: "view", route });
   }, [route]);
 }

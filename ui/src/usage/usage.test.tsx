@@ -171,6 +171,28 @@ describe("useRecordedView", () => {
     ]);
   });
 
+  it("records a route again when it comes back after a null route", () => {
+    const events = recordInto();
+    const view = renderHook(({ route }: { route: string | null }) => useRecordedView(route), { initialProps: { route: "list/board" } });
+
+    view.rerender({ route: null });
+    view.rerender({ route: "list/board" });
+
+    expect(events).toEqual([
+      { event: "view", route: "list/board" },
+      { event: "view", route: "list/board" },
+    ]);
+  });
+
+  it("records once more when the view is shown again after it was closed", () => {
+    const events = recordInto();
+    renderHook(() => useRecordedView("list/board")).unmount();
+
+    renderHook(() => useRecordedView("list/board"));
+
+    expect(events).toHaveLength(2);
+  });
+
   it("records nothing for a null route", () => {
     const events = recordInto();
 
