@@ -8,8 +8,20 @@ use std::sync::{
 };
 
 /// Clears a busy flag ("syncing", "starting") when dropped, so a step that returns early or panics never
-/// leaves it set: `let _busy = ClearOnDrop(&self.syncing);` right after setting it.
+/// leaves it set. `ClearOnDrop::try_begin(&self.syncing)` sets the flag and guards it in one step;
+/// `ClearOnDrop(&self.syncing)` guards a flag the caller has set.
 pub struct ClearOnDrop<'a>(pub &'a AtomicBool);
+
+impl<'a> ClearOnDrop<'a> {
+    /// Sets `flag` and returns its guard, or `None` while it is already set: of two callers at once, only
+    /// one gets the guard, and a refused caller leaves the flag to its holder.
+    pub fn try_begin(flag: &'a AtomicBool) -> Option<Self> {
+        if flag.swap(true, Ordering::SeqCst) {
+            return None;
+        }
+        Some(Self(flag))
+    }
+}
 
 impl Drop for ClearOnDrop<'_> {
     fn drop(&mut self) {
@@ -231,6 +243,57 @@ mod tests {
         assert!(busy.load(Ordering::SeqCst));
         drop(guard);
         assert!(!busy.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn beginning_on_a_clear_flag_sets_it_until_the_guard_drops() {
+        let busy = AtomicBool::new(false);
+
+        let guard = ClearOnDrop::try_begin(&busy);
+
+        assert!(guard.is_some());
+        assert!(busy.load(Ordering::SeqCst));
+        drop(guard);
+        assert!(!busy.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn beginning_while_the_flag_is_held_is_refused_and_leaves_it_set() {
+        let busy = AtomicBool::new(false);
+        let first = ClearOnDrop::try_begin(&busy);
+
+        let second = ClearOnDrop::try_begin(&busy);
+
+        assert!(first.is_some());
+        assert!(second.is_none());
+        assert!(busy.load(Ordering::SeqCst));
+        drop(first);
+        assert!(ClearOnDrop::try_begin(&busy).is_some());
+    }
+
+    #[test]
+    fn of_many_threads_beginning_at_once_one_gets_the_guard() {
+        let busy = AtomicBool::new(false);
+        let barrier = std::sync::Barrier::new(8);
+
+        let begun = std::thread::scope(|scope| {
+            let attempts: Vec<_> = (0..8)
+                .map(|_| {
+                    scope.spawn(|| {
+                        barrier.wait();
+                        ClearOnDrop::try_begin(&busy)
+                            .map(std::mem::forget)
+                            .is_some()
+                    })
+                })
+                .collect();
+            attempts
+                .into_iter()
+                .filter_map(|a| a.join().unwrap().then_some(()))
+                .count()
+        });
+
+        assert_eq!(begun, 1);
     }
 
     #[test]

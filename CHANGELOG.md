@@ -76,6 +76,8 @@ release collects under **Unreleased**.
   are read only when a glide starts.
 - `burrow-core`: `RotatingLog` serves several writers on one log name: the cap counts the file's bytes, a
   rotation runs once under a lock, and a writer whose file was rotated away or deleted follows at its next flush.
+- `burrow-core`: `ClearOnDrop::try_begin(&flag)` sets a busy flag and returns its guard in one step, or `None`
+  while the flag is set.
 
 ### Behavior changes
 
