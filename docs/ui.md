@@ -287,8 +287,16 @@ them and owns the keys.
 ### Panel view parts
 
 The parts of a view in a panel window that is not the palette (a prompt, a picker, a short form), drawn with the
-palette's classes so every view of the window looks like the palette beside it. The view keeps its own keys
-(`useListKeys` for the rows) and is mounted fresh for each opening, so its field starts with the keyboard.
+palette's classes so every view of the window looks like the palette beside it. The field keeps the keys and
+`useFieldListKeys` moves the rows' highlight from it, as the palette does; the view is mounted fresh for each
+opening, so its field starts with the keyboard.
+
+```tsx
+const keys = useFieldListKeys({ rows, idOf: (row) => row.id, onEnter: (row) => row && open(row) });
+<PanelInput value={query} onChange={…} onKeyDown={keys.onKeyDown} />
+<PanelList>{rows.map((row) => <PanelOption key={row.id} selected={row === keys.active}
+  onMouseMove={() => keys.highlight(row)}>{row.title}</PanelOption>)}</PanelList>
+```
 
 | Export | Does |
 |---|---|
@@ -401,6 +409,7 @@ nonce, which Tauri does not.
 
 | Export | Does |
 |---|---|
+| `useFieldListKeys({ rows, idOf, isDisabled?, active?, onHighlight?, onEnter?, wrap?, allowNone?, pageSize? })` → `{ active, highlight, onKeyDown, keyMoves }` | The highlight of a list whose keys come from a text field that keeps the focus (a panel view, the palette's own core): `onKeyDown` goes on the field; ↑↓ move the highlight (wrapping unless `wrap: false`), PageUp/PageDown by `pageSize` (8), Home/End to the ends, skipping `isDisabled` rows; ↩ runs `onEnter(row, event)` once per press. Keys with ⌘, ⌃ or ⌥, keys already handled (`preventDefault`, so the view's own keys go first) and the key ending an IME composition are left alone. Without `active` the hook holds the highlight and starts over at the first enabled row when other rows show; with `active` and `onHighlight` the view holds it. `allowNone`: no highlight is a place before the first row (an address bar's own text). `highlight(row)` is for the pointer; `keyMoves` goes up with each key move, for an effect that scrolls the highlighted row into view |
 | `useListKeys({ list, rows, selected, idOf, textOf, select, onEnter?, primary? })` | A selectable list's keys, for a list that takes the focus itself (a panel view whose field keeps the keys uses `useFieldListKeys`): ↑↓ move the selection (clamped; the first row when none is selected) and focus the list, unless a field, a menu, a dialog or an overlay that takes keys has them. Only the list that holds the focus (itself or a row inside it) answers; with the focus in no list, the `primary` one does (default true: with two lists in a window, give the others `false`). While the list has the focus, letters typed in quick succession select the next row whose `textOf` starts with them (case and accents do not count), and ↩ runs `onEnter` once per press. Keys with ⌘, ⌃ or ⌥ stay with the page commands |
 | `revealIn(scroller, element)` | Scrolls only `scroller` just far enough to show `element` on both axes (a tab in a tab bar, a row in one of several lists), at once, so it lands in a background window too |
 | `visit(history, place, now, rules)`, `stepBack`, `stepForward`, `emptyHistory()` | Back and forward (⌘[ ⌘]) as pure functions over `History<P>` the app holds in its store. `rules.same` says when a visit changes nothing; `rules.settles(from, to)` marks a move that, within `settleMs` (800) of the last, replaces it, so ↑↓ through a list is one step back; `maxBack` (100; 0 keeps none) places are kept. A step returns null when there is nowhere to go |

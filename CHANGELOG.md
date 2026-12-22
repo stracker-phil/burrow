@@ -65,6 +65,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `rankIndex(items, text)`, a prepared index that folds the texts once for a list ranked on
   each keystroke; `ranked` and `matching` split the query once per call; `rankMatch` folds its query itself
   (a pre-folded query still works); scattered letters beyond the basic plane (emoji) match.
+- `@burrow/ui`: `useFieldListKeys`, the highlight of a list driven from a text field (a panel view with
+  `PanelInput` + `PanelList`): ↑↓ wrapping, PageUp/PageDown, Home/End, disabled rows skipped, ↩ once per press,
+  the IME guard, a highlight the hook or the view holds, `allowNone` for an address bar. The palette runs on it.
 
 ### Behavior changes
 
@@ -224,6 +227,9 @@ release collects under **Unreleased**.
   link shows the window.
 - `useListKeys`: a held ↩ runs `onEnter` once, not on every repeat; with the focus inside another
   `useListKeys` list, ↑↓ no longer move this one. Check: hold ↩ on a list row; one edit opens.
+- `Palette`: PageUp/PageDown move the highlight by eight rows and Home/End to the first and last row; ↑↓
+  with ⌘, ⌃ or ⌥ held are left to the field and the app (`onKeyDown`), where they moved the highlight.
+  Check: open the palette, press End, then ⌘↑ in a field with text.
 
 ### Migration
 

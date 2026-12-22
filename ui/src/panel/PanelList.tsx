@@ -7,8 +7,8 @@ export type PanelListProps = ComponentProps<"ul"> & {
   highlight?: string;
 };
 
-/** The rows of a panel view as a listbox, drawn as the palette's; the view moves the highlight itself
- *  (`useListKeys`). */
+/** The rows of a panel view as a listbox, drawn as the palette's; the view moves the highlight from its field
+ *  (`useFieldListKeys`). */
 export function PanelList({ highlight, className, style, ...list }: PanelListProps) {
   const withHighlight = highlight ? ({ ...style, "--palette-highlight": highlight } as CSSProperties) : style;
   return <ul role="listbox" {...list} style={withHighlight} className={classNames("palette__list", "panel__list", "scroller", className)} />;
