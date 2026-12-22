@@ -96,7 +96,7 @@ its first; a context menu on none. The highlighted row is filled with `--menu-hi
 | `usePresentValue(value, token?)` | `usePresence` for something shown while a value is set: `{ value, leaving }`, the last value kept while it fades out, null once gone; the value may be a new object on every render |
 | `useGlide(rowRef, scope?)` | A row's children glide to a new place; a new child fades in |
 | `useHeightGlide(rowRef, state)` | Children glide to a new height when `state` changes |
-| `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place, measured in the list's content, so the ref may go on the scroller itself; a row that moves again mid-glide glides on from where it shows; `anchor: "bottom"`, `whenRowsChange` |
+| `useListGlide(listRef, options?)` | Rows marked `data-glide="<key>"` glide to a new place, measured in the list's content, so the ref may go on the scroller itself; a row that moves again mid-glide glides on from where it shows; `anchor: "bottom"`, `whenRowsChange`; `rows` (the keys in order or the drawn array, compared with `Object.is`): measures only when it changes, else on every render of the host, a layout pass each, so a long list passes it |
 | `useFlash(value)` | True for a moment after `value` changes, for `data-flash={flashing || undefined}`: as long as `--motion-highlight` (1200ms where no stylesheet sets it) |
 | `motionMs(token)` | A motion token's duration in ms (0 under reduced motion): `--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight` |
 

@@ -148,7 +148,7 @@ export function Toasts({ texts }: { texts?: Partial<ToastTexts> }) {
     setSlots(keepSlots(slots, toasts, hovered));
   }
   const stack = useRef<HTMLDivElement>(null);
-  useListGlide(stack, { anchor: "bottom", whenRowsChange: true });
+  useListGlide(stack, { anchor: "bottom", whenRowsChange: true, rows: slots });
   const itemTexts = textsOf(TEXTS, texts);
   return (
     <div ref={stack} className="toasts" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>

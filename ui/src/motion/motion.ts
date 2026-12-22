@@ -151,6 +151,10 @@ export interface ListGlideOptions {
   /** Also glide when rows join or leave (the rows that stay move); without it, a search that hides or adds rows
    *  shows the result at once. */
   whenRowsChange?: boolean;
+  /** What places the rows (their keys in order, or the array they are drawn from), compared with `Object.is`:
+   *  with it the rows are measured only when it changes, read just before the change reaches the page; without
+   *  it on every render of the host, which costs a layout pass per render in a long list. */
+  rows?: unknown;
 }
 
 /** How far a running animation moves `row` down right now (0 without one). */
@@ -186,21 +190,32 @@ function measureRows(list: HTMLElement, glides: WeakMap<HTMLElement, Animation>,
 /** Rows inside `list` marked `data-glide="<key>"` glide to a new place, also into another section, instead of
  *  jumping; by default only while the same keys show. A row that moves again mid-glide glides on from where it
  *  is on screen; one that stays finishes its glide. */
-export function useListGlide(list: RefObject<HTMLElement | null>, { anchor = "top", whenRowsChange = false }: ListGlideOptions = {}) {
+export function useListGlide(list: RefObject<HTMLElement | null>, { anchor = "top", whenRowsChange = false, rows }: ListGlideOptions = {}) {
   const before = useRef<Map<string, number> | null>(null);
   const glides = useRef(new WeakMap<HTMLElement, Animation>());
+  const watched = rows !== undefined;
+  const shownRows = useRef(rows);
+  const due = useRef(true);
+  if (watched && !Object.is(shownRows.current, rows)) {
+    shownRows.current = rows;
+    due.current = true;
+    // While rendering the change the page still shows the rows where they were.
+    if (list.current) before.current = placesOf(measureRows(list.current, glides.current, anchor));
+  }
   useLayoutEffect(() => {
     const element = list.current;
-    if (!element) return;
-    const rows = measureRows(element, glides.current, anchor);
-    const now = new Map(rows.map(({ key, top }) => [key, top]));
+    if (!element || (watched && !due.current)) return;
+    due.current = false;
+    const measured = measureRows(element, glides.current, anchor);
+    const now = placesOf(measured);
     const previous = before.current;
     before.current = now;
-    const ms = motionMs("--motion-slow");
     const sameKeys = previous !== null && previous.size === now.size && [...now.keys()].every((key) => previous.has(key));
-    if (!previous || !(sameKeys || whenRowsChange) || ms === 0) return;
+    if (!previous || !(sameKeys || whenRowsChange)) return;
+    const ms = motionMs("--motion-slow");
+    if (ms === 0) return;
     const easing = easeOut();
-    for (const { row, key, shift, top } of rows) {
+    for (const { row, key, shift, top } of measured) {
       const was = previous.get(key);
       if (was === undefined || was === top || typeof row.animate !== "function") continue;
       glides.current.get(row)?.cancel();
@@ -209,3 +224,5 @@ export function useListGlide(list: RefObject<HTMLElement | null>, { anchor = "to
     }
   });
 }
+
+const placesOf = (rows: MeasuredRow[]) => new Map(rows.map(({ key, top }) => [key, top]));

@@ -71,6 +71,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `Palette` indexes its rows once per `sections` and renders only the rows whose highlight
   changed on a key move (100 moves over 2,000 rows: about 8 s before, under 1 s now in jsdom); the check slot
   is drawn only in a list with options; two sections with the same caption no longer share a React key.
+- `@burrow/ui`: `useListGlide` `rows`: with it the list is measured only when the rows change (read just
+  before the change reaches the page), not on every render of its host; `Toasts` passes it. The motion tokens
+  are read only when a glide starts.
 
 ### Behavior changes
 
