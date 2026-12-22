@@ -7,6 +7,7 @@
 //! not compile).
 
 mod command;
+pub mod standard;
 
 pub use command::{ArgChoice, Command, Family, FamilySpec, FromWords, Info, RunFuture, Spec};
 

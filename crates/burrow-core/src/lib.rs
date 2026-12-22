@@ -22,7 +22,9 @@ macro_rules! ts_from_burrow_ui {
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod bus;
+pub mod cli;
 pub mod error;
+pub mod error_json;
 pub mod fs;
 pub mod instance;
 pub mod ipc;
@@ -40,11 +42,14 @@ pub mod no_network;
 pub mod paths;
 pub mod pending;
 pub mod process;
+pub mod remote;
 pub mod secrets;
+pub mod sqlite_file;
 pub mod status;
 pub mod task;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_util;
+pub mod undo;
 pub mod usage;
 #[cfg(feature = "watch")]
 pub mod watch;

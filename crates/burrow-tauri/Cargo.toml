@@ -17,6 +17,8 @@ ts = ["dep:ts-rs", "burrow-core/ts"]
 tray = ["tauri/tray-icon"]
 # `panel`: a window as a non-activating `NSPanel`.
 panel = ["dep:objc2"]
+# `notifications`: what System Settings allows the app's notifications, and macOS's question.
+notifications = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-user-notifications", "dep:block2"]
 # `dev::webkit` (debug builds): a window's snapshot and a script's value, through WebKit.
 webkit = ["dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation", "dep:objc2-web-kit", "dep:block2"]
 
@@ -27,6 +29,7 @@ log = "0.4"
 objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-core-foundation", "NSAffineTransform", "NSBezierPath", "NSBitmapImageRep", "NSButton", "NSControl", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow"] }
 objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSAffineTransform", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSString"] }
+objc2-user-notifications = { version = "0.3", optional = true, default-features = false, features = ["std", "block2", "UNUserNotificationCenter", "UNNotificationSettings"] }
 objc2-web-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2-app-kit", "block2", "WKContentWorld", "WKFrameInfo", "WKWebView", "WKSnapshotConfiguration"] }
 serde = { version = "1", features = ["derive"] }
 tauri = "2"

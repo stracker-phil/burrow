@@ -10,6 +10,16 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `itemCommands(table)` declares each action on an item once and builds both the page commands
   on the current item and a right-click menu's rows on the clicked item, with their keys (from DataBee's
   `commandItem` and Launcher's `PROJECT_COMMANDS`).
+- `burrow-core`: `cli`, the launch front half every app wrote itself: `CliOutcome<M>` and its dispatch
+  (`start_or_exit`), `ask` and the printing of a reply (a closed pipe no longer panics), `LogLevel` (feature
+  `clap` for `clap::ValueEnum`), `config_dir`, `fail`, `launch_failure` (from Taskboard, Launcher and Claude
+  Manager). `error_json::{ErrorJson, FieldJson}`, the family's error shape (from five apps; Decision 4).
+  `remote::IpcError<K>` and `QUIT_DELAY`. `bus::standard`: the standard command ids and `renamed(id)` for the
+  older spellings. `undo::UndoStack<T>` (from Hamster and TimeTracker, with Launcher's case of a failed revert
+  covered). `sqlite_file::{make_private, files, remove}` (from Hamster).
+- `burrow-tauri`: `usage::{record_command, record_from_page, set_enabled, folder, launch_how}` (from
+  Launcher); `remote::quit_after_reply`; `notifications` (feature `notifications`): `read`, `ask`,
+  `Permission`, `settings_url` (from Daybook and Hamster).
 
 ### Behavior changes
 
