@@ -7,6 +7,10 @@ release collects under **Unreleased**.
 
 ## Unreleased
 
+- `@burrow/ui`: `itemCommands(table)` declares each action on an item once and builds both the page commands
+  on the current item and a right-click menu's rows on the clicked item, with their keys (from DataBee's
+  `commandItem` and Launcher's `PROJECT_COMMANDS`).
+
 ### Behavior changes
 
 None yet.

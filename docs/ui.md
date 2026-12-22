@@ -143,6 +143,27 @@ useEffect(() => installPageKeys(), []);
 | `setPageCommandErrorHandler(handler)` | Where a command that threw or rejected is reported; without one it becomes an unhandled rejection (`useWindowErrors`) |
 | `resetPageCommands()` | Forgets commands, scopes, overrides and the handler; for an app's test setup |
 
+An action on one item (a project, a row, a file) that the menu bar and the keys run on the current item and a
+right-click runs on the clicked one is declared once, in a table both are built from (catalog
+`menus-in-the-page`):
+
+```ts
+const PROJECT = itemCommands<Project, "project.star" | "project.remove">({
+  "project.star": { title: "Star Project", when: (p) => p.available, run: toggleStar },
+  "project.remove": { title: "Remove from List", run: removeProject },
+});
+registerPageCommands(PROJECT.pageCommands(() => currentProject()));
+openContextMenu(event, [
+  PROJECT.menuItem("project.star", row, row.starred ? { text: "Unstar Project" } : {}),
+  "separator",
+  PROJECT.menuItem("project.remove", row, { danger: true }),
+]);
+```
+
+| Export | Does |
+|---|---|
+| `itemCommands(table)`, `ItemCommand`, `ItemCommands` | A table of item actions by page-command id: `title`, `when?(item)`, `run(item)` and any other `PageCommand` field but `checked`. `pageCommands(current)` makes the page commands, each on the item `current()` returns and disabled while there is none. `menuItem(id, item, extra?)` makes the command's menu row on `item`: its title, `disabled` where `when` refuses the item, `keys` as the command has them now (`bindingOf`, else its `page:<id>` menu key; none while its scope is inactive), and a run on `item` whose failure goes to the error handler. `extra` adds or replaces fields: a label by state, `danger`, an icon |
+
 ## Settings (`settings/`)
 
 The Settings window's kit in System Settings layout. The pages' content, the settings themselves and the

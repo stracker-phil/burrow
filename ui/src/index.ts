@@ -1,6 +1,7 @@
 /** The public API of `@burrow/ui`: everything an app may import. Anything not exported here is internal
  *  and may change in any release (ADR 0006). */
 export { useBinding, useBindingLabel, usePageCommands, withKey } from "./commands/hooks";
+export { itemCommands, type ItemCommand, type ItemCommands } from "./commands/itemCommands";
 export { handlePageKeydown, installPageKeys, pageCommandForKey, type PageKeydown } from "./commands/keys";
 export {
   bindingHolders,
