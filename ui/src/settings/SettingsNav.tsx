@@ -14,6 +14,8 @@ export interface SettingsTexts {
   /** The accessible name of the list of hits. */
   results: string;
   noResults: string;
+  /** Read out while searching: how many pages and rows match. */
+  resultCount: (count: number) => string;
   /** The accessible name of the back button on a detail, with the page it returns to. */
   back: (page: string) => string;
 }
@@ -104,7 +106,11 @@ export function SettingsNav({ pages, current, text, footer, onPick }: Props) {
         }}
       />
       <div className="settings-nav__list scroller">
-        {searching && results.length === 0 && <p className="settings-nav__empty">{text.noResults}</p>}
+        {/* Mounted before the first hit, so a screen reader announces every change of the count. */}
+        <div role="status">
+          {searching && results.length === 0 && <p className="settings-nav__empty">{text.noResults}</p>}
+          {results.length > 0 && <span className="visually-hidden">{text.resultCount(results.length)}</span>}
+        </div>
         {results.length > 0 && (
           <div className="settings-nav__group" role="group" aria-label={text.results}>
             {results.map((match) => (

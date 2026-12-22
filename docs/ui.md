@@ -206,7 +206,8 @@ const pages: SettingsPage[] = [
 | `StatusValue` | A value that copies itself on click and confirms with a toast; ok, warning and error carry an icon, which a copy icon replaces on hover in a slot every tone keeps, so hover moves nothing |
 
 Search: typing replaces the page list with the hits, a row hit as two lines (its page, then its title); Return
-or a click opens the page at the row; ⌘F focuses the field; Escape clears it. Texts: `SettingsTexts`,
+or a click opens the page at the row; ⌘F focuses the field; Escape clears it. A status line reads out the
+number of hits (`resultCount`) or "No Results" for a screen reader. Texts: `SettingsTexts`,
 `FieldTexts`, `ShortcutTexts`, `ShortcutsPageTexts`, `AppearanceTexts`, `AboutTexts`, `LaunchAtLoginTexts`,
 `StatusTexts`.
 

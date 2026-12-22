@@ -11,6 +11,7 @@ const TEXTS: SettingsTexts = {
   searchPlaceholder: "Search",
   results: "Results",
   noResults: "No Results",
+  resultCount: (count) => (count === 1 ? "1 result" : `${count} results`),
   back: (page) => `Back to ${page}`,
 };
 

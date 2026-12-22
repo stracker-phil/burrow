@@ -315,6 +315,7 @@ describe("SettingsWindow", () => {
       searchPlaceholder: "Suchen",
       results: "Ergebnisse",
       noResults: "Keine Treffer",
+      resultCount: (count) => `${count} Treffer`,
       back: (name) => `Zurück zu ${name}`,
     };
 
@@ -328,6 +329,7 @@ describe("SettingsWindow", () => {
       const search = screen.getByRole("searchbox", { name: "Einstellungen durchsuchen" });
       await userEvent.type(search, "lang");
       expect(screen.getByRole("group", { name: "Ergebnisse" })).toBeInTheDocument();
+      expect(within(screen.getByRole("navigation", { name: "Seiten" })).getByRole("status")).toHaveTextContent(/^\d+ Treffer$/);
 
       await userEvent.clear(search);
       await userEvent.type(search, "zzzz");
@@ -390,6 +392,29 @@ describe("SettingsWindow", () => {
 
       expect(screen.getByText("No Results")).toBeInTheDocument();
       expect(within(nav()).queryByRole("group")).not.toBeInTheDocument();
+    });
+
+    it("announces No Results in a status line", async () => {
+      render(<Harness />);
+
+      await userEvent.type(field(), "zzzz");
+
+      expect(within(nav()).getByRole("status")).toHaveTextContent("No Results");
+    });
+
+    it("announces the number of hits in a status line", async () => {
+      render(<Harness />);
+
+      await userEvent.type(field(), "lang");
+
+      const hits = within(nav()).getAllByRole("button").length;
+      expect(within(nav()).getByRole("status")).toHaveTextContent(`${hits} results`);
+    });
+
+    it("announces nothing while not searching", () => {
+      render(<Harness />);
+
+      expect(within(nav()).getByRole("status")).toBeEmptyDOMElement();
     });
 
     it("restores the groups when the query is cleared", async () => {

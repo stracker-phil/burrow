@@ -84,6 +84,7 @@ release collects under **Unreleased**.
 - `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
 - `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
+- `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
 
 ### Behavior changes
 
@@ -112,6 +113,8 @@ release collects under **Unreleased**.
 - `StatusValue` keeps its icon slot for every tone: a plain value sits one icon width further left, and
   hover only fades the copy icon in, so a long value or a row's description no longer re-wraps. Check: hover a
   Status row with a long path.
+- The Settings search announces its hit count and "No Results" in a status line (VoiceOver). Check: search
+  with VoiceOver on.
 
 ### Migration
 
