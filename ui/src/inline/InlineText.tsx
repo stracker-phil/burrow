@@ -5,7 +5,7 @@ export interface InlineTextProps {
   value: string;
   /** Shown while the value is empty, and in the empty field. */
   placeholder?: string;
-  /** The accessible name of the text and of its field. */
+  /** The accessible name of the field; the text reads "label: value" (the label alone while empty). */
   label: string;
   /** Called with the edited text (trimmed; a multiline text only at its end) when it changed. Returns nothing,
    *  or the reason it refuses the text (also through a promise): the field then stays open with the reason. */
@@ -70,7 +70,7 @@ export function InlineText({ value, placeholder = "", label, onSave, multiline =
 
   if (!isEditing) {
     return (
-      <button ref={shown} type="button" className={classes(!value && "inline-text--empty")} aria-label={label} onClick={() => setEditing(true)}>
+      <button ref={shown} type="button" className={classes(!value && "inline-text--empty")} aria-label={value ? `${label}: ${value}` : label} onClick={() => setEditing(true)}>
         {value || placeholder}
       </button>
     );

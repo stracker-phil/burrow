@@ -186,6 +186,7 @@ release collects under **Unreleased**.
 - Repository: checks that every export has a test naming it and every component and motion hook is drawn
   in the playground (`tests/surface.test.ts`); `styles/index.css` imports every stylesheet under `ui/src`; the
   color-literal check knows every named color, `hwb`/`lab`/`lch`/`color()`, and scans inline styles.
+- `@burrow/ui`: `InlineText`'s text is named "label: value", so VoiceOver reads the value too.
 
 ### Behavior changes
 
@@ -353,6 +354,8 @@ release collects under **Unreleased**.
 - `useAutosave`/`createAutosave`: `isDirty()` is true until the save of the last change is through, where it
   turned false when the save started. Check: a close or quit handler that skips `flush()` when nothing is
   dirty; editing then quitting at once keeps the edit.
+- `InlineText`: the button that shows the text is named "label: value" (the label alone while empty), where
+  it was named by the label alone. Check: the app's tests that find it by its label.
 
 ### Migration
 
@@ -433,6 +436,8 @@ release collects under **Unreleased**.
   and drops its own `transition: bottom`.
 - Raise `lucide-react` to 1.63 or later (`bun add lucide-react@latest`): the package imports icons by
   subpath, which older versions do not export. DataBee (1.57), Daybook and TimeTracker (1.61) need it.
+- App tests that find an `InlineText` by `getByRole("button", { name: "<label>" })` find it by
+  `{ name: "<label>: <value>" }` or `{ name: /^<label>/ }`; the field while editing keeps the label as its name.
 
 ## 0.13.0 (2026-12-16)
 

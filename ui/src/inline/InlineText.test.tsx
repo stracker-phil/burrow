@@ -28,14 +28,20 @@ function Harness({ initial = "Groceries", onSave, ...props }: { initial?: string
   );
 }
 
-const button = () => screen.getByRole("button", { name: "List name" });
+const button = () => screen.getByRole("button", { name: /^List name/ });
 const field = () => screen.getByRole<HTMLInputElement | HTMLTextAreaElement>("textbox", { name: "List name" });
 
 describe("InlineText", () => {
   describe("showing", () => {
-    it("shows the value as a button named by the label", () => {
+    it("shows the value as a button named by the label and the value", () => {
       render(<Harness />);
       expect(button()).toHaveTextContent("Groceries");
+      expect(button()).toHaveAccessibleName("List name: Groceries");
+    });
+
+    it("names the button by the label alone while the value is empty", () => {
+      render(<Harness initial="" />);
+      expect(button()).toHaveAccessibleName("List name");
     });
 
     it("shows the placeholder when the value is empty", () => {
@@ -204,7 +210,7 @@ describe("InlineText", () => {
 
       await userEvent.keyboard("Errands{Enter}");
 
-      expect(await screen.findByRole("button", { name: "List name" })).toHaveTextContent("Errands");
+      expect(await screen.findByRole("button", { name: "List name: Errands" })).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
