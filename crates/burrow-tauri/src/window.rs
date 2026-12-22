@@ -2,7 +2,8 @@
 //! run a page command. The app keeps running while its windows are hidden; what a close of another window does
 //! (Settings, a panel) stays the app's.
 
-use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
+use burrow_core::usage::UsageEvent;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, Runtime, WebviewWindow};
 
 /// The event the main window gets when it was hidden and shows again (the page refreshes what went stale).
 pub const WINDOW_OPENED_EVENT: &str = "window_opened";
@@ -30,13 +31,20 @@ impl MainWindow {
     pub fn show<R: Runtime>(&self, app: &AppHandle<R>) {
         self.show_in_background(app);
         if let Some(window) = app.get_webview_window(self.label) {
-            self.bring_to_front(&window);
+            bring_to_front(&window, self.dev_prefix);
         }
     }
 
-    /// Shows the window without bringing the app to the front; sends [`WINDOW_OPENED_EVENT`] when it was hidden.
-    pub fn show_in_background<R: Runtime>(&self, app: &AppHandle<R>) {
+    /// Shows the window without bringing the app to the front, unhiding an app hidden with ⌘H; sends
+    /// [`WINDOW_OPENED_EVENT`] and returns true when it was hidden, so the app can record the open or show
+    /// its Dock icon.
+    pub fn show_in_background<R: Runtime>(&self, app: &AppHandle<R>) -> bool {
         let opening = !self.visible(app);
+        // A hidden app shows no window, even a shown one.
+        #[cfg(target_os = "macos")]
+        if let Err(e) = app.show() {
+            log::warn!("Couldn't unhide the app: {e}");
+        }
         if let Some(window) = app.get_webview_window(self.label)
             && let Err(e) = window.show()
         {
@@ -45,6 +53,7 @@ impl MainWindow {
         if opening && let Err(e) = app.emit_to(self.label, WINDOW_OPENED_EVENT, ()) {
             log::warn!("Couldn't tell the page the window opened: {e}");
         }
+        opening
     }
 
     pub fn visible<R: Runtime>(&self, app: &AppHandle<R>) -> bool {
@@ -58,20 +67,51 @@ impl MainWindow {
     /// Shows the window and asks its page to run one of its own commands.
     pub fn run_page_command<R: Runtime>(&self, app: &AppHandle<R>, id: &str) {
         self.show(app);
+        self.send_page_command(app, id);
+    }
+
+    /// Asks the page to run one of its commands without showing the window: a command that acts without it
+    /// on screen (copy a path, open a terminal).
+    pub fn send_page_command<R: Runtime>(&self, app: &AppHandle<R>, id: &str) {
         if let Err(e) = app.emit_to(self.label, PAGE_COMMAND_EVENT, id) {
             log::warn!("Couldn't ask the window to run {id}: {e}");
         }
     }
+}
 
-    fn bring_to_front<R: Runtime>(&self, window: &WebviewWindow<R>) {
-        #[cfg(debug_assertions)]
-        if crate::dev::background(self.dev_prefix) {
-            return;
-        }
-        // Failing only means the window is gone; there is nothing left to bring forward.
-        let _ = window.unminimize();
-        let _ = window.set_focus();
+/// Unminimizes the window and gives it the focus; skipped in a debug build with `<dev_prefix>_BACKGROUND=1`,
+/// so the dev scripts never steal the focus. For Settings and every other window the app shows.
+pub fn bring_to_front<R: Runtime>(window: &WebviewWindow<R>, dev_prefix: &str) {
+    #[cfg(debug_assertions)]
+    if crate::dev::background(dev_prefix) {
+        return;
     }
+    #[cfg(not(debug_assertions))]
+    let _ = dev_prefix;
+    // Failing only means the window is gone; there is nothing left to bring forward.
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+}
+
+/// The run-loop arms every app of the family has, for its `App::run` callback: a quit request without an
+/// exit code (the last window closed) keeps the app running, a click on the Dock icon shows the main
+/// window, and at exit the usage log records the quit and writes its queue. The app handles its own arms
+/// after it.
+pub fn run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent, main: &MainWindow) {
+    match event {
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } => api.prevent_exit(),
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => main.show(app),
+        RunEvent::Exit => {
+            crate::usage::record(app, UsageEvent::Quit);
+            crate::usage::close(app);
+        }
+        _ => {}
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = main;
 }
 
 fn is_visible<R: Runtime>(app: &AppHandle<R>, label: &str) -> bool {
@@ -216,6 +256,53 @@ mod tests {
         assert_eq!(focused_label(app.handle()), None);
         assert!(focused_window(app.handle()).is_none());
         close_focused(app.handle());
+    }
+
+    #[test]
+    fn a_page_command_sent_in_the_background_reaches_the_page() {
+        let (app, window) = app_with_main_window();
+        let received = payloads_of(&window, PAGE_COMMAND_EVENT);
+
+        MAIN.send_page_command(app.handle(), "garden.water");
+
+        assert_eq!(*received.lock().unwrap(), vec!["\"garden.water\""]);
+    }
+
+    #[test]
+    fn showing_a_window_that_is_already_visible_is_no_opening() {
+        let (app, _window) = app_with_main_window();
+
+        assert!(!MAIN.show_in_background(app.handle()));
+    }
+
+    #[test]
+    fn bringing_a_window_to_the_front_completes() {
+        let (_app, window) = app_with_main_window();
+
+        bring_to_front(&window, "DEMO");
+    }
+
+    #[test]
+    fn the_exit_arm_records_the_quit_in_the_usage_log() {
+        let dir = tempfile::tempdir().unwrap();
+        let (app, _window) = app_with_main_window();
+        let source = burrow_core::usage::UsageSource {
+            app: "demo",
+            build: "1.0.0",
+        };
+        app.manage(burrow_core::usage::UsageLog::start(
+            dir.path().to_path_buf(),
+            source,
+            true,
+        ));
+
+        run_event(app.handle(), &RunEvent::Exit, &MAIN);
+
+        let lines: String = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap_or_default())
+            .collect();
+        assert!(lines.contains("\"quit\""), "{lines}");
     }
 
     #[test]

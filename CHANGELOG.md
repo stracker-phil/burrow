@@ -214,6 +214,8 @@ release collects under **Unreleased**.
 - `window::close_focused` (⌘W) closes the window in front through the app's `CloseRequested` handler. A window
   that handler does not keep (hide and `prevent_close`) is now closed, where ⌘W used to hide it. Check: ⌘W on
   every window of the app, then show it again.
+- `MainWindow::show`/`show_in_background` unhide an app hidden with ⌘H. Check: ⌘H, then the Dock icon or a
+  link shows the window.
 
 ### Migration
 

@@ -171,6 +171,24 @@ fn same_layout(from: &AnyClass, to: &AnyClass) -> bool {
         })
 }
 
+/// Runs `act` with the window as a `Panel` on the main thread: right away when called there, else queued.
+/// The one place an app needs no `unsafe` of its own for a panel; a window without a native window is
+/// logged and skipped.
+pub fn with<R: tauri::Runtime>(
+    window: &tauri::WebviewWindow<R>,
+    act: impl FnOnce(&Panel<'_>) + Send + 'static,
+) {
+    let target = window.clone();
+    let queued = window.run_on_main_thread(move || match target.ns_window() {
+        // SAFETY: on the main thread, with the window alive for the call.
+        Ok(ns_window) => act(&unsafe { Panel::new(ns_window) }),
+        Err(e) => log::warn!("The {} window has no native window: {e}", target.label()),
+    });
+    if let Err(e) = queued {
+        log::warn!("Couldn't reach the main thread for a panel: {e}");
+    }
+}
+
 /// A live `NSWindow`, reached on the main thread.
 pub struct Panel<'a>(&'a AnyObject);
 
