@@ -16,7 +16,6 @@ modules around it, or sooner when an app asks for it. Paths are relative to each
 
 | Candidate | Copies | Holds it back |
 |---|---|---|
-| Autosave outside React, flushed on unload | Daybook, TimeTracker, DataBee `viewState.ts` slices hand-roll the debounce; Claude Manager `list/useUiStateSync.ts` has no unload flush | `useAutosave`'s own flush on hide and quit comes first |
 | Accent swatches | `AccentSwatches`/`AccentDot` in Daybook, TimeTracker, DataBee `components/Accent.tsx`; Taskboard `components/look/LookEditor.tsx`; Launcher `main/detail/IconPicker.tsx` | the swatch part of `AccentRow` split out |
 | `useLook({ schemes, accent, textSize })` over a system-dark hook | Daybook `lib/theme.ts`, TimeTracker `lib/appearance.ts`, DataBee `lib/theme.ts` | the three agree on what a look holds |
 | A recorded command wrapper | `recorded(command)` around `recordCommand` in all seven | `registerPageCommands(list, { record: true })` or an exported `recorded()` |

@@ -1,4 +1,5 @@
 import { resetPageCommands } from "../commands/run";
+import { resetAutosaves } from "../hooks/autosave";
 import { closeMenu } from "../menu/menuState";
 import { resetConfirm } from "../modal/confirm";
 import { resetPrompt } from "../modal/prompt";
@@ -23,4 +24,5 @@ export function resetWindowState() {
   setUsageRecorder(null);
   setTimeLocale(undefined);
   holdSettingsSearch(null);
+  resetAutosaves();
 }

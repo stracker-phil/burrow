@@ -125,6 +125,8 @@ release collects under **Unreleased**.
 - `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
 - `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
 - `flushAutosaves()`: saves every waiting `useAutosave` draft of the window, for a close or quit handler.
+- `@burrow/ui`: `createAutosave(options)` (`StandingAutosave`), the autosave of a store slice outside React
+  (from the apps' `viewState` slices); `useAutosave` runs on it, `flushAutosaves` saves both.
 - Repository: a check that no shared hover rule changes layout (display, size, spacing, place).
 - `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
 - `applyRememberedAppearance`, `rememberAppearance`, `rememberedAppearance`, `RememberedAppearance`: a new

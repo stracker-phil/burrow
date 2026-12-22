@@ -35,7 +35,7 @@ Look here first: an app that does not find a piece builds its own, and the copie
 | An element's or the window's size | `useElementSize`, `useWindowSize` |
 | Listening to a Rust event; ending a subscription | `useListen`, `unlisten` |
 | A reload when the window shows again; pausing while hidden | `onShown`, `useDocumentVisible`, `isDocumentVisible` |
-| Debounce, autosave, fetch without TanStack Query | `useDebounced`, `useAutosave`, `useApiResult` |
+| Debounce, autosave, fetch without TanStack Query | `useDebounced`, `useAutosave`, `createAutosave` (in a store), `useApiResult` |
 | Page commands with keys; a key's label in a tooltip | `registerPageCommands`, `installPageKeys`, `withKey`, `useBindingLabel`, `data-command` with `TooltipHost` |
 | A key's caps; a `?` shortcuts overview | `KeyCaps`, `ShortcutsDialog` |
 | A Settings window, its route and search rows | `SettingsWindow`, `useSettingsRoute`, `settingsIndexRows`, `settingsIndexProblems` |
@@ -510,7 +510,8 @@ recorded.
 | `installNativeMenuGuard(root?, editable?)` | Suppresses the WebView's own context menu outside text fields; `editable` is a selector for the app's other editable areas (a code editor) |
 | `useDebounced(value, ms, { maxWaitMs }?)`, `DebounceOptions` | The value once it has stopped changing for `ms`, or at most `maxWaitMs` after the first change it has not settled yet, so steady typing still sends |
 | `useAutosave({ delayMs, maxWaitMs?, save, onError })` → `{ change, flush, reset, isDirty }` | Saves a draft `delayMs` after its last change, and during steady changes at least every `maxWaitMs`; saves run one at a time, a failed one stays dirty and is tried again with the next change or `flush`. A draft goes to the `save` passed when it was made, also when it is saved after the document changed; `reset` drops it, also while it waits behind a running save. A waiting draft is saved at once when the window hides, the page unloads or the component unmounts |
-| `flushAutosaves()` | Saves the waiting draft of every mounted `useAutosave` now and resolves once every save, running ones included, is through: await it in the app's close or quit handler |
+| `createAutosave(options)` → `StandingAutosave` (`Autosave` plus `dispose()`) | The same autosave outside React, for a store slice that saves the window layout: it reads `options` at each change, saves on hide and unload, and counts for `flushAutosaves` until `dispose()`, which saves a waiting draft first |
+| `flushAutosaves()` | Saves the waiting draft of every mounted `useAutosave` and every `createAutosave` not disposed now and resolves once every save, running ones included, is through: await it in the app's close or quit handler |
 | `useApiResult(key, fetcher, { toError?, onError?, keepData?, delayMs? })` → `{ state, data, error, reload }` | For an app without TanStack Query: fetches whenever `key` changes (`null` fetches nothing), drops a reply for a superseded key or after unmount; `keepData` keeps the last data while the next key loads |
 | `useNow(tickMs = 30000, live = true)` | The current time in ms, renewed every `tickMs` while `live` and the window shows, and at once when it shows again: a relative time or a running timer that does not tick hidden |
 | `useElementSize(ref)`, `useWindowSize()` | An element's size `{ width, height }` (`Size`), null before it is measured; a hidden element (0 wide) keeps its last size. The window's inner size |
