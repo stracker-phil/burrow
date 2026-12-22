@@ -35,6 +35,7 @@ release collects under **Unreleased**.
   busy state survives a host that mounts again.
 - `@burrow/ui`: `ErrorBoundary.resetKey` clears the crash screen when the shown page changes; the boundary
   shows a thrown `null`, `undefined` or string instead of giving up.
+- `burrow-core`: `fs::is_temp_file(path)`, the temp names of `write_atomic`.
 
 ### Behavior changes
 
@@ -171,6 +172,9 @@ release collects under **Unreleased**.
 - `SaveError`'s text names the file by its name only: `Unreadable` and `ReadOnly` printed the full path, and
   an `Io` from a save now starts with the file's name (`settings.json: No space left on device`) where it
   named none. Check: an app that shows the error to the owner shows the file name.
+- Loading a writable `JsonFile` (every writable `JsonStore`) removes temp files a crashed save left, empty
+  backups and all but the newest three `.corrupt` and three `.dropped` copies; `keep_copy` makes no copy when
+  the newest one holds the same bytes. Check: the config folder holds at most three copies of each kind.
 
 ### Migration
 

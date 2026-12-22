@@ -48,6 +48,18 @@ pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
     write_synced(path, bytes, mode, Some(mode))
 }
 
+/// Whether `path` names a temp file of [`write_atomic`] (`<name>.<32 hex digits>.tmp`): a watcher skips it,
+/// and one left by a crash can go.
+pub fn is_temp_file(path: &Path) -> bool {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let Some(stem) = name.strip_suffix(".tmp") else {
+        return false;
+    };
+    stem.rsplit_once('.').is_some_and(|(target, id)| {
+        !target.is_empty() && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
+    })
+}
+
 /// `exact_mode` is set on the written file whatever the umask says.
 fn replace(path: &Path, bytes: &[u8], mode: u32, exact_mode: Option<u32>) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
@@ -355,5 +367,21 @@ mod tests {
         assert!(write_new(&link, b"new", 0o600).is_err());
 
         assert!(!target.exists());
+    }
+
+    #[test]
+    fn is_temp_file_knows_the_temp_names_of_an_atomic_write() {
+        assert!(is_temp_file(Path::new(
+            "/data/notes.json.0123456789abcdef0123456789abcdef.tmp"
+        )));
+        for other in [
+            "/data/notes.json",
+            "/data/notes.tmp",
+            "/data/notes.json.1234.tmp",
+            "/data/.0123456789abcdef0123456789abcdef.tmp",
+            "/data/notes.json.0123456789abcdef0123456789abcdeg.tmp",
+        ] {
+            assert!(!is_temp_file(Path::new(other)), "{other}");
+        }
     }
 }

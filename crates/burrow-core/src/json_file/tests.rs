@@ -566,3 +566,128 @@ fn a_failed_keep_copy_returns_false_and_the_file_is_never_saved_over() {
     assert!(matches!(saved, Err(SaveError::Unreadable(ref p)) if *p == path));
     assert!(folder_listing(dir.path()).is_empty());
 }
+
+const TEMP_ID: &str = "0123456789abcdef0123456789abcdef";
+
+fn age(path: &Path, by: std::time::Duration) {
+    let file = fs::OpenOptions::new().write(true).open(path).unwrap();
+    file.set_modified(std::time::SystemTime::now() - by).unwrap();
+}
+
+#[test]
+fn opening_removes_a_temp_file_a_crashed_save_left_and_keeps_a_fresh_one() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    fs::write(&path, r#"{"items":[]}"#).unwrap();
+    let stale = dir.path().join(format!("doc.json.{TEMP_ID}.tmp"));
+    let fresh = dir.path().join("doc.json.fedcba9876543210fedcba9876543210.tmp");
+    let other = dir.path().join(format!("other.json.{TEMP_ID}.tmp"));
+    for temp in [&stale, &fresh, &other] {
+        fs::write(temp, "{").unwrap();
+    }
+    age(&stale, std::time::Duration::from_secs(600));
+    age(&other, std::time::Duration::from_secs(600));
+
+    JsonFile::new(&path).load::<Doc>();
+
+    assert!(!stale.exists());
+    assert!(fresh.exists());
+    assert!(other.exists());
+}
+
+#[test]
+fn opening_keeps_the_newest_three_backups_of_each_kind() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    fs::write(&path, r#"{"items":[]}"#).unwrap();
+    for name in [
+        "doc.json.20260101T080000.corrupt",
+        "doc.json.20260102T080000.corrupt",
+        "doc.json.20260102T080000-1.corrupt",
+        "doc.json.20260103T080000.corrupt",
+        "doc.json.20260104T080000.corrupt",
+        "doc.json.20260101T080000.dropped",
+        "doc.json.20260102T080000.dropped",
+    ] {
+        fs::write(dir.path().join(name), "old").unwrap();
+    }
+
+    JsonFile::new(&path).load::<Doc>();
+
+    assert_eq!(
+        folder_listing(dir.path()),
+        [
+            "doc.json",
+            "doc.json.20260102T080000-1.corrupt",
+            "doc.json.20260101T080000.dropped",
+            "doc.json.20260102T080000.dropped",
+            "doc.json.20260103T080000.corrupt",
+            "doc.json.20260104T080000.corrupt",
+        ]
+        .iter()
+        .map(|name| name.to_string())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn opening_removes_an_empty_backup() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    let empty = dir.path().join("doc.json.20260101T080000.corrupt");
+    fs::write(&empty, "").unwrap();
+
+    JsonFile::new(&path).load::<Doc>();
+
+    assert!(!empty.exists());
+}
+
+#[test]
+fn a_read_only_file_sweeps_nothing() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    let stale = dir.path().join(format!("doc.json.{TEMP_ID}.tmp"));
+    fs::write(&stale, "{").unwrap();
+    age(&stale, std::time::Duration::from_secs(600));
+    let empty = dir.path().join("doc.json.20260101T080000.corrupt");
+    fs::write(&empty, "").unwrap();
+
+    JsonFile::read_only(&path).load::<Doc>();
+
+    assert!(stale.exists());
+    assert!(empty.exists());
+}
+
+#[test]
+fn keep_copy_of_unchanged_bytes_makes_no_second_copy() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    fs::write(&path, "first").unwrap();
+    let file = JsonFile::new(&path);
+
+    assert!(file.keep_copy());
+    assert!(file.keep_copy());
+
+    assert_eq!(dropped_copies(dir.path()).len(), 1);
+}
+
+#[test]
+fn every_keep_copy_after_the_third_drops_the_oldest() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    let file = JsonFile::new(&path);
+
+    for content in ["one", "two", "three", "four"] {
+        fs::write(&path, content).unwrap();
+        assert!(file.keep_copy());
+    }
+
+    let mut contents: Vec<String> = dropped_copies(dir.path())
+        .iter()
+        .map(|p| fs::read_to_string(p).unwrap())
+        .collect();
+    contents.sort();
+    assert_eq!(contents, ["four", "three", "two"]);
+}

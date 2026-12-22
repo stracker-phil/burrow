@@ -9,7 +9,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::fs::{create_private_dir, write_atomic};
+use crate::fs::{create_private_dir, is_temp_file, write_atomic};
+
+/// How many `.corrupt` and how many `.dropped` copies of a file are kept; older ones are removed.
+const KEPT_BACKUPS: usize = 3;
+/// A temp file of a save this old was left by a crash: no save takes that long.
+const STALE_TEMP: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Why a [`JsonFile`] was not saved. An app turns it into its own error (and its own words). Its text names
 /// the file by its name, never by the folder, which lies under the owner's home.
@@ -129,7 +134,12 @@ impl JsonFile {
     pub fn load_reported<T: DeserializeOwned>(&self) -> (Option<T>, Loaded) {
         let reason = match fs::read(&self.path) {
             Ok(raw) => match serde_json::from_slice(&raw) {
-                Ok(value) => return (Some(value), Loaded::Read),
+                Ok(value) => {
+                    if !self.read_only {
+                        self.sweep();
+                    }
+                    return (Some(value), Loaded::Read);
+                }
                 Err(e) => format!(
                     "invalid JSON ({:?} at line {}, column {})",
                     e.classify(),
@@ -137,7 +147,12 @@ impl JsonFile {
                     e.column()
                 ),
             },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (None, Loaded::Missing),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if !self.read_only {
+                    self.sweep();
+                }
+                return (None, Loaded::Missing);
+            }
             Err(e) => format!("unreadable ({:?})", e.kind()),
         };
         if self.read_only {
@@ -148,19 +163,27 @@ impl JsonFile {
             Some(to) => Loaded::MovedAside { to },
             None => Loaded::Broken,
         };
+        self.sweep();
         (None, outcome)
     }
 
     /// Copies the file aside as `<name>.<UTC stamp>.dropped` (0600, never over an existing file or
     /// through a link) before a repair that dropped part of it is saved over it. `false` when no copy
     /// was made; the file is then never saved over, so what the repair dropped is not lost unseen. A
-    /// read-only file is not copied.
+    /// read-only file is not copied. When the newest copy already holds the same bytes, no second one is
+    /// made.
     pub fn keep_copy(&self) -> bool {
         if self.read_only {
             return false;
         }
+        if let Some(newest) = self.backups("dropped").pop()
+            && fs::read(&newest).ok() == fs::read(&self.path).ok()
+        {
+            return true;
+        }
         match self.copy_aside("dropped") {
             Ok(backup) => {
+                self.sweep();
                 log::warn!(
                     "{} lost entries to its repair; the original is kept as {}",
                     self.name(),
@@ -246,6 +269,63 @@ impl JsonFile {
                 Err(e) => return Err(e),
             }
         }
+    }
+
+    /// Removes temp files a crashed save left, empty backups (a crash between claiming a name and moving
+    /// the file there) and all but the newest [`KEPT_BACKUPS`] backups per label.
+    fn sweep(&self) {
+        let prefix = format!("{}.", self.name());
+        for temp in self.siblings().filter(|path| {
+            is_temp_file(path)
+                && file_name(path).starts_with(&prefix)
+                && fs::metadata(path)
+                    .and_then(|meta| meta.modified())
+                    .is_ok_and(|at| at.elapsed().is_ok_and(|age| age > STALE_TEMP))
+        }) {
+            let _ = fs::remove_file(temp);
+        }
+        for label in ["corrupt", "dropped"] {
+            let (empty, mut kept): (Vec<_>, Vec<_>) = self
+                .backups(label)
+                .into_iter()
+                .partition(|path| fs::metadata(path).is_ok_and(|meta| meta.len() == 0));
+            let old = kept.len().saturating_sub(KEPT_BACKUPS);
+            for path in empty.into_iter().chain(kept.drain(..old)) {
+                let _ = fs::remove_file(path);
+            }
+        }
+    }
+
+    /// The file's `<name>.<stamp>[-n].<label>` backups, oldest first.
+    fn backups(&self, label: &str) -> Vec<PathBuf> {
+        let prefix = format!("{}.", self.name());
+        let suffix = format!(".{label}");
+        let mut found: Vec<((String, u32), PathBuf)> = self
+            .siblings()
+            .filter_map(|path| {
+                let name = file_name(&path);
+                let middle = name.strip_prefix(&prefix)?.strip_suffix(&suffix)?;
+                let (stamp, n) = match middle.split_once('-') {
+                    Some((stamp, n)) => (stamp, n.parse().ok()?),
+                    None => (middle, 0),
+                };
+                Some(((stamp.to_string(), n), path))
+            })
+            .collect();
+        found.sort();
+        found.into_iter().map(|(_, path)| path).collect()
+    }
+
+    fn siblings(&self) -> impl Iterator<Item = PathBuf> {
+        let folder = self
+            .path
+            .parent()
+            .filter(|folder| !folder.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
     }
 
     /// The file's name for a log line, which never carries the folder.
