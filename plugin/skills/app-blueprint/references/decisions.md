@@ -610,7 +610,10 @@ options and recording which. **Optional** capabilities are adopted only when the
   one undo step). A shortcut is written with its modifiers in macOS order, ⌃⌥⇧⌘ then the key (⇧⌘K), as the
   native menu bar shows it. Shortcut rows are grouped by where the key works ("In every window", "In the main
   window", …); a row shows Reset only while its key differs from the default, and recording the default
-  resets it. Menus in Mac order (App, File, Edit, …, View, Window, Help); Help has Open Log Folder and Show
+  resets it. Each change is saved as one edit (set, clear or reset, with the commands it takes the key from)
+  that Rust applies to the stored keys in one write, never as a whole map, so the main window and Settings
+  cannot overwrite each other's changes. With ⌘ or ⌃ held, a shifted digit or punctuation key is named by
+  its key (⇧⌘. is `Mod+Shift+.`). Menus in Mac order (App, File, Edit, …, View, Window, Help); Help has Open Log Folder and Show
   Data Folder. Bare keys never fire in text fields; plain-letter keys stay off menu items.
   `app:settings:<page>` deep-opens Settings. The page's one key handler decides for every command (overlays,
   held keys, IME, Esc order) and an action guards itself against a second run (`ux.md` → Keys, Hardening §5).
