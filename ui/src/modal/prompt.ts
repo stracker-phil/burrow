@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DataAttributes } from "../attributes";
+import { reportWithoutHost } from "./hostless";
 
 /** A question answered with one line of text (a name for a new list, a new name for an old one). */
 export interface PromptQuestion {
@@ -27,6 +28,7 @@ export interface OpenPrompt extends PromptQuestion {
 
 let asked: OpenPrompt | null = null;
 let lastId = 0;
+let hosts = 0;
 const listeners = new Set<() => void>();
 
 function set(next: OpenPrompt | null) {
@@ -42,6 +44,7 @@ function subscribe(listener: () => void) {
 /** Shows the sheet (through the window's `PromptHost`); resolves to the trimmed text, or null on Cancel
  *  or Escape (and a press on the scrim with `dismissOnScrim`). A blank text can't be sent. A new question answers the one still open with null. */
 export function prompt(question: PromptQuestion): Promise<string | null> {
+  reportWithoutHost("prompt", "PromptHost", () => hosts);
   return new Promise<string | null>((resolve) => {
     asked?.answer(null);
     const open: OpenPrompt = {
@@ -54,6 +57,14 @@ export function prompt(question: PromptQuestion): Promise<string | null> {
     };
     set(open);
   });
+}
+
+/** Counts a mounted `PromptHost`; returns the function that uncounts it. */
+export function countHost(): () => void {
+  hosts += 1;
+  return () => {
+    hosts -= 1;
+  };
 }
 
 /** The open question, or null; for an app's debug hooks, which can also answer it. */

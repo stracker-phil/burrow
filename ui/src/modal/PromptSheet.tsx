@@ -1,9 +1,9 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { DataAttributes } from "../attributes";
 import { textsOf } from "../texts";
 import { usePresentValue } from "../motion/motion";
 import { Modal } from "./Modal";
-import { useOpenPrompt } from "./prompt";
+import { countHost, useOpenPrompt } from "./prompt";
 
 export interface PromptTexts {
   cancel: string;
@@ -64,6 +64,7 @@ export function PromptSheet({ title, label, value = "", action, onCancel, onSubm
 
 /** Shows the question `prompt()` asked, in whichever window mounts it; an answered one fades out. */
 export function PromptHost({ texts }: { texts?: Partial<PromptTexts> }) {
+  useEffect(countHost, []);
   const { value: open, leaving } = usePresentValue(useOpenPrompt());
   if (!open) return null;
   return (

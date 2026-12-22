@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DataAttributes } from "../attributes";
+import { reportWithoutHost } from "./hostless";
 
 /** A question that interrupts before something is lost. */
 export interface Question {
@@ -43,12 +44,17 @@ interface Pending {
 let asked: Confirmation | null = null;
 let running: Confirmation | null = null;
 let lastId = 0;
+let hosts = 0;
 const waiting: Pending[] = [];
 const listeners = new Set<() => void>();
 
+function notify() {
+  for (const listener of listeners) listener();
+}
+
 function set(next: Confirmation | null) {
   asked = next;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 function subscribe(listener: () => void) {
@@ -64,6 +70,8 @@ function ask({ question, resolve }: Pending) {
     answer: (confirmed) => {
       resolve(confirmed);
       if (asked !== confirmation) return;
+      // Left while its run hangs: the window takes questions again, and the run's end changes nothing.
+      if (running === confirmation) running = null;
       set(null);
       const next = waiting.shift();
       if (next) ask(next);
@@ -78,6 +86,7 @@ function ask({ question, resolve }: Pending) {
  *  Cancel or Escape (and a press on the scrim with `dismissOnScrim`). A new question answers the one still open with false; while that
  *  one's `run` is under way, the new one waits until it is answered. */
 export function confirm(question: Question): Promise<boolean> {
+  reportWithoutHost("confirm", "ConfirmHost", () => hosts);
   return new Promise<boolean>((resolve) => {
     if (running) waiting.push({ question, resolve });
     else ask({ question, resolve });
@@ -87,11 +96,26 @@ export function confirm(question: Question): Promise<boolean> {
 /** Runs the question's action; for `ConfirmHost`. */
 export async function runConfirmed(confirmation: Confirmation, run: () => Promise<void>) {
   running = confirmation;
+  notify();
   try {
     await run();
   } finally {
-    running = null;
+    if (running === confirmation) {
+      running = null;
+      notify();
+    }
   }
+}
+
+/** Whether `confirmation`'s run is under way, kept across a host that mounts again meanwhile; for `ConfirmHost`. */
+export const useRunning = (confirmation: Confirmation): boolean => useSyncExternalStore(subscribe, () => running === confirmation);
+
+/** Counts a mounted `ConfirmHost`; returns the function that uncounts it. */
+export function countHost(): () => void {
+  hosts += 1;
+  return () => {
+    hosts -= 1;
+  };
 }
 
 /** The open question, or null; for an app's debug hooks, which can also answer it. */
@@ -103,6 +127,7 @@ export const useConfirmation = (): Confirmation | null => useSyncExternalStore(s
 /** Answers the open question and any waiting one with false and forgets them; for an app's test setup. */
 export function resetConfirm() {
   running = null;
+  notify();
   for (const { resolve } of waiting.splice(0)) resolve(false);
   asked?.answer(false);
   set(null);

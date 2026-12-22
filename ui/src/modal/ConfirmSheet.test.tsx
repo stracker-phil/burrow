@@ -470,6 +470,73 @@ describe("ConfirmHost", () => {
       expect(run).toHaveBeenCalled();
     });
 
+    describe("that hangs", () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      const startHanging = async () => {
+        render(<ConfirmHost />);
+        const asked = askToRun(() => new Promise<void>(() => {}));
+        await userEvent.click(actionButton());
+        return asked;
+      };
+
+      it("keeps Cancel off for the first ten seconds", async () => {
+        await startHanging();
+
+        await act(() => vi.advanceTimersByTimeAsync(9_000));
+
+        expect(cancelButton()).toBeDisabled();
+      });
+
+      it("lets Cancel leave it after ten seconds, answering false", async () => {
+        const { answer } = await startHanging();
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+        await userEvent.click(cancelButton());
+
+        await expect(answer).resolves.toBe(false);
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+
+      it("lets Escape leave it after ten seconds", async () => {
+        const { answer } = await startHanging();
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+        await userEvent.keyboard("{Escape}");
+
+        await expect(answer).resolves.toBe(false);
+      });
+
+      it("shows the next question at once once it was left", async () => {
+        await startHanging();
+        await act(() => vi.advanceTimersByTimeAsync(10_000));
+        await userEvent.click(cancelButton());
+
+        act(() => void confirm({ title: "Empty the trash?", text: "Twelve notes go.", action: "Empty Trash" }));
+        await act(() => vi.advanceTimersByTimeAsync(500));
+
+        expect(screen.getByRole("alertdialog", { name: "Empty the trash?" })).toBeInTheDocument();
+      });
+    });
+
+    it("stays busy in a host that mounts again while the run is under way", async () => {
+      const { unmount } = render(<ConfirmHost />);
+      askToRun(() => deferred().promise);
+      await userEvent.click(actionButton());
+
+      unmount();
+      render(<ConfirmHost />);
+
+      expect(actionButton()).toBeDisabled();
+      expect(cancelButton()).toBeDisabled();
+    });
+
     describe("while it is pending", () => {
       it("disables both buttons", async () => {
         render(<ConfirmHost />);

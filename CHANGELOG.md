@@ -30,6 +30,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: one dismissal core for `Modal`, `Popover`, menus and `Palette`: the overlay on top when an event
   starts answers Escape or a press, and no other; `topOverlay()` and the overlay kind `"menu"`; one Tab trap
   that follows the newest sheet (`useTabTrap` leaves Tab to an open sheet).
+- `@burrow/ui`: `confirm()` and `prompt()` say on the console when the window mounts no host; a question's
+  `run` that takes over ten seconds can be left with Cancel or Escape; `ConfirmSheet.leaveWhileBusy`; the
+  busy state survives a host that mounts again.
 - `@burrow/ui`: `ErrorBoundary.resetKey` clears the crash screen when the shown page changes; the boundary
   shows a thrown `null`, `undefined` or string instead of giving up.
 
