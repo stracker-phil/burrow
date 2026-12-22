@@ -173,7 +173,7 @@ describe("useRecordedView", () => {
 
   it("records a route again when it comes back after a null route", () => {
     const events = recordInto();
-    const view = renderHook(({ route }) => useRecordedView(route), { initialProps: { route: "list/board" as string | null } });
+    const view = renderHook<void, { route: string | null }>(({ route }) => useRecordedView(route), { initialProps: { route: "list/board" } });
 
     view.rerender({ route: null });
     view.rerender({ route: "list/board" });
