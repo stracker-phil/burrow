@@ -25,7 +25,7 @@ function boxAt(element: Element, top: number, bottom: number, left = 100) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers();
 });
 
 afterEach(() => {

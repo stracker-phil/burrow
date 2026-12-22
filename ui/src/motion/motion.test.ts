@@ -54,7 +54,7 @@ describe("usePresence", () => {
     renderHook(({ shown }) => usePresence(shown, token), { initialProps: { shown } });
 
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     setToken("--motion-base", "150ms");
   });
 
@@ -122,7 +122,7 @@ describe("usePresentValue", () => {
   const plans = { title: "Delete Plans?" };
 
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     setToken("--motion-base", "150ms");
   });
 
@@ -208,7 +208,7 @@ describe("useFlash", () => {
   const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
   });
 
   it("does not flash on mount", () => {

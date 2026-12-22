@@ -1274,7 +1274,7 @@ describe("Menu", () => {
     const panel = () => screen.getByRole("menu", { name: "Actions", hidden: true });
 
     beforeEach(() => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       document.documentElement.style.setProperty("--motion-base", "150ms");
     });
 
@@ -1285,9 +1285,9 @@ describe("Menu", () => {
 
     it("keeps a closed menu marked leaving and inert until the time has passed, then removes it", async () => {
       render(<Harness />);
-      await userEvent.click(opener());
+      fireEvent.click(opener());
 
-      await userEvent.keyboard("{Escape}");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
       expect(panel().parentElement).toHaveAttribute("data-leaving");
       expect(panel().parentElement).toHaveAttribute("inert");
@@ -1300,9 +1300,9 @@ describe("Menu", () => {
 
     it("runs a chosen row at once and fades the menu out", async () => {
       render(<Harness />);
-      await userEvent.click(opener());
+      fireEvent.click(opener());
 
-      await userEvent.click(row("Export"));
+      fireEvent.click(row("Export"));
 
       expect(screen.getByText("Chose Export")).toBeInTheDocument();
       expect(panel().parentElement).toHaveAttribute("data-leaving");
@@ -1310,9 +1310,9 @@ describe("Menu", () => {
 
     it("returns the focus to the opener when the menu starts to fade", async () => {
       render(<Harness />);
-      await userEvent.click(opener());
+      fireEvent.click(opener());
 
-      await userEvent.keyboard("{Escape}");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
       expect(opener()).toHaveFocus();
     });
@@ -1332,9 +1332,9 @@ describe("Menu", () => {
     it("removes the menu at once when the stylesheet sets no motion time", async () => {
       document.documentElement.style.removeProperty("--motion-base");
       render(<Harness />);
-      await userEvent.click(opener());
+      fireEvent.click(opener());
 
-      await userEvent.keyboard("{Escape}");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
       expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument();
     });

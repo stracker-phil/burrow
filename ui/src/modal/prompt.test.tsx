@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askedPrompt, prompt, PromptHost, resetOverlays, resetPrompt, type PromptQuestion } from "../index";
@@ -230,7 +230,7 @@ describe("prompt", () => {
     const sheet = () => screen.getByRole("dialog", { name: "Rename list", hidden: true });
 
     beforeEach(() => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       document.documentElement.style.setProperty("--motion-base", "150ms");
     });
 
@@ -243,7 +243,7 @@ describe("prompt", () => {
       render(<PromptHost />);
       ask();
 
-      await userEvent.click(action());
+      fireEvent.click(action());
 
       expect(sheet().parentElement).toHaveAttribute("data-leaving");
       expect(sheet().parentElement).toHaveAttribute("inert");
@@ -257,7 +257,7 @@ describe("prompt", () => {
       render(<PromptHost />);
       const { answer } = ask();
 
-      await userEvent.click(action());
+      fireEvent.click(action());
 
       await expect(answer).resolves.toBe("Herb bed");
       expect(sheet()).toBeInTheDocument();
@@ -267,7 +267,7 @@ describe("prompt", () => {
       render(<PromptHost />);
       const { answer } = ask();
 
-      await userEvent.keyboard("{Escape}");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
       await expect(answer).resolves.toBeNull();
       expect(sheet().parentElement).toHaveAttribute("data-leaving");
@@ -278,7 +278,7 @@ describe("prompt", () => {
       render(<PromptHost />);
       ask();
 
-      await userEvent.click(action());
+      fireEvent.click(action());
 
       expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
     });

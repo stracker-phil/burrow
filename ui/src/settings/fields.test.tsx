@@ -845,7 +845,7 @@ describe("NumberField", () => {
 
   describe("steps", () => {
     it("commits a stepped value after 300 ms", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       try {
         const onCommit = vi.fn();
         render(<NumberHarness value={8} onCommit={onCommit} />);
@@ -866,7 +866,7 @@ describe("NumberField", () => {
     });
 
     it("commits only the last of several quick steps", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       try {
         const onCommit = vi.fn();
         render(<NumberHarness value={8} onCommit={onCommit} />);
@@ -907,7 +907,7 @@ describe("NumberField", () => {
     });
 
     it("does not commit a stepped value that is out of range", async () => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       try {
         const onCommit = vi.fn();
         render(<NumberHarness value={8} onCommit={onCommit} />);

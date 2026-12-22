@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmHost, ConfirmSheet, askedConfirmation, confirm, resetConfirm, resetOverlays, type Question } from "../index";
@@ -373,7 +373,7 @@ describe("ConfirmHost", () => {
     const sheet = () => screen.getByRole("alertdialog", { name: question.title, hidden: true });
 
     beforeEach(() => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.useFakeTimers();
       document.documentElement.style.setProperty("--motion-base", "150ms");
     });
 
@@ -386,7 +386,7 @@ describe("ConfirmHost", () => {
       render(<ConfirmHost />);
       void ask();
 
-      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete Note" }));
 
       expect(sheet().parentElement).toHaveAttribute("data-leaving");
       expect(sheet().parentElement).toHaveAttribute("inert");
@@ -400,7 +400,7 @@ describe("ConfirmHost", () => {
       render(<ConfirmHost />);
       const answer = ask();
 
-      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete Note" }));
 
       await expect(answer).resolves.toBe(true);
       expect(sheet()).toBeInTheDocument();
@@ -410,7 +410,7 @@ describe("ConfirmHost", () => {
       render(<ConfirmHost />);
       const answer = ask();
 
-      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
       await expect(answer).resolves.toBe(false);
       expect(sheet().parentElement).toHaveAttribute("data-leaving");
@@ -419,7 +419,7 @@ describe("ConfirmHost", () => {
     it("shows a question asked during the fade as a fresh sheet, not leaving", async () => {
       render(<ConfirmHost />);
       void ask();
-      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
       void ask({ title: "Delete the note “Plans”?", text: "Gone.", action: "Delete Plan" });
 
@@ -433,7 +433,7 @@ describe("ConfirmHost", () => {
       render(<ConfirmHost />);
       void ask();
 
-      await userEvent.click(screen.getByRole("button", { name: "Delete Note" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete Note" }));
 
       expect(screen.queryByRole("alertdialog", { hidden: true })).not.toBeInTheDocument();
     });
