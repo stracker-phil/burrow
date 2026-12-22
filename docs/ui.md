@@ -278,7 +278,7 @@ them and owns the keys.
 
 | Export | Does |
 |---|---|
-| `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it |
+| `Palette` | Mounted while open; a panel over the scrim with the search field, sections of rows, an empty text and an optional footer. Registers as a sheet overlay; Escape or a press on the scrim calls `onClose`; focus stays in the field and returns to the opener. A run does not close it. Keys as `useFieldListKeys`: ↑↓ wrap, PageUp/PageDown, Home/End, disabled rows skipped. Every row is drawn (no windowing): a key move renders only the two rows whose highlight changed, which keeps 2,000 rows quick as long as `sections` keeps its identity between the app's renders (`useMemo`); a list that may grow past a few thousand rows is capped by the app, with a row that says more are there |
 | `PaletteRow` | `id` (unique among the rows shown), `title`, `note?` (muted, after the title), `detail?`, `meta?` (a node at the right, before the keys), `icon?`, `keys?` (a `chordLabel` text, drawn as key caps), `checked?` (a check in a slot at the row's end, which every row keeps once one row is checkable), `disabled?`, `content?` (a node in place of the title area for a rich row; `title` stays its name), `attributes?` (`data-*` on the row) |
 | `PaletteSection` | `caption?`, `rows`; a section without rows is not drawn |
 | `PaletteRunEvent` | The click or key press that ran a row, handed to `onRun` (`event.metaKey` for ⌘↩) |

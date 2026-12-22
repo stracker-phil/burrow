@@ -37,3 +37,19 @@ export interface PaletteSection {
 
 /** What tells one set of shown rows from another: the highlight starts over when it changes. */
 export const rowsKey = (rows: PaletteRow[]) => rows.map((row) => row.id).join("\n");
+
+/** The shown rows of `sections`, indexed once per change of the sections. */
+export interface IndexedRows {
+  /** The sections with rows, the ones drawn. */
+  filled: PaletteSection[];
+  rows: PaletteRow[];
+  /** Each row's place among `rows`, for its DOM id. */
+  places: Map<string, number>;
+  shown: string;
+}
+
+export function indexRows(sections: PaletteSection[]): IndexedRows {
+  const filled = sections.filter((section) => section.rows.length > 0);
+  const rows = filled.flatMap((section) => section.rows);
+  return { filled, rows, places: new Map(rows.map((row, place) => [row.id, place])), shown: rowsKey(rows) };
+}

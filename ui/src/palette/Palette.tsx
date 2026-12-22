@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DataAttributes } from "../attributes";
 import { isTopOverlay } from "../overlay/overlays";
@@ -7,7 +7,7 @@ import { useDismiss } from "../overlay/useDismiss";
 import { useTabTrap } from "../panel/useTabTrap";
 import { textsOf } from "../texts";
 import { PaletteList, rowDomId } from "./PaletteList";
-import type { PaletteRow, PaletteRunEvent, PaletteSection } from "./rows";
+import { indexRows, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
 import { usePaletteKeys } from "./usePaletteKeys";
 
 export interface PaletteTexts {
@@ -66,9 +66,9 @@ export interface PaletteProps {
 }
 
 /** The shell of a command palette, mounted while it is open: a search field over sections of rows the app
- *  supplies for the query. ↑↓ move the highlight and wrap, Return runs the highlighted row, Escape closes it;
- *  the focus stays in the field. As a sheet, a press beside the panel closes it too and the focus returns to
- *  what had it. */
+ *  supplies for the query. ↑↓ move the highlight and wrap (PageUp/PageDown, Home/End too), Return runs the
+ *  highlighted row, Escape closes it; the focus stays in the field. As a sheet, a press beside the panel closes
+ *  it too and the focus returns to what had it. */
 export function Palette({
   query,
   sections,
@@ -103,8 +103,8 @@ export function Palette({
   useTabTrap(sheet ? panelRef : NO_ROOT);
   const listId = useId();
   const { label, placeholder, empty } = textsOf(TEXTS, texts);
-  const rows = sections.flatMap((section) => section.rows);
-  const { active, highlight, handleKeyDown } = usePaletteKeys({ rows, query, loading, onRun, runsModifiedReturn, onKeyDown });
+  const indexed = useMemo(() => indexRows(sections), [sections]);
+  const { active, highlight, handleKeyDown } = usePaletteKeys({ rows: indexed.rows, query, loading, onRun, runsModifiedReturn, onKeyDown });
 
   const onCloseRef = useRef(onClose);
   const onHighlightRef = useRef(onHighlight);
@@ -164,7 +164,7 @@ export function Palette({
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={rowDomId(listId, rows, active)}
+          aria-activedescendant={rowDomId(listId, indexed, active)}
           aria-label={placeholder}
           placeholder={placeholder}
           autoComplete="off"
@@ -178,7 +178,7 @@ export function Palette({
       <PaletteList
         id={listId}
         label={label}
-        sections={sections}
+        indexed={indexed}
         active={active}
         loading={loading}
         empty={emptyOnBlank || query.trim() !== "" ? empty : undefined}

@@ -107,6 +107,22 @@ describe("Palette", () => {
       expect(screen.getByRole("option", { name: "Open project" })).toBe(before[0]);
       expect(screen.getByRole("option", { name: "Rename project" })).toBe(before[1]);
     });
+
+    it("draws each of two sections that share a caption with its own rows, also after an update", async () => {
+      const twice = (first: PaletteRow[], second: PaletteRow[]) => [
+        { caption: "Recent", rows: first },
+        { caption: "Recent", rows: second },
+      ];
+      const { update } = await openPalette({ sections: twice([openProject], [exportReport]) });
+
+      update({ sections: twice([renameProject, openProject], [archiveProject]) });
+
+      const groups = screen.getAllByRole("group", { name: "Recent" });
+      expect(groups.map((group) => within(group).getAllByRole("option").map((option) => option.textContent))).toEqual([
+        ["Rename project", "Open project"],
+        ["Archive project"],
+      ]);
+    });
   });
 
   describe("rendering", () => {

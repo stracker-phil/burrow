@@ -68,6 +68,9 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `useFieldListKeys`, the highlight of a list driven from a text field (a panel view with
   `PanelInput` + `PanelList`): ↑↓ wrapping, PageUp/PageDown, Home/End, disabled rows skipped, ↩ once per press,
   the IME guard, a highlight the hook or the view holds, `allowNone` for an address bar. The palette runs on it.
+- `@burrow/ui`: `Palette` indexes its rows once per `sections` and renders only the rows whose highlight
+  changed on a key move (100 moves over 2,000 rows: about 8 s before, under 1 s now in jsdom); the check slot
+  is drawn only in a list with options; two sections with the same caption no longer share a React key.
 
 ### Behavior changes
 

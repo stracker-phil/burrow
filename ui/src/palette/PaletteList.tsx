@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
-import { useCallback, useEffect, useRef, type Ref } from "react";
-import { rowsKey, type PaletteRow, type PaletteRunEvent, type PaletteSection } from "./rows";
+import { memo, useCallback, useEffect, useMemo, useRef, type Ref } from "react";
+import type { IndexedRows, PaletteRow, PaletteRunEvent } from "./rows";
 import { classNames } from "../classNames";
 import { KeycapList, keyCaps } from "../keys/KeyCaps";
 
@@ -11,7 +11,8 @@ interface Props {
   /** The listbox's id, which the input controls; row ids start with it. */
   id: string;
   label: string;
-  sections: PaletteSection[];
+  /** The sections' rows, indexed once (`indexRows`). */
+  indexed: IndexedRows;
   active: PaletteRow | null;
   loading: boolean;
   /** Shown when no row is left and none is loading; undefined shows nothing. */
@@ -23,10 +24,23 @@ interface Props {
 }
 
 /** The DOM id of a row, for the input's `aria-activedescendant`. */
-export const rowDomId = (listId: string, rows: PaletteRow[], row: PaletteRow | null) => (row ? `${listId}-${rows.indexOf(row)}` : undefined);
+export const rowDomId = (listId: string, { places }: IndexedRows, row: PaletteRow | null) => (row ? `${listId}-${places.get(row.id)}` : undefined);
 
-/** The sections of a palette as a listbox; the highlighted row stays in view. */
-export function PaletteList({ id, label, sections, active, loading, empty, onHighlight, onRun, listRef }: Props) {
+/** A key for each section: its caption, made unique when two sections share one. */
+function sectionKeys(sections: IndexedRows["filled"]): string[] {
+  const seen = new Map<string, number>();
+  return sections.map((section, at) => {
+    if (section.caption === undefined) return `#${at}`;
+    const count = seen.get(section.caption) ?? 0;
+    seen.set(section.caption, count + 1);
+    return count === 0 ? section.caption : `${section.caption}#${count}`;
+  });
+}
+
+/** The sections of a palette as a listbox; the highlighted row stays in view. Every row is drawn: an arrow key
+ *  renders only the two rows whose highlight changed, so a few thousand rows stay quick, but a list that may
+ *  grow past that is capped by the app (a "more results" row). */
+export function PaletteList({ id, label, indexed, active, loading, empty, onHighlight, onRun, listRef }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const setList = useCallback(
     (element: HTMLDivElement | null) => {
@@ -36,23 +50,33 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
     },
     [listRef],
   );
-  const filled = sections.filter((section) => section.rows.length > 0);
-  const rows = filled.flatMap((section) => section.rows);
-  // Every row keeps a slot once one row fills it, so the titles and the keys line up.
-  const leads = rows.some((row) => row.icon !== undefined);
-  const checks = rows.some((row) => row.checked !== undefined);
+  const { filled, rows, shown } = indexed;
+  const { leads, checks, keys } = useMemo(
+    () => ({
+      // Every row keeps a slot once one row fills it, so the titles and the keys line up.
+      leads: indexed.rows.some((row) => row.icon !== undefined),
+      checks: indexed.rows.some((row) => row.checked !== undefined),
+      keys: sectionKeys(indexed.filled),
+    }),
+    [indexed],
+  );
   const classes = classNames("palette__list", leads && "palette__list--leads", checks && "palette__list--checks", "scroller");
   const activeId = active?.id;
   const firstId = rows[0]?.id;
-  const shown = rowsKey(rows);
 
   // A row the pointer highlighted is under the pointer already: scrolling to it would move the list under a
   // hover (stable controls). Key moves and new rows scroll.
   const pointed = useRef<{ id: string; shown: string } | null>(null);
-  const highlightByPointer = (row: PaletteRow) => {
-    pointed.current = { id: row.id, shown };
-    onHighlight(row);
-  };
+  // The rows get callbacks that never change, so a row renders again only when its own props do.
+  const latest = useRef({ onHighlight, onRun, shown });
+  useEffect(() => {
+    latest.current = { onHighlight, onRun, shown };
+  });
+  const highlightByPointer = useCallback((row: PaletteRow) => {
+    pointed.current = { id: row.id, shown: latest.current.shown };
+    latest.current.onHighlight(row);
+  }, []);
+  const run = useCallback((row: PaletteRow, event: PaletteRunEvent) => latest.current.onRun(row, event), []);
 
   useEffect(() => {
     const list = ref.current;
@@ -77,7 +101,7 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
         const captionId = `${id}-caption-${at}`;
         return (
           <div
-            key={section.caption ?? `#${at}`}
+            key={keys[at]}
             className="palette__section"
             role={section.caption === undefined ? "presentation" : "group"}
             aria-labelledby={section.caption === undefined ? undefined : captionId}
@@ -88,7 +112,15 @@ export function PaletteList({ id, label, sections, active, loading, empty, onHig
               </div>
             )}
             {section.rows.map((row) => (
-              <Row key={row.id} row={row} domId={rowDomId(id, rows, row)} active={row.id === activeId} onHighlight={highlightByPointer} onRun={onRun} />
+              <Row
+                key={row.id}
+                row={row}
+                domId={rowDomId(id, indexed, row)}
+                active={row.id === activeId}
+                check={checks}
+                onHighlight={highlightByPointer}
+                onRun={run}
+              />
             ))}
           </div>
         );
@@ -102,11 +134,13 @@ interface RowProps {
   row: PaletteRow;
   domId: string | undefined;
   active: boolean;
+  /** The list has options: the row keeps a check slot. */
+  check: boolean;
   onHighlight: (row: PaletteRow) => void;
   onRun: (row: PaletteRow, event: PaletteRunEvent) => void;
 }
 
-function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
+const Row = memo(function Row({ row, domId, active, check, onHighlight, onRun }: RowProps) {
   return (
     <div
       id={domId}
@@ -140,7 +174,7 @@ function Row({ row, domId, active, onHighlight, onRun }: RowProps) {
         </span>
       )}
       {/* After the keys, in a slot every row of a list with options keeps: a check never moves a text. */}
-      <Check className="palette__check" size={CHECK} strokeWidth={2.2} aria-hidden="true" visibility={row.checked ? "visible" : "hidden"} />
+      {check && <Check className="palette__check" size={CHECK} strokeWidth={2.2} aria-hidden="true" visibility={row.checked ? "visible" : "hidden"} />}
     </div>
   );
-}
+});
