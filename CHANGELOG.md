@@ -20,10 +20,18 @@ release collects under **Unreleased**.
 - `burrow-tauri`: `usage::{record_command, record_from_page, set_enabled, folder, launch_how}` (from
   Launcher); `remote::quit_after_reply`; `notifications` (feature `notifications`): `read`, `ask`,
   `Permission`, `settings_url` (from Daybook and Hamster).
+- `@burrow/ui`: `registerPageScope` returns the function that removes the scope, like `registerPageCommands`.
+- `@burrow/ui`: the window's key handler reads each command's key from a cache the registry keeps, instead of
+  parsing every binding on every keydown.
 
 ### Behavior changes
 
-None yet.
+- `registerPageCommands`: a second registration of an id covers the first while it is registered; removing it
+  gives the id back to the first owner, where it removed the command for both. Check: open and close a second
+  instance of a view that registers commands; the first instance's keys and menu items still work.
+- `ShortcutsDialog` lists a page command whose key is its native menu item's accelerator (`setMenuKeys`), as
+  its tooltip shows it. Check: open the `?` overview.
+- `ShortcutRecorder` ignores key repeats: a held key that began before the recording records nothing.
 
 ### Migration
 

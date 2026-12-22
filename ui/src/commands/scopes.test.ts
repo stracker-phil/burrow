@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { activePageScopes, getPageScope, registerPageScope, resetPageCommands } from "../index";
+import { activePageScopes, getPageScope, pageCommandForKey, registerPageCommands, registerPageScope, resetPageCommands } from "../index";
 
 beforeEach(() => {
   resetPageCommands();
@@ -68,5 +68,39 @@ describe("activePageScopes", () => {
     registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
     registerPageScope({ id: "drawer", parent: "cabinet", label: "Drawer", isActive: () => false });
     expect(activePageScopes()).toEqual(["cabinet"]);
+  });
+});
+
+describe("the scope remover", () => {
+  it("takes the scope out, so it is no longer listed or active", () => {
+    const remove = registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
+    remove();
+    expect(getPageScope("cabinet")).toBeUndefined();
+    expect(activePageScopes()).toEqual([]);
+  });
+
+  it("leaves a scope that another registration replaced since", () => {
+    const remove = registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
+    registerPageScope({ id: "cabinet", label: "Wardrobe", isActive: always });
+    remove();
+    expect(getPageScope("cabinet")?.label).toBe("Wardrobe");
+  });
+
+  it("leaves the commands of a removed scope without their key until it is back", () => {
+    const remove = registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
+    const open = { id: "cabinet.open", title: "Open", scope: "cabinet", defaultBinding: "Mod+O", run: () => {} };
+    registerPageCommands([open]);
+    const key = { key: "o", metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
+    remove();
+    expect(pageCommandForKey(key)).toBeNull();
+    registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
+    expect(pageCommandForKey(key)).toBe(open);
+  });
+
+  it("is harmless when called twice", () => {
+    const remove = registerPageScope({ id: "cabinet", label: "Cabinet", isActive: always });
+    remove();
+    remove();
+    expect(getPageScope("cabinet")).toBeUndefined();
   });
 });

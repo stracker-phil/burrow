@@ -19,13 +19,17 @@ function ancestors(id: string): string[] {
 }
 
 /** Adds a scope commands can name, replacing one with the same id; throws on a parent that is not registered,
- *  which catches a typo when the app starts. */
-export function registerPageScope(scope: PageScope) {
+ *  which catches a typo when the app starts. Returns the function that takes it out again unless another
+ *  registration replaced it since; commands and scopes inside a removed scope stay inactive until it is back. */
+export function registerPageScope(scope: PageScope): () => void {
   if (scope.parent !== undefined) {
     if (!scopes.has(scope.parent)) throw new Error(`Scope "${scope.id}" has unknown parent "${scope.parent}"`);
     if (scope.parent === scope.id || ancestors(scope.parent).includes(scope.id)) throw new Error(`Scope "${scope.id}" would lie in itself`);
   }
   scopes.set(scope.id, scope);
+  return () => {
+    if (scopes.get(scope.id) === scope) scopes.delete(scope.id);
+  };
 }
 
 /** A registered scope, for its label on a Shortcuts page. */

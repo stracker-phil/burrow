@@ -1,6 +1,6 @@
-import { matchesBinding, type KeyLike } from "../keys/chord";
+import { chordOfEvent, formatBinding, type KeyLike } from "../keys/chord";
 import { isTextInput, keyVerdict, type KeydownLike } from "../keys/dispatch";
-import { bindingOf, getPageCommand, listPageCommands, type PageCommand } from "./registry";
+import { boundKeyOf, getPageCommand, listPageCommands, type PageCommand } from "./registry";
 import { execute, isEnabled } from "./run";
 import { scopeDepth } from "./scopes";
 
@@ -20,10 +20,13 @@ function ownerAnswers(command: PageCommand): boolean {
  *  fits only while the command it stands in for is not enabled, and a `skipInText` command not while the
  *  event's target is a text field. When several fit, the one in the innermost scope wins; null when none does. */
 export function pageCommandForKey(event: KeyLike & { target?: EventTarget | null }): PageCommand | null {
+  const chord = chordOfEvent(event);
+  if (!chord) return null;
+  const pressed = formatBinding(chord);
   const inText = isTextInput(event.target);
   let found: PageCommand | null = null;
   for (const command of listPageCommands()) {
-    if (!matchesBinding(event, bindingOf(command.id)) || !isEnabled(command)) continue;
+    if (boundKeyOf(command.id) !== pressed || !isEnabled(command)) continue;
     if (ownerAnswers(command) || (inText && command.skipInText)) continue;
     if (!found || scopeDepth(command.scope) > scopeDepth(found.scope)) found = command;
   }

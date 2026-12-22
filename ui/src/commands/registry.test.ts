@@ -78,6 +78,33 @@ describe("registerPageCommands", () => {
       unregisterA();
       expect(getPageCommand("x")?.title).toBe("From B");
     });
+
+    it("gives the id back to the earlier registration when the newer one is taken out", () => {
+      registerPageCommands([command("pane.close", { title: "First pane" })]);
+      const unregisterSecond = registerPageCommands([command("pane.close", { title: "Second pane" })]);
+      unregisterSecond();
+      expect(getPageCommand("pane.close")?.title).toBe("First pane");
+      expect(ids(listPageCommands())).toEqual(["pane.close"]);
+    });
+
+    it("answers with the newest of three and falls back in order as they are taken out", () => {
+      registerPageCommands([command("pane.close", { title: "One" })]);
+      const unregisterTwo = registerPageCommands([command("pane.close", { title: "Two" })]);
+      const unregisterThree = registerPageCommands([command("pane.close", { title: "Three" })]);
+      unregisterTwo();
+      expect(getPageCommand("pane.close")?.title).toBe("Three");
+      unregisterThree();
+      expect(getPageCommand("pane.close")?.title).toBe("One");
+    });
+
+    it("keeps the id until every registration of it is taken out", () => {
+      const unregisterA = registerPageCommands([command("pane.close")]);
+      const unregisterB = registerPageCommands([command("pane.close")]);
+      unregisterA();
+      unregisterB();
+      expect(getPageCommand("pane.close")).toBeUndefined();
+      expect(listPageCommands()).toEqual([]);
+    });
   });
 
   describe("listPageCommands", () => {

@@ -82,6 +82,31 @@ describe("pageCommandForKey", () => {
     expect(pageCommandForKey(keyLike("k", mod))).toBeNull();
   });
 
+  it("answers the key with the earlier owner's command once a newer registration of the id is taken out", () => {
+    const first = command("pane.close", { defaultBinding: "Mod+W" });
+    registerPageCommands([first]);
+    const unregister = registerPageCommands([command("pane.close", { defaultBinding: "Mod+W" })]);
+    unregister();
+    expect(pageCommandForKey(keyLike("w", mod))).toBe(first);
+  });
+
+  it("follows a newer registration's default key while it covers the earlier one", () => {
+    registerPageCommands([command("pane.close", { defaultBinding: "Mod+W" })]);
+    const newer = command("pane.close", { defaultBinding: "Mod+Shift+W" });
+    registerPageCommands([newer]);
+    expect(pageCommandForKey(keyLike("w", mod))).toBeNull();
+    expect(pageCommandForKey(keyLike("W", { metaKey: true, shiftKey: true }))).toBe(newer);
+  });
+
+  it("answers a key set again after an override was taken back", () => {
+    const run = command("sketch.open", { defaultBinding: "Mod+K" });
+    registerPageCommands([run]);
+    setBindingOverrides({ "sketch.open": "Mod+J" });
+    setBindingOverrides({});
+    expect(pageCommandForKey(keyLike("k", mod))).toBe(run);
+    expect(pageCommandForKey(keyLike("j", mod))).toBeNull();
+  });
+
   it("answers no key for a command whose override is null", () => {
     registerPageCommands([command("sketch.open", { defaultBinding: "Mod+K" })]);
     setBindingOverrides({ "sketch.open": null });
