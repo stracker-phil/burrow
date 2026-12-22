@@ -99,6 +99,8 @@ release collects under **Unreleased**.
   `AppErrorField`, the shape of `burrow-core`'s error JSON); `createErrorReporting({ readError, log })`: the
   error toast that records the kind and logs `label (kind)`, never the message, with the request helpers and
   `reportUncaught` for `useWindowErrors`.
+- `@burrow/ui`: `WindowRoot`, every window's crash screen, hosts and window wiring in one component (from
+  Launcher).
 
 ### Behavior changes
 

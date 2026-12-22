@@ -9,7 +9,6 @@ import {
   Palette,
   PopUpButton,
   prompt,
-  PromptHost,
   ranked,
   registerPageCommands,
   registerPageScope,
@@ -123,7 +122,6 @@ function ShellDemo() {
         </div>
       </div>
       {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} scopeLabel={(scope) => (scope === "demo-list" ? "In the list" : scope)} />}
-      <PromptHost />
     </Section>
   );
 }

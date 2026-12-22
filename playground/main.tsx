@@ -4,9 +4,7 @@ import { Moon, Search, Sidebar } from "lucide-react";
 import {
   chordLabel,
   confirm,
-  ConfirmHost,
   ErrorBoundary,
-  MenuHost,
   Modal,
   openContextMenu,
   openMenu,
@@ -16,12 +14,10 @@ import {
   SegmentedControl,
   Popover,
   toast,
-  Toasts,
-  TooltipHost,
-  trackWindowFocus,
   type PaletteRow,
   type PaletteSection,
   usePresence,
+  WindowRoot,
 } from "../ui/src/index";
 import { ExtrasDemo } from "./extras";
 import { MarkdownDemo } from "./markdown";
@@ -318,36 +314,35 @@ function PaletteDemo() {
   );
 }
 
+const showUncaught = (error: unknown) => void toast("error", String(error));
+
 /** One section per `@burrow/ui` component, in both schemes, with made-up content (docs/testing.md). */
 function Playground() {
   const [scheme, setScheme] = useState<Scheme>("light");
   useEffect(() => {
     document.documentElement.dataset.scheme = scheme;
   }, [scheme]);
-  useEffect(() => trackWindowFocus(), []);
   return (
-    <main className="playground scroller">
-      <div className="playground__bar">
-        <h1>Burrow Playground</h1>
-        <button className="btn" aria-pressed={scheme === "dark"} onClick={() => setScheme(scheme === "dark" ? "light" : "dark")}>
-          Dark scheme
-        </button>
-      </div>
-      <BaseControls />
-      <Menus />
-      <Overlays />
-      <PaletteDemo />
-      <ExtrasDemo />
-      <PanelPartsDemo />
-      <MarkdownDemo />
-      <Section title="Settings">
-        <SettingsDemo />
-      </Section>
-      <MenuHost />
-      <ConfirmHost />
-      <Toasts />
-      <TooltipHost />
-    </main>
+    <WindowRoot onError={showUncaught}>
+      <main className="playground scroller">
+        <div className="playground__bar">
+          <h1>Burrow Playground</h1>
+          <button className="btn" aria-pressed={scheme === "dark"} onClick={() => setScheme(scheme === "dark" ? "light" : "dark")}>
+            Dark scheme
+          </button>
+        </div>
+        <BaseControls />
+        <Menus />
+        <Overlays />
+        <PaletteDemo />
+        <ExtrasDemo />
+        <PanelPartsDemo />
+        <MarkdownDemo />
+        <Section title="Settings">
+          <SettingsDemo />
+        </Section>
+      </main>
+    </WindowRoot>
   );
 }
 

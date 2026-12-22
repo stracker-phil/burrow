@@ -222,6 +222,7 @@ export { installNativeMenuGuard } from "./window/nativeMenu";
 export { useDocumentVisible } from "./window/useDocumentVisible";
 export { useWindowErrors } from "./window/useWindowErrors";
 export { trackWindowFocus } from "./window/windowFocus";
+export { WindowRoot, type WindowRootProps, type WindowRootTexts } from "./window/WindowRoot";
 export {
   recordCommand,
   recordUsage,
