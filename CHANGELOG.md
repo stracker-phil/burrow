@@ -105,6 +105,9 @@ release collects under **Unreleased**.
   (Hamster, Daybook) can go.
 - `usePresentValue` takes a value made anew on every render, where it re-rendered without end; `usePaneSize`
   uses the fallback for a stored size that is not a finite number, where the pane lost its width.
+- `SettingsWindow`: a reveal or a picked search hit expires once its page is left, and a row that shows up
+  after the row it sits `under` was revealed is washed without scrolling. Check: search a row that shows only
+  behind a switch, pick it, go to another page and back, turn the switch on: the page does not jump.
 
 ### Migration
 

@@ -39,8 +39,22 @@ export interface SettingsWindowProps {
 interface Pick {
   request: object;
   row: string;
+  /** The page the hit opens; the pick waits until it is shown. */
+  page?: string;
   /** The app's `reveal` when the hit was picked; a newer one goes before the pick, a cleared one does not. */
   over: SettingsReveal | undefined;
+}
+
+/** Where a reveal request was shown, and whether that page has been left since. */
+interface RevealHome {
+  request: object;
+  page: string;
+  left: boolean;
+}
+
+function nextHome(home: RevealHome | null, asked: Pick, shown: string): RevealHome | null {
+  if (home?.request !== asked.request) return !asked.page || asked.page === shown ? { request: asked.request, page: shown, left: false } : home;
+  return !home.left && home.page !== shown ? { ...home, left: true } : home;
 }
 
 /** The Settings window in System Settings layout: the page list with its search on the left, the current
@@ -49,16 +63,23 @@ interface Pick {
 export function SettingsWindow({ pages, page, onPageChange, reveal, navFooter, texts }: SettingsWindowProps) {
   const text = textsOf(TEXTS, texts);
   const [picked, setPicked] = useState<Pick | null>(null);
+  const [home, setHome] = useState<RevealHome | null>(null);
   const opened = openedPage(pages, page);
-  if (!opened) return null;
+  const shown = opened && (opened.detail !== undefined && opened.page.detail ? `${opened.page.id}/${opened.detail}` : opened.page.id);
+  const asked: Pick | undefined = (picked && (reveal === undefined || picked.over === reveal) ? picked : undefined) ?? (reveal && { request: reveal, row: reveal.row, over: reveal });
+  // A request belongs to the page it was first shown on and expires once that page is left, so a row that
+  // mounts there later (a switch turned on minutes after the search) does not scroll the page.
+  const next = asked && shown ? nextHome(home, asked, shown) : home;
+  if (next !== home) setHome(next);
+  if (!opened || !shown) return null;
   const { page: current, detail } = opened;
   const sub = detail !== undefined && current.detail ? { id: detail, title: current.detail.title(detail), Component: current.detail.component } : undefined;
 
-  const asked = picked && (reveal === undefined || picked.over === reveal) ? picked : reveal && { request: reveal, row: reveal.row };
-  const target: RevealTarget | undefined = asked && { request: asked.request, id: asked.row, under: current.rows?.find((row) => row.id === asked.row)?.under };
+  const live = asked && next?.request === asked.request && !next.left;
+  const target: RevealTarget | undefined = live ? { request: asked.request, id: asked.row, under: current.rows?.find((row) => row.id === asked.row)?.under } : undefined;
 
   const pick = ({ page: hit, row }: SettingsMatch) => {
-    if (row) setPicked({ request: {}, row: row.id, over: reveal });
+    if (row) setPicked({ request: {}, row: row.id, over: reveal, page: hit.id });
     onPageChange(hit.id);
   };
 

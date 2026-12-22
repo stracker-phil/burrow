@@ -580,6 +580,50 @@ describe("SettingsWindow", () => {
       expect(anchored(container, "port")).toHaveAttribute("data-found");
       expect(anchored(container, "mode")).not.toHaveAttribute("data-found");
     });
+
+    it("does not scroll to the named row when it shows up later", async () => {
+      const { container } = render(<Harness pages={connectionPages(false)} initialPage="connection" initialReveal={{ row: "port" }} />);
+      await waitFor(() => expect(anchored(container, "mode")).toHaveAttribute("data-found"));
+      scrollIntoView.mockClear();
+
+      await userEvent.click(screen.getByRole("button", { name: "Show port" }));
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it("expires once its page is left: the named row showing up after a return is left alone", async () => {
+      const pages = [...connectionPages(false), PAGES[0]];
+      const { container } = render(<Harness pages={pages} initialPage="connection" initialReveal={{ row: "port" }} />);
+      await waitFor(() => expect(anchored(container, "mode")).toHaveAttribute("data-found"));
+      await userEvent.click(within(nav()).getByRole("button", { name: "General" }));
+      await userEvent.click(within(nav()).getByRole("button", { name: "Connection" }));
+      await settle();
+      scrollIntoView.mockClear();
+
+      await userEvent.click(screen.getByRole("button", { name: "Show port" }));
+      await settle();
+
+      expect(anchored(container, "port")).not.toHaveAttribute("data-found");
+      expect(anchored(container, "mode")).not.toHaveAttribute("data-found");
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it("expires a picked hit once its page is left", async () => {
+      const pages = [...connectionPages(false), PAGES[0]];
+      const { container } = render(<Harness pages={pages} initialPage="general" />);
+      await userEvent.type(field(), "port");
+      await userEvent.click(within(nav()).getByRole("button", { name: "Port, Connection" }));
+      await waitFor(() => expect(anchored(container, "mode")).toHaveAttribute("data-found"));
+      await userEvent.clear(field());
+      await userEvent.click(within(nav()).getByRole("button", { name: "General" }));
+      await userEvent.click(within(nav()).getByRole("button", { name: "Connection" }));
+      await settle();
+
+      await userEvent.click(screen.getByRole("button", { name: "Show port" }));
+      await settle();
+
+      expect(anchored(container, "port")).not.toHaveAttribute("data-found");
+    });
   });
 
   describe("a picked hit and the app's reveal", () => {
