@@ -22,7 +22,7 @@
   }
   .sidebar-row:hover:not([aria-current="page"]) { background: var(--fill-hover); }
   .sidebar-row[aria-current="page"] { background: var(--sidebar-selected); color: var(--sidebar-selected-text); }
-  :root.window-blurred .sidebar-row[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
+  :root[data-window-blurred] .sidebar-row[aria-current="page"] { background: var(--fill-pressed); color: var(--text); }
   .sidebar-row__icon { display: inline-flex; flex: none; justify-content: center; width: calc(18 * var(--px)); color: var(--text-secondary); }
   .sidebar-row[aria-current="page"] .sidebar-row__icon { color: inherit; }
   .sidebar-row__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
