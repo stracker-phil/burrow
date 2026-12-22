@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { DataAttributes } from "../attributes";
 import { classNames } from "../classNames";
+import { place } from "../menu/placement";
 import { useDismiss } from "../overlay/useDismiss";
 
 export interface PopoverProps {
@@ -41,7 +42,8 @@ function placeAt(atTop: number, height: number, anchorTop: number | undefined): 
 
 /** A panel under its button, or at a point. Escape and a press outside close it; focus moves in and goes back to the button
  *  when it closes. A popover that would reach past its boundary opens toward the other side of its button
- *  instead, before it is drawn. While a menu or another popover is open above it, those close first. */
+ *  instead, before it is drawn, and above its button where it does not fit below; it is placed again when its
+ *  size or the window's changes. While a menu or another popover is open above it, those close first. */
 export function Popover({ label, anchor, at, onClose, className, style, boundary, leaving = false, attributes, children }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, {
@@ -59,27 +61,46 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
   useLayoutEffect(() => {
     const panel = ref.current;
     if (!panel) return;
-    const box = panel.getBoundingClientRect();
-    if (atLeft !== undefined && atTop !== undefined) {
-      const placeAtPoint = () => {
-        const left = Math.max(EDGE, Math.min(atLeft, window.innerWidth - panel.offsetWidth - EDGE));
-        const { top, opensAbove } = placeAt(atTop, panel.offsetHeight, anchor?.current?.getBoundingClientRect().top);
-        Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, transformOrigin: opensAbove ? "bottom left" : "top left" });
-      };
-      placeAtPoint();
-      // Content that loads later (such as images) can push it past the window: it moves again.
-      if (typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver(placeAtPoint);
-      observer.observe(panel);
-      return () => observer.disconnect();
-    }
-    const area = boundary ? panel.parentElement?.closest(boundary) : null;
-    const bounds = area?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
-    // The opening animation scales it a little; its layout width tells where its far edge lands.
-    const left = Math.min(box.left, box.right - panel.offsetWidth);
-    const right = Math.max(box.right, box.left + panel.offsetWidth);
-    if (left < bounds.left + EDGE) Object.assign(panel.style, { left: "0", right: "auto", transformOrigin: "top left" });
-    else if (right > bounds.right - EDGE) Object.assign(panel.style, { left: "auto", right: "0", transformOrigin: "top right" });
+    const placeAtPoint = (left: number, pointTop: number) => {
+      const clampedLeft = Math.max(EDGE, Math.min(left, window.innerWidth - panel.offsetWidth - EDGE));
+      const { top, opensAbove } = placeAt(pointTop, panel.offsetHeight, anchor?.current?.getBoundingClientRect().top);
+      Object.assign(panel.style, { left: `${clampedLeft}px`, top: `${top}px`, transformOrigin: opensAbove ? "bottom left" : "top left" });
+    };
+    // The app's own placement (its className or style), from which every new placement starts.
+    const own = { left: panel.style.left, right: panel.style.right, top: panel.style.top, bottom: panel.style.bottom };
+    const placeUnderAnchor = () => {
+      Object.assign(panel.style, { ...own, transformOrigin: "" });
+      const box = panel.getBoundingClientRect();
+      const area = boundary ? panel.parentElement?.closest(boundary) : null;
+      const bounds = area?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+      // The opening animation scales it a little; its layout width tells where its far edge lands.
+      const left = Math.min(box.left, box.right - panel.offsetWidth);
+      const right = Math.max(box.right, box.left + panel.offsetWidth);
+      let side = "center";
+      if (left < bounds.left + EDGE) {
+        Object.assign(panel.style, { left: "0", right: "auto" });
+        side = "left";
+      } else if (right > bounds.right - EDGE) {
+        Object.assign(panel.style, { left: "auto", right: "0" });
+        side = "right";
+      }
+      // Where `place` puts a menu under the same button decides whether it opens upward.
+      const wrapper = (panel.offsetParent ?? panel.parentElement)?.getBoundingClientRect();
+      const size = { width: panel.offsetWidth, height: panel.offsetHeight };
+      const opensAbove = !!wrapper && place({ below: wrapper }, size, { width: window.innerWidth, height: window.innerHeight }).top < wrapper.top;
+      if (opensAbove) Object.assign(panel.style, { top: "auto", bottom: "calc(100% + calc(3 * var(--px)))" });
+      if (opensAbove || side !== "center") panel.style.transformOrigin = `${opensAbove ? "bottom" : "top"} ${side}`;
+    };
+    const placeNow = () => (atLeft !== undefined && atTop !== undefined ? placeAtPoint(atLeft, atTop) : placeUnderAnchor());
+    placeNow();
+    // Content that loads later (such as images) or a resized window can push it past the edge: it moves again.
+    window.addEventListener("resize", placeNow);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(placeNow);
+    observer?.observe(panel);
+    return () => {
+      window.removeEventListener("resize", placeNow);
+      observer?.disconnect();
+    };
   }, [boundary, atLeft, atTop, anchor]);
 
   return (

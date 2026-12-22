@@ -152,6 +152,8 @@ release collects under **Unreleased**.
   a sheet keeps the focus on its `autoFocus` button; Tab no longer leaves a sheet for the page under it, and
   a sheet portaled out of a `useTabTrap` panel keeps Tab. `Popover` keeps a child's `autoFocus`. Check:
   open a sheet with a pop-up button, open its menu, click beside the sheet; the sheet stays.
+- `Popover` under a button opens above it where it does not fit below, and is placed again when the window
+  is resized. Check: open a date popover from the last row of a list near the window's bottom.
 - `MenuHost` registers its menu as overlay kind `"menu"`, no longer `"popover"`.
 
 ### Migration

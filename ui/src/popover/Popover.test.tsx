@@ -640,3 +640,74 @@ describe("Popover placement", () => {
     expect(panel.style.left).toBe("auto");
   });
 });
+
+describe("Popover under a button near the window's edges", () => {
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height, width, height, x: left, y: top, toJSON: () => ({}) });
+
+  /** The button's wrapper at `wrapperTop` (24px high), the popover 300 by `height`; the window 1024 by 768. */
+  function layout(wrapperTop: number, height: number, popoverLeft = 100) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "dialog") return rect(popoverLeft, wrapperTop + 27, 300, height);
+      if (this.hasAttribute("data-wrapper")) return rect(80, wrapperTop, 120, 24);
+      return rect(0, 0, 0, 0);
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(height);
+    Object.assign(window, { innerWidth: 1024, innerHeight: 768 });
+  }
+
+  afterEach(() => void Object.assign(window, { innerWidth: 1024, innerHeight: 768 }));
+
+  function renderPopover() {
+    render(
+      <span data-wrapper>
+        <Popover label="Pick a date" anchor={{ current: null }} onClose={vi.fn()}>
+          <button type="button">Today</button>
+        </Popover>
+      </span>,
+    );
+    return screen.getByRole("dialog", { name: "Pick a date" });
+  }
+
+  it("opens below its button where it fits", () => {
+    layout(100, 240);
+
+    const panel = renderPopover();
+
+    expect(panel.style.bottom).toBe("");
+  });
+
+  it("opens above its button where it does not fit below", () => {
+    layout(600, 240);
+
+    const panel = renderPopover();
+
+    expect(panel.style.top).toBe("auto");
+    expect(panel.style.bottom).toBe("calc(100% + calc(3 * var(--px)))");
+    expect(panel.style.transformOrigin).toBe("bottom center");
+  });
+
+  it("is placed again when the window is resized", () => {
+    layout(100, 240);
+    const panel = renderPopover();
+
+    act(() => {
+      Object.assign(window, { innerHeight: 300 });
+      window.dispatchEvent(new Event("resize"));
+    });
+
+    expect(panel.style.bottom).toBe("calc(100% + calc(3 * var(--px)))");
+  });
+
+  it("goes back to its own side once the window is wide enough again", () => {
+    layout(100, 240, 800);
+    const panel = renderPopover();
+    expect(panel.style.right).toBe("0px");
+
+    layout(100, 240, 100);
+    act(() => void window.dispatchEvent(new Event("resize")));
+
+    expect(panel.style.right).toBe("");
+    expect(panel.style.left).toBe("");
+  });
+});
