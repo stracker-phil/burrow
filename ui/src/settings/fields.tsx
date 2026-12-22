@@ -55,6 +55,8 @@ const inRange = (draft: string, { min = -Infinity, max = Infinity }: NumberRange
   return draft.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
 };
 
+const sameNumber = (draft: string, saved: string) => draft.trim() !== "" && Number(draft) === Number(saved);
+
 const rangeMessage = (text: FieldTexts, min?: number, max?: number) => (min !== undefined && max !== undefined ? text.range(min, max) : text.whole);
 
 function Field({ value, onCommit, id, className: extraClass, placeholder, required, wide, mono, suffix, type = "text", min, max, disabled, bare, texts, ...input }: DraftFieldProps) {
@@ -66,6 +68,7 @@ function Field({ value, onCommit, id, className: extraClass, placeholder, requir
     required: required || !!range,
     commitSteps: !!range,
     check: range && ((text) => (inRange(text, range) ? null : range.message)),
+    same: range && sameNumber,
   });
   const className = classNames(
     "input",

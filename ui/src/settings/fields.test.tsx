@@ -808,6 +808,41 @@ describe("NumberField", () => {
     });
   });
 
+  it("shows the saved spelling for a number equal to the saved one, without a commit", async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<NumberHarness value={5} onCommit={onCommit} />);
+
+    await user.clear(numberField());
+    await user.type(numberField(), "05");
+    await user.tab();
+
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(numberField()).toHaveDisplayValue("5");
+  });
+
+  describe("when the row goes away", () => {
+    it("commits a step that waited for its pause", () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<NumberHarness value={8} onCommit={onCommit} />);
+      fireEvent.change(numberField(), { target: { value: "9" } });
+
+      unmount();
+
+      expect(onCommit).toHaveBeenCalledWith(9);
+    });
+
+    it("drops a draft out of range", () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<NumberHarness value={8} onCommit={onCommit} />);
+      fireEvent.change(numberField(), { target: { value: "250" } });
+
+      unmount();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
   describe("steps", () => {
     it("commits a stepped value after 300 ms", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

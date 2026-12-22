@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 
 /** What a commit answers: the message of a value the app refuses, nothing for a saved one. */
 export type FieldVerdict = string | null | void;
@@ -16,11 +16,40 @@ export interface DraftOptions {
   required?: boolean;
   /** Arrow-key and spinner steps of a number input commit too, after a pause. */
   commitSteps?: boolean;
+  /** Whether a draft means the saved value under another spelling (`05` for `5`): it is not saved, and the
+   *  saved spelling comes back. */
+  same?: (draft: string, saved: string) => boolean;
 }
 
 interface Refusal {
   draft: string;
   message: string;
+}
+
+/** A save handed to the app whose answer has not come yet. */
+interface Pending {
+  draft: string;
+  answer: Promise<FieldVerdict>;
+}
+
+interface Snapshot {
+  text: string;
+  dirty: boolean;
+  refusal: Refusal | null;
+  options: DraftOptions;
+}
+
+type Decision = "send" | "follow" | "restore" | "keep";
+
+/** What a commit of `draft` does: while a save is awaited, a draft is measured against that save, not
+ *  against the value it is about to replace. */
+function decide(draft: string, pending: Pending | null, { refusal, options }: Snapshot): Decision {
+  const { value, required, same, check } = options;
+  const matches = (other: string) => draft === other || !!same?.(draft, other);
+  if (pending && matches(pending.draft)) return "follow";
+  if ((!pending && matches(value)) || (required && !draft.trim())) return "restore";
+  if (draft === refusal?.draft || check?.(draft)) return "keep";
+  return "send";
 }
 
 /** A pause after the last spinner step, so holding the arrow saves once. */
@@ -29,8 +58,10 @@ const STEP_PAUSE_MS = 300;
 /** The draft of a field that commits on blur or Return, for an app's own field beside `DraftField`: spread
  *  `onChange`, `onBlur` and `onKeyDown` on the input, show `text` and `error`. A refused draft stays with its message, Escape brings
  *  the saved value back, and a saved value that changes elsewhere replaces what is shown unless a draft is
- *  being typed or stands refused. */
-export function useDraft({ value, onCommit, check, required = false, commitSteps = false }: DraftOptions) {
+ *  being typed or stands refused. A field that goes away with a draft the checks accept commits it, as a
+ *  blur would. */
+export function useDraft(options: DraftOptions) {
+  const { value, onCommit, check, commitSteps = false } = options;
   const [text, setText] = useState(value);
   const [dirty, setDirty] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -43,21 +74,57 @@ export function useDraft({ value, onCommit, check, required = false, commitSteps
     }
   }
 
-  const latest = useRef(value);
-  useEffect(() => {
-    latest.current = value;
+  // Read by answers that arrive later and by the unmount commit; a layout effect, so an answer that lands
+  // right after the render with the new value already sees it.
+  const now = useRef<Snapshot>({ text, dirty, refusal, options });
+  useLayoutEffect(() => {
+    now.current = { text, dirty, refusal, options };
   });
   /** Counts commits and edits: an answer to an earlier draft no longer counts. */
   const turn = useRef(0);
-  /** The draft whose answer is awaited: blur after Return does not send it twice. */
-  const awaited = useRef<string | null>(null);
+  const pending = useRef<Pending | null>(null);
   const stepTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(stepTimer.current), []);
+
+  useEffect(
+    () => () => {
+      clearTimeout(stepTimer.current);
+      const state = now.current;
+      if (!state.dirty || decide(state.text, pending.current, state) !== "send") return;
+      const verdict = state.options.onCommit(state.text);
+      // No field is left to show a refusal or keep the draft for another try.
+      if (verdict instanceof Promise) verdict.catch(() => undefined);
+    },
+    [],
+  );
+
+  const settle = (mine: number, draft: string) => (verdict: FieldVerdict) => {
+    if (mine !== turn.current) return;
+    if (verdict) {
+      setRefusal({ draft, message: verdict });
+      setDirty(true);
+      return;
+    }
+    setRefusal(null);
+    setDirty(false);
+    // Saved under another spelling (trimmed, clamped): show what was saved. A value that has not moved may
+    // still be on its way (a refetch after the save), so a clean field takes it on its next blur.
+    const current = now.current.options.value;
+    if (current !== value) setText(current);
+  };
+
+  /** Waits for the answer of a save already handed over instead of sending the draft again. */
+  const follow = ({ draft, answer }: Pending) => {
+    turn.current += 1;
+    setText(draft);
+    setRefusal(null);
+    const mine = turn.current;
+    void answer.then(settle(mine, draft), () => undefined);
+  };
 
   const restore = () => {
     clearTimeout(stepTimer.current);
+    if (pending.current) return follow(pending.current);
     turn.current += 1;
-    awaited.current = null;
     setText(value);
     setDirty(false);
     setRefusal(null);
@@ -65,29 +132,24 @@ export function useDraft({ value, onCommit, check, required = false, commitSteps
 
   const commit = (draft: string) => {
     clearTimeout(stepTimer.current);
-    if (draft === value || (required && !draft.trim())) return restore();
-    if (draft === refusal?.draft || draft === awaited.current) return;
-    turn.current += 1;
-    awaited.current = draft;
-    const mine = turn.current;
-    const settle = (verdict: FieldVerdict) => {
-      if (mine !== turn.current) return;
-      awaited.current = null;
-      if (verdict) return setRefusal({ draft, message: verdict });
-      setRefusal(null);
-      setDirty(false);
-      // Saved under another spelling (trimmed, clamped): show what was saved.
-      if (latest.current !== value) setText(latest.current);
-    };
+    const decision = decide(draft, pending.current, now.current);
+    if (decision === "follow" && pending.current) return follow(pending.current);
+    if (decision === "restore") return restore();
     const known = check?.(draft);
-    if (known) return settle(known);
+    if (decision === "keep" && !known) return;
+    turn.current += 1;
+    const mine = turn.current;
+    if (known) return settle(mine, draft)(known);
     const verdict = onCommit(draft);
-    // A rejected save keeps the draft for another try; reporting the failure is the app's.
-    const retry = () => {
-      if (mine === turn.current) awaited.current = null;
+    if (!(verdict instanceof Promise)) return settle(mine, draft)(verdict);
+    const sent: Pending = { draft, answer: verdict };
+    pending.current = sent;
+    const done = () => {
+      if (pending.current === sent) pending.current = null;
     };
-    if (verdict instanceof Promise) void verdict.then(settle, retry);
-    else settle(verdict);
+    // A rejected save keeps the draft for another try; reporting the failure is the app's.
+    void verdict.then(done, done);
+    void verdict.then(settle(mine, draft), () => undefined);
   };
 
   return {
@@ -96,7 +158,6 @@ export function useDraft({ value, onCommit, check, required = false, commitSteps
     onChange: (event: ChangeEvent<HTMLInputElement>) => {
       const next = event.target.value;
       turn.current += 1;
-      awaited.current = null;
       setText(next);
       setDirty(true);
       clearTimeout(stepTimer.current);
@@ -106,6 +167,7 @@ export function useDraft({ value, onCommit, check, required = false, commitSteps
     },
     onBlur: () => {
       if (dirty) commit(text);
+      else if (!refusal && text !== value) setText(value);
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       // WebKit reports the key press that ends a composition with `isComposing` false and key code 229.

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -245,6 +245,140 @@ describe("useDraft", () => {
       await userEvent.tab();
 
       expect(onCommit).toHaveBeenCalledWith("");
+    });
+  });
+  describe("when the field goes away", () => {
+    it("commits a draft that was typed but not left", async () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<DateField onCommit={onCommit} />);
+      await edit("2026-03-05");
+
+      unmount();
+
+      expect(onCommit).toHaveBeenCalledWith("2026-03-05");
+    });
+
+    it("drops a draft its check refuses", async () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<DateField check={() => "Pick a day this year"} onCommit={onCommit} />);
+      await edit("2025-12-31");
+
+      unmount();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("drops a draft the app already refused", async () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<DateField refuse="That day is taken" onCommit={onCommit} />);
+      await edit("2026-03-05");
+      await userEvent.keyboard("{Enter}");
+      onCommit.mockClear();
+
+      unmount();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+
+    it("commits nothing for a field that was not edited", () => {
+      const onCommit = vi.fn();
+      const { unmount } = render(<DateField onCommit={onCommit} />);
+
+      unmount();
+
+      expect(onCommit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a save that answers later", () => {
+    /** A name field whose save waits for the test to answer it. */
+    function SlowField({ initial = "ab", onCommit, normalize = (draft: string) => draft }: { initial?: string; onCommit?: (draft: string) => void; normalize?: (draft: string) => string }) {
+      const [saved, setSaved] = useState(initial);
+      const draft = useDraft({
+        value: saved,
+        onCommit: (next) => {
+          onCommit?.(next);
+          return new Promise<void>((resolve) => {
+            answers.push(() => {
+              setSaved(normalize(next));
+              resolve();
+            });
+          });
+        },
+      });
+      return (
+        <>
+          <input aria-label="Name" value={draft.text} onChange={draft.onChange} onBlur={draft.onBlur} onKeyDown={draft.onKeyDown} />
+          <p>Saved: {saved}</p>
+        </>
+      );
+    }
+    let answers: (() => void)[] = [];
+    const name = () => screen.getByLabelText("Name");
+    const type = (value: string) => fireEvent.change(name(), { target: { value } });
+    const answer = (index: number) => act(async () => answers[index]());
+
+    it("shows the saved spelling on blur once the app trimmed the draft to the old value", async () => {
+      answers = [];
+      render(<SlowField initial="Errands" normalize={(draft) => draft.trim()} />);
+      await userEvent.click(name());
+      type("Errands ");
+      await userEvent.keyboard("{Enter}");
+
+      await answer(0);
+      await userEvent.tab();
+
+      expect(name()).toHaveValue("Errands");
+    });
+
+    it("saves the old value typed back while the first save is under way", async () => {
+      answers = [];
+      const onCommit = vi.fn();
+      render(<SlowField onCommit={onCommit} />);
+      await userEvent.click(name());
+      type("abc");
+      await userEvent.keyboard("{Enter}");
+      type("ab");
+
+      await userEvent.keyboard("{Enter}");
+      await answer(0);
+      await answer(1);
+
+      expect(onCommit).toHaveBeenLastCalledWith("ab");
+      expect(screen.getByText("Saved: ab")).toBeInTheDocument();
+      expect(name()).toHaveValue("ab");
+    });
+
+    it("does not send a draft again that is back to the one under way", async () => {
+      answers = [];
+      const onCommit = vi.fn();
+      render(<SlowField onCommit={onCommit} />);
+      await userEvent.click(name());
+      type("abc");
+      await userEvent.keyboard("{Enter}");
+      type("abcd");
+      type("abc");
+
+      await userEvent.tab();
+      await answer(0);
+
+      expect(onCommit.mock.calls).toEqual([["abc"]]);
+      expect(name()).toHaveValue("abc");
+    });
+
+    it("shows the draft under way after Escape, not the value it replaces", async () => {
+      answers = [];
+      render(<SlowField />);
+      await userEvent.click(name());
+      type("abc");
+      await userEvent.keyboard("{Enter}");
+      type("abcd");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(name()).toHaveValue("abc");
+      await answer(0);
+      expect(name()).toHaveValue("abc");
     });
   });
 });

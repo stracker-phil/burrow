@@ -80,6 +80,16 @@ release collects under **Unreleased**.
   report groups by the cut ids.
 - The no-network check finds more crates and looks behind features. Check: the app's no-network test is
   still green, or its allowed list names what it finds.
+- `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
+
+### Behavior changes
+
+- Settings fields (`TextField`, `NumberField`, `TimeField`, `DateField`, `DraftField`, `useDraft`): a field
+  removed with a draft its checks accept commits it, as a blur would (a page change by keyboard, ⌘W); a step
+  waiting for its pause commits too. A refused draft is dropped. Check: type in a Settings field, switch
+  the page with a keyboard command, come back: the typed value is saved.
+- `NumberField` treats `05` as the saved `5`: nothing is saved and `5` comes back. While a save is awaited,
+  typing the old value back saves it, and Escape shows the draft under way.
 
 ### Migration
 
