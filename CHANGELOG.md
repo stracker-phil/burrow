@@ -168,6 +168,9 @@ release collects under **Unreleased**.
   the process wrote into the deleted file until quit.
 - `Remembered` runs its `set` and `remove` calls one at a time, so two concurrent writes of one account
   leave the value written last in memory, as in the Keychain.
+- `SaveError`'s text names the file by its name only: `Unreadable` and `ReadOnly` printed the full path, and
+  an `Io` from a save now starts with the file's name (`settings.json: No space left on device`) where it
+  named none. Check: an app that shows the error to the owner shows the file name.
 
 ### Migration
 

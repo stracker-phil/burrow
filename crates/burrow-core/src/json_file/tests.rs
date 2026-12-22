@@ -243,6 +243,24 @@ fn a_failed_save_leaves_no_temp_file_behind_and_reports_an_io_error() {
 }
 
 #[test]
+fn a_failed_save_names_the_file_but_not_its_folder_and_keeps_the_io_kind() {
+    let dir = temp_config_dir();
+    let path = dir.path().join("doc.json");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("inside"), "x").unwrap();
+
+    let error = JsonFile::new(&path).save(&doc("a")).unwrap_err();
+
+    let text = error.to_string();
+    assert!(text.starts_with("doc.json: "), "{text}");
+    assert!(!text.contains(&*dir.path().to_string_lossy()), "{text}");
+    let SaveError::Io(io) = error else {
+        panic!("not an io error: {error:?}");
+    };
+    assert_ne!(io.kind(), std::io::ErrorKind::Other);
+}
+
+#[test]
 fn saved_file_is_private_and_so_is_the_directory_it_creates() {
     let dir = temp_config_dir();
     let path = dir.path().join("nested/doc.json");
@@ -267,11 +285,11 @@ fn saving_tightens_an_existing_open_folder() {
 }
 
 #[test]
-fn save_error_messages_name_the_cause() {
+fn save_error_messages_name_the_file_without_its_folder() {
     let unreadable = SaveError::Unreadable(PathBuf::from("data/doc.json"));
     assert_eq!(
         unreadable.to_string(),
-        "data/doc.json could not be read or moved aside, so it is not overwritten"
+        "doc.json could not be read or moved aside, so it is not overwritten"
     );
     let io = SaveError::from(std::io::Error::other("disk full"));
     assert_eq!(io.to_string(), "disk full");
@@ -303,9 +321,9 @@ fn saving_a_read_only_file_fails_with_the_read_only_kind() {
 }
 
 #[test]
-fn read_only_error_message_names_the_path() {
+fn read_only_error_message_names_the_file_without_its_folder() {
     let read_only = SaveError::ReadOnly(PathBuf::from("data/doc.json"));
-    assert_eq!(read_only.to_string(), "data/doc.json is open read-only");
+    assert_eq!(read_only.to_string(), "doc.json is open read-only");
 }
 
 #[test]

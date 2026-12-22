@@ -11,7 +11,8 @@ use serde::de::DeserializeOwned;
 
 use crate::fs::{create_private_dir, write_atomic};
 
-/// Why a [`JsonFile`] was not saved. An app turns it into its own error (and its own words).
+/// Why a [`JsonFile`] was not saved. An app turns it into its own error (and its own words). Its text names
+/// the file by its name, never by the folder, which lies under the owner's home.
 #[derive(Debug)]
 pub enum SaveError {
     /// The file on disk could not be read or moved aside on load, or a repair's copy could not be kept,
@@ -19,6 +20,7 @@ pub enum SaveError {
     Unreadable(PathBuf),
     /// The file was opened with [`JsonFile::read_only`]: it belongs to another process.
     ReadOnly(PathBuf),
+    /// From a save: the io error's text starts with the file's name.
     Io(std::io::Error),
 }
 
@@ -28,9 +30,9 @@ impl std::fmt::Display for SaveError {
             Self::Unreadable(path) => write!(
                 f,
                 "{} could not be read or moved aside, so it is not overwritten",
-                path.display()
+                file_name(path)
             ),
-            Self::ReadOnly(path) => write!(f, "{} is open read-only", path.display()),
+            Self::ReadOnly(path) => write!(f, "{} is open read-only", file_name(path)),
             Self::Io(e) => e.fmt(f),
         }
     }
@@ -267,12 +269,43 @@ impl JsonFile {
         if self.poisoned.load(Ordering::Relaxed) {
             return Err(SaveError::Unreadable(self.path.clone()));
         }
-        if let Some(dir) = self.path.parent() {
-            create_private_dir(dir)?;
-        }
-        let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-        write_atomic(&self.path, &json, 0o600)?;
-        Ok(())
+        let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other);
+        json.and_then(|json| {
+            if let Some(dir) = self.path.parent() {
+                create_private_dir(dir)?;
+            }
+            write_atomic(&self.path, &json, 0o600)
+        })
+        .map_err(|e| SaveError::Io(named(&self.path, e)))
+    }
+}
+
+/// `e` with the file's name in front of its text; the kind and the source stay.
+fn named(path: &Path, e: std::io::Error) -> std::io::Error {
+    std::io::Error::new(
+        e.kind(),
+        NamedIoError {
+            name: file_name(path),
+            source: e,
+        },
+    )
+}
+
+#[derive(Debug)]
+struct NamedIoError {
+    name: String,
+    source: std::io::Error,
+}
+
+impl std::fmt::Display for NamedIoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.name, self.source)
+    }
+}
+
+impl std::error::Error for NamedIoError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.source)
     }
 }
 
