@@ -2,10 +2,14 @@
 //! past its cap it moves to `<name>.1.log` (the older ones one number up, the oldest dropped) and a new
 //! 0600 file takes its place. A writer that creates the new file with the process umask would leave it
 //! readable until the next launch.
+//!
+//! Several writers may share one log name (an app and its CLI): the size is the file's, not a writer's
+//! count, a rotation runs under a lock on the full file, and a writer whose file was rotated away or
+//! deleted moves to the new `<name>.log` at its next flush.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 /// The log file a logger writes whole records to; it rotates on `flush`, between records.
@@ -16,24 +20,20 @@ pub struct RotatingLog {
     max_bytes: u64,
     keep: usize,
     file: File,
-    size: u64,
 }
 
 impl RotatingLog {
     /// Opens `<dir>/<name>.log` for appending, made 0600; it rotates once it reaches `max_bytes`, keeping
     /// `keep` older files. The folder must exist (`log_dir::prepare` makes it private).
     pub fn open(dir: &Path, name: &str, max_bytes: u64, keep: usize) -> io::Result<Self> {
-        let path = dir.join(format!("{name}.log"));
-        let file = open_private(&path)?;
-        let size = file.metadata()?.len();
-        Ok(Self {
+        let log = Self {
             dir: dir.to_path_buf(),
             name: name.to_string(),
             max_bytes,
             keep,
-            file,
-            size,
-        })
+            file: open_private(&dir.join(format!("{name}.log")))?,
+        };
+        Ok(log)
     }
 
     fn numbered(&self, n: usize) -> PathBuf {
@@ -44,9 +44,37 @@ impl RotatingLog {
         }
     }
 
-    /// A log the owner deleted counts as rotated away. Once the files are shifted the count starts over even
-    /// when the new file cannot be opened, so a retry on the next flush does not shift them again.
+    /// Whether `<name>.log` is still the file this writer appends to; not after another writer rotated it,
+    /// the owner deleted it or a failed reopen left this writer on a shifted file.
+    fn holds_current_file(&self) -> io::Result<bool> {
+        let ours = self.file.metadata()?;
+        match fs::symlink_metadata(self.numbered(0)) {
+            Ok(current) => Ok(current.dev() == ours.dev() && current.ino() == ours.ino()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn reopen(&mut self) -> io::Result<()> {
+        self.file = open_private(&self.numbered(0))?;
+        Ok(())
+    }
+
+    /// Runs under the lock on the full file, so a second writer waiting for it finds the file rotated away
+    /// and reopens instead of shifting the numbers again. A successful rotation drops the locked file.
     fn rotate(&mut self) -> io::Result<()> {
+        self.file.lock()?;
+        let rotated = self.rotate_locked();
+        if rotated.is_err() {
+            let _ = self.file.unlock();
+        }
+        rotated
+    }
+
+    fn rotate_locked(&mut self) -> io::Result<()> {
+        if !self.holds_current_file()? {
+            return self.reopen();
+        }
         if self.keep == 0 {
             match fs::remove_file(self.numbered(0)) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
@@ -60,9 +88,7 @@ impl RotatingLog {
                 }
             }
         }
-        self.size = 0;
-        self.file = open_private(&self.numbered(0))?;
-        Ok(())
+        self.reopen()
     }
 }
 
@@ -81,14 +107,15 @@ fn open_private(path: &Path) -> io::Result<File> {
 
 impl Write for RotatingLog {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let written = self.file.write(buf)?;
-        self.size += written as u64;
-        Ok(written)
+        self.file.write(buf)
     }
 
     fn flush(&mut self) -> io::Result<()> {
         self.file.flush()?;
-        if self.size >= self.max_bytes {
+        if !self.holds_current_file()? {
+            return self.reopen();
+        }
+        if self.file.metadata()?.len() >= self.max_bytes {
             self.rotate()?;
         }
         Ok(())
@@ -267,5 +294,50 @@ mod tests {
 
         assert_eq!(names_in(dir.path()), ["app.log"]);
         assert_eq!(text(dir.path(), "app.log"), "after\n");
+    }
+
+    #[test]
+    fn a_second_writer_follows_the_first_writers_rotation() {
+        let dir = temp_config_dir();
+        let mut first = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+        let mut second = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+
+        write_and_flush(&mut first, "0123456789");
+        write_and_flush(&mut second, "late\n");
+        write_and_flush(&mut second, "after\n");
+
+        assert_eq!(names_in(dir.path()), ["app.1.log", "app.log"]);
+        assert_eq!(text(dir.path(), "app.1.log"), "0123456789late\n");
+        assert_eq!(text(dir.path(), "app.log"), "after\n");
+    }
+
+    #[test]
+    fn two_writers_rotate_on_their_bytes_together() {
+        let dir = temp_config_dir();
+        let mut first = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+        let mut second = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+
+        write_and_flush(&mut first, "aaaaaa");
+        write_and_flush(&mut second, "bbbbbb");
+
+        assert_eq!(names_in(dir.path()), ["app.1.log", "app.log"]);
+        assert_eq!(text(dir.path(), "app.1.log"), "aaaaaabbbbbb");
+        assert_eq!(text(dir.path(), "app.log"), "");
+    }
+
+    #[test]
+    fn two_writers_past_the_cap_rotate_once() {
+        let dir = temp_config_dir();
+        let mut first = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+        let mut second = RotatingLog::open(dir.path(), "app", 10, 2).unwrap();
+        first.write_all(b"aaaaaaaaaa").unwrap();
+        second.write_all(b"bbbbbbbbbb").unwrap();
+
+        first.flush().unwrap();
+        second.flush().unwrap();
+
+        assert_eq!(names_in(dir.path()), ["app.1.log", "app.log"]);
+        assert_eq!(text(dir.path(), "app.1.log"), "aaaaaaaaaabbbbbbbbbb");
+        assert_eq!(text(dir.path(), "app.log"), "");
     }
 }

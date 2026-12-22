@@ -74,6 +74,8 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `useListGlide` `rows`: with it the list is measured only when the rows change (read just
   before the change reaches the page), not on every render of its host; `Toasts` passes it. The motion tokens
   are read only when a glide starts.
+- `burrow-core`: `RotatingLog` serves several writers on one log name: the cap counts the file's bytes, a
+  rotation runs once under a lock, and a writer whose file was rotated away or deleted follows at its next flush.
 
 ### Behavior changes
 
