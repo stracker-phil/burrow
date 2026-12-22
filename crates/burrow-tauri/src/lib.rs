@@ -15,3 +15,4 @@ pub mod settings_window;
 pub mod task;
 pub mod usage;
 pub mod window;
+pub mod window_frame;
