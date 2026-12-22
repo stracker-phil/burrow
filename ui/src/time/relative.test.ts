@@ -41,6 +41,15 @@ describe("timeAgo", () => {
     expect(timeAgo("2024-11-10T11:55:00Z", { ...options, texts })).toBe("vor 5 Min.");
     expect(timeAgo("2024-11-10T09:00:00Z", { ...options, texts })).toBe("vor 3 Std.");
   });
+
+  it("adds the year to a date of another year", () => {
+    expect(timeAgo("2023-11-03T09:00:00Z", options)).toBe("3 Nov 2023");
+  });
+
+  it.each(["", "not a date", Number.NaN])("says a dash for a time that does not parse (%s)", (when) => {
+    expect(timeAgo(when as string, options)).toBe("—");
+    expect(timeAgo(new Date(when), { ...options, texts: { unknown: "unbekannt" } })).toBe("unbekannt");
+  });
 });
 
 describe("timeFromNow", () => {
@@ -75,8 +84,17 @@ describe("timeFromNow", () => {
     [-Math.round(1.5 * 365 * DAY), "1.5 y ago"],
     [Math.round(1.5 * 365 * DAY), "in 1.5 y"],
     [-2 * 365 * DAY, "2 y ago"],
+    [-(59 * 60 + 30), "1 h ago"],
+    [-(23 * 3600 + 40 * 60), "1 d ago"],
+    [-350 * DAY, "1 y ago"],
+    [-345 * DAY, "1 y ago"],
   ])("rounds %i seconds to %s", (seconds, expected) => {
     expect(timeFromNow(at(seconds), { now })).toBe(expected);
+  });
+
+  it("says a dash for a time that does not parse", () => {
+    expect(timeFromNow("", { now })).toBe("—");
+    expect(timeFromNow("not a date", { now, texts: { unknown: "unbekannt" } })).toBe("unbekannt");
   });
 
   it("accepts an ISO string as well as a Date", () => {
@@ -162,6 +180,15 @@ describe("shortWhen", () => {
     const sameInstant = { now: new Date("2024-11-10T10:00:00Z"), locale: "en-GB" };
     expect(shortWhen("2024-11-09T23:00:00Z", { ...sameInstant, timeZone: "UTC" })).toBe("yesterday at 23:00");
     expect(shortWhen("2024-11-09T23:00:00Z", { ...sameInstant, timeZone: "Pacific/Auckland" })).toBe("at 12:00");
+  });
+
+  it("adds the year to a day of another year", () => {
+    expect(shortWhen("2023-11-03T09:12:00Z", options)).toBe("on 3 Nov 2023 at 09:12");
+  });
+
+  it("says a dash for a time that does not parse", () => {
+    expect(shortWhen("", options)).toBe("—");
+    expect(shortWhen("not a date", { ...options, texts: { unknown: "unbekannt" } })).toBe("unbekannt");
   });
 
   it("accepts a Date as well as an ISO string", () => {

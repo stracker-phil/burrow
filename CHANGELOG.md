@@ -81,6 +81,7 @@ release collects under **Unreleased**.
 - The no-network check finds more crates and looks behind features. Check: the app's no-network test is
   still green, or its allowed list names what it finds.
 - `useDraft`: `same(draft, saved)` names a draft that means the saved value under another spelling.
+- `RelativeTimeTexts.unknown` and `TimeFromNowTexts.unknown`: the text for a time that does not parse.
 
 ### Behavior changes
 
@@ -90,6 +91,10 @@ release collects under **Unreleased**.
   the page with a keyboard command, come back: the typed value is saved.
 - `NumberField` treats `05` as the saved `5`: nothing is saved and `5` comes back. While a save is awaited,
   typing the old value back saves it, and Escape shows the draft under way.
+- `timeAgo`, `shortWhen` and `timeFromNow` give "—" for a time that does not parse, where the first two
+  threw in render and `timeFromNow` printed "NaN y ago". `timeAgo` and `shortWhen` add the year to a date of
+  another year ("3 Nov 2023"); `timeFromNow` names a span that rounds up by the next unit ("1 h ago", not
+  "60 min ago"). Check: a list with relative times shows them as before.
 
 ### Migration
 
