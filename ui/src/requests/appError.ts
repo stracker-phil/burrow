@@ -9,7 +9,7 @@ export interface AppErrorField {
 export interface AppError<K extends string = string> {
   kind: K;
   message: string;
-  field?: AppErrorField | null;
+  field?: AppErrorField;
 }
 
 /** Builds the app's `toAppError`: any thrown value as an `AppError`. A value with a known kind passes through

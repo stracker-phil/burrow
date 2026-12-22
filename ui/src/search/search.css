@@ -1,0 +1,16 @@
+/* A search or filter field (SearchField): the frame is the field, the input inside it is bare. */
+@layer burrow {
+  .search-field {
+    display: flex; flex: none; align-items: center; gap: calc(6 * var(--px)); height: var(--control-h); padding: 0 var(--space-2);
+    border-radius: var(--radius-sm); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line); color: var(--text-muted);
+    transition: box-shadow var(--motion-fast) var(--ease-out);
+  }
+  .search-field:focus-within { box-shadow: inset 0 0 0 1px var(--field-line), 0 0 0 3px var(--focus-ring-color); }
+  .search-field svg { flex: none; }
+  .search-field__input {
+    flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: var(--fs-body);
+    appearance: none; -webkit-appearance: none;
+  }
+  .search-field__input::placeholder { color: var(--text-muted); }
+  .search-field__status { flex: none; color: var(--text-muted); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+}

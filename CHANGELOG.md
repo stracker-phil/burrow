@@ -101,6 +101,9 @@ release collects under **Unreleased**.
   `reportUncaught` for `useWindowErrors`.
 - `@burrow/ui`: `WindowRoot`, every window's crash screen, hosts and window wiring in one component (from
   Launcher).
+- `@burrow/ui`: `SidebarRow` and `SidebarSection` (one selected marker, `aria-current="page"`; tokens
+  `--sidebar-row-h`, `--sidebar-selected`, `--sidebar-selected-text`) and `SearchField`, on which
+  `SettingsFilter` is built.
 
 ### Behavior changes
 
@@ -344,6 +347,8 @@ release collects under **Unreleased**.
   `resetOverlays`, `resetPageCommands`, `resetFocusFallback`) with `resetWindowState()` and the DOM stubs
   with `installDomStubs()`, both from `@burrow/ui/testing`. Optional, but a reset added later reaches only
   apps that call it.
+- An app stylesheet that styles `.settings-filter__input` styles `.search-field__input` instead
+  (`SettingsFilter` is a `SearchField`; its root keeps the `settings-filter` class).
 
 ## 0.13.0 (2026-12-16)
 

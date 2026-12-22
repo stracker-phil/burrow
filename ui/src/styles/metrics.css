@@ -37,6 +37,10 @@
     --sidebar-strip-h: calc(40 * var(--px));
     --sidebar-footer-h: calc(44 * var(--px));
     --sidebar-inset: calc(12 * var(--px));
+    /* A sidebar row's height and the selected row's fill and text (the accent where the app wants it). */
+    --sidebar-row-h: calc(28 * var(--px));
+    --sidebar-selected: var(--fill-pressed);
+    --sidebar-selected-text: var(--text);
     /* The command palette: its panel and distance from the window's top, the input row and its text, the
        rows and their highlight, the footer. */
     --palette-width: calc(640 * var(--px));

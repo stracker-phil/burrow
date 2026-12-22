@@ -15,7 +15,10 @@ import {
   setFocusFallback,
   shortWhen,
   ShortcutsDialog,
+  SearchField,
   Sidebar,
+  SidebarRow,
+  SidebarSection,
   Splitter,
   SwitchInput,
   toast,
@@ -44,6 +47,8 @@ function ShellDemo() {
   const pane = usePaneSize({ stored, fallback: 200, min: 140, max: 320, onStore: setStored });
   const [name, setName] = useState("Errands");
   const [shortcuts, setShortcuts] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [folder, setFolder] = useState(FOLDERS[0]);
   const rename = async () => {
     const next = await prompt({ title: "Rename list", label: "Name", value: name, action: "Rename" });
     if (next) setName(next);
@@ -97,7 +102,7 @@ function ShellDemo() {
           <>
             <div style={{ flex: "none", width: pane.size, background: "var(--window-bg)" }}>
               <Sidebar
-                header={<input className="input" placeholder="Filter" aria-label="Filter folders" />}
+                header={<SearchField value={filter} onChange={setFilter} label="Filter folders" placeholder="Filter" />}
                 footer={
                   <>
                     <span style={{ flex: 1, color: "var(--text-muted)" }}>Demo profile</span>
@@ -107,11 +112,19 @@ function ShellDemo() {
                   </>
                 }
               >
-                {FOLDERS.map((folder) => (
-                  <div key={folder} style={{ padding: "5px 0" }}>
-                    {folder}
-                  </div>
-                ))}
+                <SidebarSection title="Folders">
+                  {FOLDERS.filter((name) => name.toLowerCase().includes(filter.toLowerCase())).map((name, i) => (
+                    <SidebarRow
+                      key={name}
+                      label={name}
+                      icon={i === 1 ? <Star size={14} /> : <Inbox size={14} />}
+                      trailing={i < 3 ? (i + 1) * 4 : undefined}
+                      dimmed={name === "Archive"}
+                      selected={name === folder}
+                      onSelect={() => setFolder(name)}
+                    />
+                  ))}
+                </SidebarSection>
               </Sidebar>
             </div>
             <Splitter axis="x" label="Sidebar width" {...pane} />

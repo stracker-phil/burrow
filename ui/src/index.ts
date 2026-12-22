@@ -131,6 +131,8 @@ export { place, type Box, type Placement } from "./menu/placement";
 export { PopUpButton, type PopUpButtonProps, type PopUpGroup, type PopUpOption } from "./menu/PopUpButton";
 export { ShortcutsDialog, type ShortcutsDialogProps, type ShortcutsTexts } from "./shortcuts/ShortcutsDialog";
 export { Sidebar, type SidebarProps, type SidebarTexts } from "./sidebar/Sidebar";
+export { SidebarRow, SidebarSection, type SidebarRowProps, type SidebarSectionProps } from "./sidebar/SidebarRow";
+export { SearchField, type SearchFieldProps } from "./search/SearchField";
 export { Splitter, type SplitterProps } from "./splitter/Splitter";
 export { usePaneSize, type PaneSize, type PaneSizeOptions } from "./splitter/usePaneSize";
 export { SegmentedControl, type SegmentedControlProps } from "./segmented/SegmentedControl";
