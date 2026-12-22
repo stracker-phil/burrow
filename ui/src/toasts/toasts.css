@@ -1,7 +1,10 @@
 /* Toasts: newest on top, so a new toast grows the stack upward and moves none under the cursor. An app places
-   the stack with --toasts-inset (above a status bar, say). */
+   the stack with --toasts-inset, and lifts it over a status bar with --toasts-lift, which it glides along. */
 @layer burrow {
-  .toasts { position: fixed; right: var(--toasts-inset); bottom: var(--toasts-inset); z-index: 70; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--space-2); }
+  .toasts {
+    position: fixed; right: var(--toasts-inset); bottom: calc(var(--toasts-inset) + var(--toasts-lift)); z-index: 70; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--space-2);
+    transition: bottom var(--motion-base) var(--ease-out);
+  }
   .toast {
     position: relative; display: flex; flex-direction: column; max-width: calc(460 * var(--px)); padding: calc(10 * var(--px)) calc(12 * var(--px)) calc(10 * var(--px)) calc(14 * var(--px)); border-radius: var(--radius);
     background: var(--panel-bg); color: var(--text); font-size: var(--fs-body);

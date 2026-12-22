@@ -593,7 +593,7 @@ package to that; an app's palette test checks that every contract token is defin
 | Group | Tokens |
 |---|---|
 | Text | `--text`, `--text-strong`, `--text-secondary`, `--text-muted`, `--text-on-accent`, `--danger-text`, `--positive-text`, `--warning-text` |
-| Surfaces | `--window-bg`, `--panel-bg`, `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
+| Surfaces | `--window-bg`, `--panel-bg`, `--sidebar-bg` (the main window's sidebar and the Appearance tiles' sidebar), `--fill-subtle`, `--fill-hover`, `--fill-pressed`, `--scrim`, `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` |
 | Controls | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob` |
 | Lines | `--border`, `--hairline` |
 | Accent | `--accent`, `--accent-text`, `--focus-ring-color` (a color; `--focus-ring` was a color in one lineage and a whole shadow in the other) |
@@ -616,7 +616,7 @@ keeping its own:
 | `--radius-sm`, `--radius`, `--radius-lg` | 6 / 10 / 12px | corners |
 | `--space-1` … `--space-4` | 4 / 8 / 12 / 16px | gaps and paddings |
 | `--sheet-place`, `--sheet-inset`, `--sheet-width`, `--sheet-drag-height` | `center`, `24px 16px`, 480px, 40px | where sheets sit |
-| `--toasts-inset` | 20px | the toast stack's distance from the corner |
+| `--toasts-inset`, `--toasts-lift` | 20px, 0px | the toast stack's distance from the corner; how much higher it sits over a bar at the window's bottom (a status bar's height; the stack glides when it changes) |
 | `--menu-row-h`, `--menu-highlight`, `--menu-highlight-text`, `--menu-indent-step` | 26px, the accent, the text on it, see `metrics.css` | menus |
 | `--sidebar-strip-h`, `--sidebar-footer-h`, `--sidebar-inset`, `--splitter-grab` | see `metrics.css` | the sidebar's strip, foot and inset; how wide a splitter's grab area is |
 | `--settings-nav-foot-h`, `--settings-nested-indent`, `--settings-tile-width`, `--settings-tile-height`, `--settings-swatch-size`, `--settings-about-icon-size`, `--settings-field-time-width`, `--settings-field-date-width` | see `metrics.css` | the Settings list's foot, nested rows, scheme tiles, accent swatches, the About icon, time and date fields |

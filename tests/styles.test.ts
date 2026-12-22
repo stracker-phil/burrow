@@ -217,6 +217,11 @@ describe("PALETTE_TOKENS", () => {
     expect(palette.length).toBeGreaterThan(0);
     expect(palette.filter((name) => !name.startsWith("--"))).toEqual([]);
   });
+
+  it("lists only tokens some shared stylesheet reads", () => {
+    const read = new Set(sources.flatMap(({ css }) => [...css.matchAll(readPattern)].map((match) => match[1])));
+    expect(palette.filter((name) => !read.has(name))).toEqual([]);
+  });
 });
 
 describe("playground palette", () => {

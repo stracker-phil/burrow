@@ -24,8 +24,10 @@
     --sheet-inset: calc(24 * var(--px)) calc(16 * var(--px));
     --sheet-width: calc(480 * var(--px));
     --sheet-drag-height: calc(40 * var(--px));
-    /* The toasts' distance from the window's corner (more above a status bar). */
+    /* The toasts' distance from the window's corner, and how much higher the stack sits over a bar at the
+       window's bottom (a status bar's height). */
     --toasts-inset: calc(20 * var(--px));
+    --toasts-lift: 0px;
     /* Menu rows, and the highlighted row's fill and text: the accent, as in a macOS menu. */
     --menu-row-h: calc(26 * var(--px));
     --menu-highlight: var(--accent);

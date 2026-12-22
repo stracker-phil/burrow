@@ -4,6 +4,7 @@
 export const PALETTE_TOKENS = [
   "--window-bg",
   "--panel-bg",
+  "--sidebar-bg",
   "--fill-subtle",
   "--fill-hover",
   "--fill-pressed",

@@ -20,6 +20,7 @@
   color-scheme: light;
   --window-bg: #ededef;
   --panel-bg: #ffffff;
+  --sidebar-bg: #e6e6ea;
   --fill-subtle: #f4f4f5;
   --fill-hover: #e4e4e8;
   --fill-pressed: rgba(0, 0, 0, 0.1);
@@ -55,6 +56,7 @@
   color-scheme: dark;
   --window-bg: #19191b;
   --panel-bg: #232326;
+  --sidebar-bg: #1f1f22;
   --fill-subtle: #2c2c30;
   --fill-hover: #34343a;
   --fill-pressed: rgba(255, 255, 255, 0.12);
@@ -102,6 +104,7 @@
   color-scheme: light;
   --window-bg: #efe9dc;
   --panel-bg: #fbf7ee;
+  --sidebar-bg: #e9e1cf;
   --fill-hover: #e6dcc8;
   --accent: #b7791f;
 }

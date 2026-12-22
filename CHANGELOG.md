@@ -158,6 +158,10 @@ release collects under **Unreleased**.
 - `@burrow/ui`: `LaunchAtLoginRow` holds the asked state while an `onChange` promise is out and shows the state
   it resolves to (or the one before on `null` or a rejection); `checked` may be `undefined` while macOS is
   asked (from Daybook's and TimeTracker's `LaunchAtLoginSwitch`).
+- `@burrow/ui`: the palette token `--sidebar-bg`, which `Sidebar` and the Appearance tiles' sidebar paint
+  (from Taskboard, DataBee, TimeTracker); the metric `--toasts-lift`, how much higher the toast stack sits
+  over a status bar, which it glides along (from Taskboard, DataBee, TimeTracker). Repository: a check that
+  every palette token is read by a shared stylesheet.
 
 ### Behavior changes
 
@@ -320,6 +324,8 @@ release collects under **Unreleased**.
 - `MarkdownEditor` ignores a `value` that is one of its own earlier reports, so an app whose stored text lags
   keeps what was typed since; a value that differs from every report still replaces the text. Check: type
   quickly in the app's editor while it saves; nothing typed disappears.
+- `Sidebar` paints its column with `--sidebar-bg`. Check: the main window's sidebar in both schemes.
+- The toast stack glides when its bottom changes. Check: a toast, then whatever lifts the stack in the app.
 
 ### Migration
 
@@ -392,6 +398,12 @@ release collects under **Unreleased**.
   apps that call it.
 - An app stylesheet that styles `.settings-filter__input` styles `.search-field__input` instead
   (`SettingsFilter` is a `SearchField`; its root keeps the `settings-filter` class).
+- Every palette defines `--sidebar-bg` in every scheme (the main window's sidebar surface; `--window-bg` for an
+  app whose sidebar was untinted); the app's `paletteProblems` test lists it until then. An app rule that
+  paints `.sidebar` or its own sidebar column with `var(--sidebar-bg)` can go.
+- An app that moved the toast stack over a status bar (`.toasts { bottom: … }`, or `--toasts-inset` set on
+  `.toasts`) sets `--toasts-lift` on `:root` to the bar's height instead (Taskboard, DataBee, TimeTracker),
+  and drops its own `transition: bottom`.
 
 ## 0.13.0 (2026-12-16)
 
