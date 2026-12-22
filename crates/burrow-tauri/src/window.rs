@@ -101,10 +101,14 @@ pub fn focused_label<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     focused_window(app).map(|window| window.label().to_string())
 }
 
-/// ⌘W: hides the window in front.
+/// ⌘W: asks the window in front to close, so it takes the path of its red button: the app's
+/// `CloseRequested` handler decides (hide and `prevent_close` for the main window and Settings, record the
+/// close). A window the handler lets close is closed.
 pub fn close_focused<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = focused_window(app) {
-        hide(app, window.label());
+    if let Some(window) = focused_window(app)
+        && let Err(e) = window.close()
+    {
+        log::warn!("Couldn't close the {} window: {e}", window.label());
     }
 }
 

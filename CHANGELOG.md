@@ -57,6 +57,8 @@ release collects under **Unreleased**.
   old arguments is repaired; `is_on` logs an agent it cannot read.
 - `burrow-tauri`: `SettingsWindow::open`/`prepare` with a page asked for while the window's page still loads
   shows that page once it has loaded; two first asks at once both get the window.
+- `burrow-tauri`: `window::close_focused` asks the window to close instead of hiding it, so ⌘W goes through
+  the app's `CloseRequested` handler like the red button.
 
 ### Behavior changes
 
@@ -209,6 +211,9 @@ release collects under **Unreleased**.
   saved bytes, one serialization per update).
 - `autostart::set(app, true)` rewrites the LaunchAgent even when one exists. Check: move the app, switch
   launch at login off and on, log out and in; the app starts.
+- `window::close_focused` (⌘W) closes the window in front through the app's `CloseRequested` handler. A window
+  that handler does not keep (hide and `prevent_close`) is now closed, where ⌘W used to hide it. Check: ⌘W on
+  every window of the app, then show it again.
 
 ### Migration
 
