@@ -129,10 +129,11 @@ impl Chord {
         if chord.key.is_empty() {
             return None;
         }
-        if chord.shift && (chord.command || chord.control) {
-            if let Some((_, key)) = UNSHIFTED.iter().find(|(shifted, _)| *shifted == chord.key) {
-                chord.key = (*key).to_string();
-            }
+        if chord.shift
+            && (chord.command || chord.control)
+            && let Some((_, key)) = UNSHIFTED.iter().find(|(shifted, _)| *shifted == chord.key)
+        {
+            chord.key = (*key).to_string();
         }
         Some(chord)
     }
