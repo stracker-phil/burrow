@@ -70,6 +70,7 @@ export {
   openOverlays,
   overlayTakesKeys,
   resetOverlays,
+  topOverlay,
   useOverlay,
   useOverlays,
   type Overlay,

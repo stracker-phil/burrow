@@ -1,10 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { DataAttributes } from "../attributes";
-import { returnFocusIfLost } from "../overlay/focusFallback";
-import { isTopOverlay, useOverlay } from "../overlay/overlays";
 import { classNames } from "../classNames";
-import { FOCUSABLE } from "../focusable";
-import { isRecordingTarget } from "../keys/dispatch";
+import { useDismiss } from "../overlay/useDismiss";
 
 export interface PopoverProps {
   label: string;
@@ -47,12 +44,15 @@ function placeAt(atTop: number, height: number, anchorTop: number | undefined): 
  *  instead, before it is drawn. While a menu or another popover is open above it, those close first. */
 export function Popover({ label, anchor, at, onClose, className, style, boundary, leaving = false, attributes, children }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useOverlay("popover", ref, !leaving);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
+  useDismiss(ref, {
+    kind: "popover",
+    opener: anchor?.current ?? undefined,
+    leaving,
+    focusIn: true,
+    escape: onClose,
+    // A press on the anchor is left to its own toggle.
+    outside: (event) => !(event.target instanceof Node && anchor?.current?.contains(event.target)) && onClose(),
   });
-  const [opener] = useState(() => anchor?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
   const atLeft = at?.left;
   const atTop = at?.top;
@@ -81,36 +81,6 @@ export function Popover({ label, anchor, at, onClose, className, style, boundary
     if (left < bounds.left + EDGE) Object.assign(panel.style, { left: "0", right: "auto", transformOrigin: "top left" });
     else if (right > bounds.right - EDGE) Object.assign(panel.style, { left: "auto", right: "0", transformOrigin: "top right" });
   }, [boundary, atLeft, atTop, anchor]);
-
-  useEffect(() => {
-    const panel = ref.current;
-    panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    return () => returnFocusIfLost(opener, panel);
-  }, [opener]);
-
-  useEffect(() => {
-    if (leaving) returnFocusIfLost(opener, ref.current);
-  }, [leaving, opener]);
-
-  useEffect(() => {
-    if (leaving) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || isRecordingTarget(e.target) || !isTopOverlay(ref.current)) return;
-      e.stopPropagation();
-      onCloseRef.current();
-    };
-    const onPress = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!isTopOverlay(ref.current) || ref.current?.contains(target) || anchor?.current?.contains(target)) return;
-      onCloseRef.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    document.addEventListener("mousedown", onPress, true);
-    return () => {
-      window.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("mousedown", onPress, true);
-    };
-  }, [anchor, leaving]);
 
   return (
     <div

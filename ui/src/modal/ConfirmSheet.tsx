@@ -26,7 +26,7 @@ export interface ConfirmSheetProps {
   safe?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
-  /** A press on the scrim cancels; false keeps the sheet until it is answered. Default true. */
+  /** A press on the scrim cancels. Default false: the sheet stays until it is answered. */
   dismissOnScrim?: boolean;
   /** The action runs: both buttons are off, and Escape and the scrim do nothing. */
   busy?: boolean;
@@ -40,7 +40,7 @@ export interface ConfirmSheetProps {
   texts?: Partial<ConfirmTexts>;
 }
 
-/** A confirmation before a destructive action: Cancel (also Escape or a press on the scrim, and where focus starts
+/** A confirmation before a destructive action: Cancel (also Escape, and where focus starts
  *  unless `defaultButton` is "action") and the red action button, or a primary one when nothing is lost. */
 export function ConfirmSheet({ title, text, action, cancel, defaultButton = "cancel", items, safe = false, onCancel, onConfirm, dismissOnScrim, busy = false, error, leaving, attributes, cancelAttributes, actionAttributes, texts }: ConfirmSheetProps) {
   const id = useId();

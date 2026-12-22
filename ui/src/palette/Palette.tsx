@@ -1,9 +1,10 @@
 import { Search } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { DataAttributes } from "../attributes";
-import { returnFocus } from "../overlay/focusFallback";
-import { isTopOverlay, useOverlay } from "../overlay/overlays";
+import { isTopOverlay } from "../overlay/overlays";
+import { useDismiss } from "../overlay/useDismiss";
+import { useTabTrap } from "../panel/useTabTrap";
 import { textsOf } from "../texts";
 import { PaletteList, rowDomId } from "./PaletteList";
 import type { PaletteRow, PaletteRunEvent, PaletteSection } from "./rows";
@@ -17,6 +18,9 @@ export interface PaletteTexts {
   /** Shown when the query leaves no row. */
   empty: string;
 }
+
+/** As its own window, the palette leaves Tab to the window's trap. */
+const NO_ROOT = { current: null };
 
 const TEXTS: PaletteTexts = { label: "Command palette", placeholder: "Search", empty: "No results" };
 
@@ -87,7 +91,16 @@ export function Palette({
   const panelRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const sheet = variant === "sheet";
-  useOverlay("sheet", panelRef, sheet);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  useDismiss(panelRef, {
+    kind: "sheet",
+    overlay: sheet,
+    returnFocus: sheet,
+    escape: onClose,
+    // Not modal: a press beside the panel closes it.
+    outside: (event) => event.target === scrimRef.current && onClose(),
+  });
+  useTabTrap(sheet ? panelRef : NO_ROOT);
   const listId = useId();
   const { label, placeholder, empty } = textsOf(TEXTS, texts);
   const rows = sections.flatMap((section) => section.rows);
@@ -106,20 +119,9 @@ export function Palette({
     reported.current = { id: active?.id };
     onHighlightRef.current?.(active);
   });
-  // Read during the first render: the field takes the focus before any effect runs.
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
-
   useEffect(() => {
-    const panel = panelRef.current;
     fieldRef.current?.focus();
-    if (!sheet) return;
-    return () => {
-      // A row run on close may have focused its own target; keep that.
-      const focused = document.activeElement;
-      const focusLost = !focused || focused === document.body || !!panel?.contains(focused);
-      if (focusLost) returnFocus(opener);
-    };
-  }, [opener, sheet]);
+  }, []);
 
   useEffect(() => {
     if (sheet) return;
@@ -130,7 +132,8 @@ export function Palette({
   }, [sheet]);
 
   useEffect(() => {
-    // Capture phase, stopped here: the window's own Escape never also runs.
+    if (sheet) return;
+    // As its own window it is no overlay: Escape is its own while nothing lies above it.
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || !isTopOverlay(panelRef.current)) return;
       e.stopPropagation();
@@ -138,7 +141,7 @@ export function Palette({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [sheet]);
 
   const panel = (
     <div
@@ -190,7 +193,7 @@ export function Palette({
   if (!sheet) return panel;
 
   return createPortal(
-    <div className="palette" onMouseDown={(e) => e.target === e.currentTarget && isTopOverlay(panelRef.current) && onClose()}>
+    <div ref={scrimRef} className="palette">
       {panel}
     </div>,
     document.body,

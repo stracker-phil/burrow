@@ -27,6 +27,9 @@ release collects under **Unreleased**.
   page's and both crates' tests.
 - `@burrow/ui`: the window's key handler reads each command's key from a cache the registry keeps, instead of
   parsing every binding on every keydown.
+- `@burrow/ui`: one dismissal core for `Modal`, `Popover`, menus and `Palette`: the overlay on top when an event
+  starts answers Escape or a press, and no other; `topOverlay()` and the overlay kind `"menu"`; one Tab trap
+  that follows the newest sheet (`useTabTrap` leaves Tab to an open sheet).
 - `@burrow/ui`: `ErrorBoundary.resetKey` clears the crash screen when the shown page changes; the boundary
   shows a thrown `null`, `undefined` or string instead of giving up.
 
@@ -143,6 +146,13 @@ release collects under **Unreleased**.
   Details are open. Check: rest the pointer on an error toast for longer than 8 s; it stays.
 - `TooltipHost`: the tooltip hides when the pointer leaves the window, its element is removed or the page
   scrolls by itself. Check: rest on a toolbar button, move up into the title bar; the tooltip goes.
+- Overlays: a press on a sheet's scrim while a menu or popover is open closes only that; an Escape that closes
+  an overlay no longer also runs a page command bound to Escape; focus returns to the first sheet's opener
+  after a sheet that replaced it, and to the window's fallback when the opener is disabled; under StrictMode
+  a sheet keeps the focus on its `autoFocus` button; Tab no longer leaves a sheet for the page under it, and
+  a sheet portaled out of a `useTabTrap` panel keeps Tab. `Popover` keeps a child's `autoFocus`. Check:
+  open a sheet with a pop-up button, open its menu, click beside the sheet; the sheet stays.
+- `MenuHost` registers its menu as overlay kind `"menu"`, no longer `"popover"`.
 
 ### Migration
 
@@ -169,6 +179,13 @@ release collects under **Unreleased**.
     (Taskboard `BoardCard`, `TableRow`, `IssueRow`). DataBee's own `.flash` and `.motion-off` rules are its
     own and need no change.
   - Tests that read `classList.contains("window-blurred")` or `"restyling"` read `hasAttribute("data-…")`.
+- `Modal`, `ConfirmSheet`, `PromptSheet`, `confirm()` and `prompt()`: `dismissOnScrim` defaults to false; a
+  sheet closes by a button or Escape. A sheet that should close on a press beside it passes
+  `dismissOnScrim` (or `dismissOnScrim: true` in the question). Drop wrappers and props that only set
+  `dismissOnScrim={false}` (Hamster's and Claude Manager's `Modal` wrappers, TimeTracker's six sheets).
+- An app that told menus from popovers by `isMenuOpen()` beside `openOverlays()` reads `topOverlay()?.kind`
+  (`"menu"`) instead (Launcher's `heldBack`; TimeTracker's `editorTakesKeys` is `topOverlay()`). A check for
+  `kind === "popover"` that meant a menu too adds `"menu"`.
 
 ## 0.13.0 (2026-12-16)
 

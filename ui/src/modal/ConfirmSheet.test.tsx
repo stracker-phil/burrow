@@ -19,10 +19,10 @@ function ask(next: Question = question) {
 }
 
 describe("ConfirmSheet", () => {
-  function renderSheet() {
+  function renderSheet(props: { dismissOnScrim?: boolean } = {}) {
     const onCancel = vi.fn();
     const onConfirm = vi.fn();
-    render(<ConfirmSheet {...question} onCancel={onCancel} onConfirm={onConfirm} />);
+    render(<ConfirmSheet {...question} {...props} onCancel={onCancel} onConfirm={onConfirm} />);
     return { onCancel, onConfirm };
   }
 
@@ -70,8 +70,8 @@ describe("ConfirmSheet", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it("cancels when the scrim is pressed", async () => {
-    const { onCancel, onConfirm } = renderSheet();
+  it("cancels when the scrim is pressed with dismissOnScrim", async () => {
+    const { onCancel, onConfirm } = renderSheet({ dismissOnScrim: true });
 
     await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
 
@@ -259,9 +259,9 @@ describe("ConfirmHost", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("resolves false when the scrim is pressed and closes", async () => {
+  it("resolves false when the scrim is pressed and closes, with dismissOnScrim", async () => {
     render(<ConfirmHost />);
-    const answer = ask();
+    const answer = ask({ ...question, dismissOnScrim: true });
 
     await userEvent.pointer({ keys: "[MouseLeft>]", target: screen.getByRole("alertdialog").parentElement! });
 

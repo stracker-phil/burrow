@@ -22,13 +22,13 @@ Three conventions hold for every piece:
 
 | Export | Does | The app passes |
 |---|---|---|
-| `Modal` | A sheet over a scrim: traps Tab, returns focus to the opener, Escape closes the topmost overlay only, a press on the scrim closes it (`dismissOnScrim={false}` keeps a sheet until it is answered) | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim`, `leaving` (fading out after it closed, from `usePresence`: inert, out of the overlay stack, focus already back), `attributes`, `variant`: `sheet` (padded, the default), `panel` (the surface without padding, laid out by its content), `bare` (no surface, for content with its own card) |
-| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel, Escape or a press on the scrim. A new question answers the open one with `false`; while the open one's `run` is under way, the new one waits until it is answered | `{ title, text, action, cancel?, defaultButton?, items?, safe?, dismissOnScrim?, attributes?, cancelAttributes?, actionAttributes?, run? }`: `cancel` renames Cancel, `defaultButton: "action"` starts focus on the action (Return confirms), `items` lists what the action affects, the button attributes are automation anchors. With `run`, the action runs while the sheet stays open (buttons off, Escape and the scrim ignored); it closes and resolves `true` once `run` succeeds, and a failure shows its message in the sheet to try again or cancel |
+| `Modal` | A sheet over a scrim: traps Tab (also from the page under the scrim), returns focus to the opener, Escape closes the topmost overlay only. It is modal: a press on the scrim does nothing unless `dismissOnScrim` is set (a sheet that only shows something) | `onClose`; `labelledBy` or `label`; optional `role="alertdialog"`, `describedBy`, `className`, `dismissOnScrim`, `leaving` (fading out after it closed, from `usePresence`: inert, out of the overlay stack, focus already back), `attributes`, `variant`: `sheet` (padded, the default), `panel` (the surface without padding, laid out by its content), `bare` (no surface, for content with its own card) |
+| `confirm(question)` | Asks before something is lost; resolves `true` on the action, `false` on Cancel or Escape (or a press on the scrim with `dismissOnScrim`). A new question answers the open one with `false`; while the open one's `run` is under way, the new one waits until it is answered | `{ title, text, action, cancel?, defaultButton?, items?, safe?, dismissOnScrim?, attributes?, cancelAttributes?, actionAttributes?, run? }`: `cancel` renames Cancel, `defaultButton: "action"` starts focus on the action (Return confirms), `items` lists what the action affects, the button attributes are automation anchors. With `run`, the action runs while the sheet stays open (buttons off, Escape and the scrim ignored); it closes and resolves `true` once `run` succeeds, and a failure shows its message in the sheet to try again or cancel |
 | `ConfirmHost` | Shows the question `confirm()` asked; an answered one fades out | `texts: { cancel, failed }` (`failed`: a failure without a message) |
 | `ConfirmSheet` | The sheet itself, for a confirmation driven by the caller's own state | `title`, `text`, `action`, `cancel?`, `defaultButton?`, `items?`, `safe?`, `onCancel`, `onConfirm`, `dismissOnScrim?`, `busy?`, `error?`, `leaving?`, `attributes?`, `cancelAttributes?`, `actionAttributes?`, `texts` |
 | `resetConfirm()` | Answers the open question and any waiting one with `false`; for test setup | |
 | `askedConfirmation()`, `askedPrompt()`, `shownMenu()` | The open confirm question, prompt or menu, or `null`: for an app's debug hooks, which answer it (`.answer(…)`; a confirm question carries an `id` that differs per question) or run a row (`.entries[i].run()`) once these left the app's store | |
-| `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel, Escape or a press on the scrim. A blank field disables the action; a new prompt answers the open one with `null`; an answered one fades out | `{ title, label?, value?, action, dismissOnScrim?, attributes?, cancelAttributes?, actionAttributes? }`; the sheet also takes `leaving?`; the host takes `texts: { cancel }` |
+| `prompt(question)`, `PromptHost`, `PromptSheet`, `resetPrompt()` | Asks for one line of text; resolves to the trimmed text, or `null` on Cancel or Escape (or a press on the scrim with `dismissOnScrim`). A blank field disables the action; a new prompt answers the open one with `null`; an answered one fades out | `{ title, label?, value?, action, dismissOnScrim?, attributes?, cancelAttributes?, actionAttributes? }`; the sheet also takes `leaving?`; the host takes `texts: { cancel }` |
 | `Popover` | A panel under its button (the button's wrapper is `position: relative`): Escape and a press outside close it, it flips to stay inside its boundary; one at a point places itself again when its size changes (content that loads after it opened) | `label`, `onClose`; `anchor` (the button's ref) or `at: { left, top }` (a point in the window, kept inside it; where it does not fit below the point it opens above the `anchor`, or above the point without one; focus then returns to what had it); optional `boundary` (a selector for an ancestor), `className`, `style`, `leaving` (as `Modal`'s), `attributes`. A popover with `.scroller` scrolls; any other clips to its radius |
 | `toast(kind, message, action?)` | Shows a toast; the same plain message while it shows adds to its count. Its time runs only while the window shows, so an error from a tray or CLI action waits for the owner. Returns the id | `kind`: `"success" \| "info" \| "error"`; `action: { label, run, ttlMs? }` |
 | `Toasts` | The stack: newest on top, a dismissed toast keeps its slot while the pointer is over the stack, a toast's time stands still while the pointer is over the stack, the focus is in it or its Details are open, errors get a title and a Details toggle; the shadows lie under the whole stack, so none falls on a neighbor | `texts: { somethingWrong, details, hideDetails, dismiss }` |
@@ -40,17 +40,22 @@ Three conventions hold for every piece:
 | `useWindowErrors(report)` | Reports uncaught errors (the message) and rejected promises (the reason) | a stable `report` callback that toasts and logs |
 
 **Layering.** Every overlay registers itself (`useOverlay`), so Escape and outside presses reach only the
-topmost sheet, popover or menu: a menu inside a sheet closes first, the palette over a sheet closes first.
+topmost sheet, popover or menu: a menu inside a sheet closes first, the palette over a sheet closes first. The
+overlay on top when an event starts answers it, and no other: a press on a sheet's scrim while a menu is open
+closes only the menu, and an Escape that closed an overlay never also reaches the page's keys. Focus returns to
+the opener; when a sheet replaced another, to the first sheet's opener; when the opener is disabled, to the
+window's fallback (`setFocusFallback`).
 
 | Export | Does |
 |---|---|
-| `useOverlay(kind, ref, active?)` | Registers an app's own overlay (a palette, a picker): `"sheet"`, `"popover"` or `"float"` |
+| `useOverlay(kind, ref, active?)` | Registers an app's own overlay (a palette, a picker): `"sheet"`, `"popover"`, `"menu"` (what `MenuHost` registers) or `"float"` |
+| `topOverlay()` | The topmost sheet, popover or menu (`{ kind, element }`), or `null`: what Escape and an outside press belong to; a check such as "only a menu is open" reads its `kind` |
 | `isTopOverlay(element)` | Whether `element` is the topmost overlay that takes keys; ask it in the overlay's own Escape handler |
-| `overlayTakesKeys()` | Whether any sheet or popover is open; page shortcuts stay off while one is |
+| `overlayTakesKeys()` | Whether any sheet, popover or menu is open; page shortcuts stay off while one is |
 | `useOverlays()`, `openOverlays()` | The open overlays, oldest first, each `{ kind, element }`; an app with a native layer under the page (Hamster's PDF view) cuts them out of it |
 | `resetOverlays()` | For test setup |
 
-A field that records a key combination marks itself `data-recording`; `Modal` and `Popover` leave Escape to it.
+A field that records a key combination marks itself `data-recording`; Escape there never closes an overlay.
 
 ## Menus (`menu/`)
 
@@ -291,7 +296,7 @@ palette's classes so every view of the window looks like the palette beside it. 
 | `PanelInput` | The field row: `icon?` (the magnifier without one), `leading?` (between icon and field: chips, a segmented control), `attributes?` on the row; every input prop goes on the field, which takes the focus on mount unless `autoFocus={false}` |
 | `PanelList`, `PanelOption`, `PanelCaption` | A listbox of palette rows. `PanelOption`: `selected`, `lead?` (an icon; a row that passes it, even `null`, keeps the slot), `keepFocus` (default true: a press leaves the keyboard in the field), every `li` prop; children are the row's text (`.palette__title`, `.palette__meta`). `leadTone` (`muted`, or `secondary` for a status), `keys` (a key column before the lead, `⌘1`; an empty string keeps the column) and `narrowKeys` (one character). `PanelList` takes `highlight`, the selected row's background for that list (`var(--context-tint)`). `PanelCaption` heads a group |
 | `PanelFooter`, `PanelHintItem`, `PanelHint` | The bottom bar: `status?` at the start, `error?` in its place (one live region, mounted while empty: a status is announced politely, an error at once), `children` between, `hints?` at the end as `{ keys: string[], label, onClick?, disabled? }` (key caps, then the label; with `onClick` a button that keeps the focus where it is); dragging it moves the window |
-| `useTabTrap(rootRef?)` | Tab and ⇧Tab cycle inside `root` (the page without one) and never leave it: a panel that loses the focus closes. A view that uses Tab itself calls `preventDefault()` first |
+| `useTabTrap(rootRef?)` | Tab and ⇧Tab cycle inside `root` (the page without one) and never leave it: a panel that loses the focus closes. While a sheet is open, the sheet's own trap answers. Stops are what Tab reaches: a tab index of 0 or more, drawn, not inert, editable content included. A view that uses Tab itself calls `preventDefault()` first |
 
 Props beyond the example: `footer` (a node, or a function of the highlighted row, for hints and prefix
 buttons with `.palette__prefix` and `aria-pressed`), `onKeyDown(event, activeRow)` (asked first;
@@ -444,7 +449,7 @@ and options are its `…Props`, `…Texts` and `…Options` types.
 
 | Area | Types |
 |---|---|
-| Overlays | `Question` (what `confirm` asks), `Confirmation` (the open one, with `id` and `answer`), `PromptQuestion`, `OpenPrompt`, `Toast`, `ToastKind` (`"success"`, `"info"`, `"error"`), `ToastAction`, `Overlay` and `OverlayKind` (a sheet, a popover or a float in the overlay registry) |
+| Overlays | `Question` (what `confirm` asks), `Confirmation` (the open one, with `id` and `answer`), `PromptQuestion`, `OpenPrompt`, `Toast`, `ToastKind` (`"success"`, `"info"`, `"error"`), `ToastAction`, `Overlay` and `OverlayKind` (a sheet, a popover, a menu or a float in the overlay registry) |
 | Menus | `OpenMenu` (the shown menu: `id`, `entries`, `at`), `MenuAt` (a point or an element), `Placement` and `Box` (where a menu or submenu goes), `PopUpOption`, `PopUpGroup` (choices under a caption) |
 | Keys and commands | `KeyLike` (the part of a key event a chord is read from), `KeydownLike`, `KeyVerdict` (`run`, `swallow` or `pass`), `PageKeydown`, `PageScope` (a view, a panel or a window), `BindingOverrides` (the owner's keys by command id), `PageCommandErrorHandler` |
 | Settings | `AppearanceOption`, `AccentHue`, `TextSize` (the two px sizes), `TextSizeName`, `TextSizeStep`, `SettingsTarget` and `SettingsMatch` (the Settings search), `SettingsReveal` (a row to open the page at), `ShortcutGroup`, `ShortcutHolder`, `Reassignment` (a key taken from other commands), `DiagnosticGroup`, `DiagnosticRow`, `StatusTone`, `FieldCommit` and `FieldVerdict` (a field's save and its answer) |

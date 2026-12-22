@@ -134,9 +134,9 @@ describe("prompt", () => {
   describe("the scrim", () => {
     const scrim = () => screen.getByRole("dialog").parentElement!;
 
-    it("resolves to null when it is pressed and closes", async () => {
+    it("resolves to null when it is pressed and closes, with dismissOnScrim", async () => {
       render(<PromptHost />);
-      const { answer } = ask();
+      const { answer } = ask({ ...RENAME, dismissOnScrim: true });
 
       await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim() });
 

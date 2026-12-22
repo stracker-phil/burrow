@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { DataAttributes } from "../attributes";
-import { returnFocusIfLost } from "../overlay/focusFallback";
-import { isTopOverlay, useOverlay } from "../overlay/overlays";
 import { classNames } from "../classNames";
-import { FOCUSABLE } from "../focusable";
-import { isRecordingTarget } from "../keys/dispatch";
+import { useDismiss } from "../overlay/useDismiss";
+import { useTabTrap } from "../panel/useTabTrap";
 
 export interface ModalProps {
   onClose: () => void;
@@ -20,7 +18,8 @@ export interface ModalProps {
   variant?: "sheet" | "panel" | "bare";
   /** Added to the sheet, for a sheet of its own size. */
   className?: string;
-  /** A press on the scrim closes it; false for a sheet that must stay until it is answered. Default true. */
+  /** A press on the scrim closes it, for a sheet that only shows something. Default false: a sheet closes by
+   *  its buttons or Escape. */
   dismissOnScrim?: boolean;
   /** Fading out after it closed (`usePresence`): it takes no keys or presses and the focus has gone back. */
   leaving?: boolean;
@@ -28,71 +27,29 @@ export interface ModalProps {
   children: ReactNode;
 }
 
-function focusables(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hidden);
-}
-
-/** A sheet over a scrim: Escape or a press on the scrim closes it, Tab stays inside, and focus returns to the element that opened it.
- *  With several overlays open only the topmost answers Escape: a menu or popover inside the sheet closes
- *  first, and a sheet under another stays. The strip at the top still drags the window. */
-export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, variant = "sheet", className, dismissOnScrim = true, leaving = false, attributes, children }: ModalProps) {
+/** A sheet over a scrim: Escape closes it, Tab stays inside, and focus returns to the element that opened it.
+ *  It is modal: a press on the scrim does nothing unless `dismissOnScrim` asks for it. With several overlays
+ *  open only the topmost answers Escape and presses: a menu or popover inside the sheet closes first, and a
+ *  sheet under another stays. The strip at the top still drags the window. */
+export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label, variant = "sheet", className, dismissOnScrim = false, leaving = false, attributes, children }: ModalProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
-  useOverlay("sheet", sheetRef, !leaving);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
+  const scrimRef = useRef<HTMLDivElement>(null);
+  useDismiss(sheetRef, {
+    kind: "sheet",
+    leaving,
+    focusIn: true,
+    escape: onClose,
+    outside: (event) => {
+      if (event.target !== scrimRef.current) return;
+      // The focus stays in the sheet, so Tab and Return still act there.
+      event.preventDefault();
+      if (dismissOnScrim) onClose();
+    },
   });
-  // Read during the first render: children with autoFocus take focus before any effect runs.
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
-
-  useEffect(() => {
-    const sheet = sheetRef.current;
-    if (sheet && !sheet.contains(document.activeElement)) (focusables(sheet)[0] ?? sheet).focus();
-    // An action run on close may have focused its own target; keep that.
-    return () => returnFocusIfLost(opener, sheet);
-  }, [opener]);
-
-  useEffect(() => {
-    if (leaving) returnFocusIfLost(opener, sheetRef.current);
-  }, [leaving, opener]);
-
-  useEffect(() => {
-    // Capture phase, stopped here: the window's own Escape never also runs.
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || e.isComposing || leaving || isRecordingTarget(e.target) || !isTopOverlay(sheetRef.current)) return;
-      e.stopPropagation();
-      onCloseRef.current();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [leaving]);
-
-  const trapTab = (e: KeyboardEvent) => {
-    if (e.key !== "Tab" || !sheetRef.current) return;
-    const items = focusables(sheetRef.current);
-    if (items.length === 0) {
-      e.preventDefault();
-      return;
-    }
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey && (active === first || active === sheetRef.current)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && active === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
+  useTabTrap(sheetRef);
 
   return createPortal(
-    <div
-      className="overlay"
-      data-leaving={leaving || undefined}
-      inert={leaving}
-      onMouseDown={(e) => dismissOnScrim && !leaving && e.target === e.currentTarget && onClose()}
-    >
+    <div ref={scrimRef} className="overlay" data-leaving={leaving || undefined} inert={leaving}>
       <div className="overlay__drag" data-tauri-drag-region />
       <div
         {...attributes}
@@ -104,7 +61,6 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, label
         aria-describedby={describedBy}
         aria-label={label}
         tabIndex={-1}
-        onKeyDown={trapTab}
       >
         {children}
       </div>

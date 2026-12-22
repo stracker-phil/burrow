@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { useTabTrap } from "../index";
 
 function Page({ claimTab, scoped }: { claimTab?: boolean; scoped?: boolean }) {
@@ -23,15 +23,6 @@ function Page({ claimTab, scoped }: { claimTab?: boolean; scoped?: boolean }) {
 const button = (name: string) => screen.getByRole("button", { name });
 
 describe("useTabTrap", () => {
-  let rects: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    // jsdom has no layout, so nothing counts as visible without this.
-    rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
-  });
-
-  afterEach(() => rects.mockRestore());
-
   describe("within a root", () => {
     it("moves forward and wraps from the last stop to the first", async () => {
       render(<Page scoped />);
@@ -107,9 +98,7 @@ describe("useTabTrap", () => {
 
   it("skips elements that are not rendered", async () => {
     render(<Page scoped />);
-    rects.mockImplementation(function (this: HTMLElement) {
-      return (this.textContent === "Second" ? [] : [new DOMRect()]) as unknown as DOMRectList;
-    });
+    button("Second").style.display = "none";
     button("First").focus();
 
     await userEvent.tab();

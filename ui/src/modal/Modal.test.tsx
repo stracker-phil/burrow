@@ -302,12 +302,12 @@ describe("Modal", () => {
   });
 
   describe("scrim", () => {
-    it("closes when the scrim is pressed by default", async () => {
+    it("stays open when the scrim is pressed by default", async () => {
       const { onClose, scrim } = renderModal();
 
       await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim });
 
-      expect(onClose).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("closes when the scrim is pressed with dismissOnScrim", async () => {

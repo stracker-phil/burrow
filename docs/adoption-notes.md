@@ -38,7 +38,7 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`‚áß‚å
 | Menus | `texts`; the PDF view reads `useOverlays()`; the store fields go |
 | Settings | reshape `Segmented` call sites, pass texts |
 | Commands (D5) | `commands/`, `menu/` and the keybindings file move to the bus |
-| Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset`; sheets that must not close on a scrim press pass `dismissOnScrim={false}` |
+| Overlays | wrappers pass texts; `pdfCover` reads the registry; sheets placed with `--sheet-place`, `--sheet-inset`; a sheet closes on a scrim press only with `dismissOnScrim` |
 | Toasts, confirm | store fields go; a `toast()` wrapper logs errors |
 | Tests | reset the package's state in `test-setup.ts` |
 | Rust | `pub use` re-exports for `lock`, `json_file`, `log_text`; `From<SaveError>`; the no-network test calls the helper |
@@ -77,7 +77,7 @@ All rename their palettes and classes (D1, D2) and get the D8 key labels (`‚áß‚å
 | `burrow-core`: `json_store` | a copied store becomes a re-export (an unchanged update does not write the file); Hamster's two-file `SettingsStore` keeps its shape on `JsonFile`; a CLI or MCP path opens with `open_read_only` |
 | `burrow-core`: `no_network`; `burrow-tauri`: `navigation` | the app's no-network test calls the helpers, its own extra crate names through the `_with` forms |
 | Style base: `motion.css`, `metrics.css`, `base.css`, `controls.css`, `@layer burrow`, `PALETTE_TOKENS` | every app's palette rename; an app's own unlayered `:focus-visible` outline beats Burrow's layered rules, so it resets it on `.menu*` and `.popup-button` (Daybook); its element and global rules checked against Burrow's controls (they win); the look of each app's controls on the shared metrics (Hamster's taller buttons need overrides); an app whose chrome scales with its text size sets `--px` once (`calc(1rem / 14)` for a 14px root; the divisor is the app's base size) instead of restating metrics in rem |
-| Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; a scrim press cancels every sheet unless it passes `dismissOnScrim={false}` |
+| Overlays: registry, `Modal`, `confirm`, `Popover`, toasts, `TooltipHost`, `ErrorBoundary`, `useWindowErrors` | Hamster's PDF cut-outs through `useOverlays()`; a scrim press cancels a sheet only with `dismissOnScrim` |
 | Menus: state, `MenuHost`, `PopUpButton`; `SegmentedControl` | a button's menu starts on its checked row; Hamster's `Segmented` call sites |
 | Scroll boxes: `.scroller--x`, `.scroller--bare`, `scrollRuleProblems` | every selector with its own `overflow: auto` moves to the class in markup; Launcher drops `scrollbar-gutter`; tab bars use the bare variant |
 | `attributes` (`data-*`), `Modal` `variant`, `useApiResult`, `useAutosave` | an app's automation anchors (DataBee's and Daybook's Stage) move into `attributes` on the component, per option on `PopUpButton` and `SegmentedControl`; inside `confirm()` and `prompt()` sheets the buttons are found within the sheet's attributes; Settings rows by `data-anchor`, pages by `data-page`. DataBee's `panel` and `bare` sheets take `variant`. `useApiResult` takes the app's `toAppError` as `toError`; `useAutosave`'s `onError` gets what was thrown, and a draft typed into without a pause saves with `maxWaitMs` |

@@ -1297,15 +1297,15 @@ describe("Menu", () => {
   });
 
   describe("layering", () => {
-    it("registers a popover overlay while a menu is open", async () => {
+    it("registers a menu overlay while a menu is open", async () => {
       render(<Harness />);
-      expect(openOverlays().map((o) => o.kind)).not.toContain("popover");
+      expect(openOverlays().map((o) => o.kind)).not.toContain("menu");
 
       await userEvent.click(opener());
-      expect(openOverlays().map((o) => o.kind)).toContain("popover");
+      expect(openOverlays().map((o) => o.kind)).toContain("menu");
 
       await userEvent.keyboard("{Escape}");
-      expect(openOverlays().map((o) => o.kind)).not.toContain("popover");
+      expect(openOverlays().map((o) => o.kind)).not.toContain("menu");
     });
 
     describe("inside a sheet", () => {
@@ -1330,7 +1330,7 @@ describe("Menu", () => {
 
         await userEvent.click(screen.getByRole("button", { name: "Actions" }));
 
-        expect(openOverlays().map((o) => o.kind)).toEqual(["sheet", "popover"]);
+        expect(openOverlays().map((o) => o.kind)).toEqual(["sheet", "menu"]);
       });
 
       it("closes the menu on Escape and the sheet on the next Escape", async () => {

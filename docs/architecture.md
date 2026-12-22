@@ -58,7 +58,7 @@ reads a fixed list of tokens and defines none of them (ADR 0010). [adopting.md](
 | `ui/src/markdown/` | The Markdown editor on CodeMirror 6, exported as `@burrow/ui/markdown` and never from `index.ts` |
 | `ui/src/styles/` | The shared stylesheets (`index.css` imports all, in order), the token contract (`contract.ts`), `contrast.ts` |
 | `ui/src/testing/` | Helpers for an app's tests, exported as `@burrow/ui/testing` and never from `index.ts` |
-| `ui/src/texts.ts`, `classNames.ts`, `focusable.ts`, `attributes.ts` | Small shared pieces: `textsOf` and `capitalize`, the class-name join, the focusable selector (internal), `DataAttributes` |
+| `ui/src/texts.ts`, `classNames.ts`, `focusable.ts`, `attributes.ts` | Small shared pieces: `textsOf` and `capitalize`, the class-name join, `tabStops`, what Tab reaches (internal), `DataAttributes` |
 | `ui/src/test-setup.ts` | The Vitest setup for the package's tests |
 | `crates/burrow-core/` | Infrastructure without Tauri: `lock`, `fs`, `error`, `error_json`, `json_file`, `json_store`, `bus` (with `bus::standard`), `cli`, `instance`, `ipc`, `remote`, `keys`, `keybindings`, `lenient`, `pending`, `launch`, `links`, `paths`, `log_dir`, `log_file`, `log_text`, `no_network`, `panic_log`, `process`, `secrets`, `sqlite_file`, `status`, `task`, `undo`, `usage`, `watch` (feature `watch`), `test_util` (feature `test-util`) ([crates.md](crates.md)) |
 | `crates/burrow-tauri/` | Infrastructure on Tauri 2: `navigation`, `menu`, `log`, `settings_window`, `window`, `panel`, `autostart`, `task`, `usage`, `remote`, `notifications` (feature `notifications`), `dev` |

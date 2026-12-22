@@ -16,7 +16,7 @@ export interface Question {
   items?: readonly string[];
   /** Nothing is lost: the action button is the primary one, not the red one. */
   safe?: boolean;
-  /** A press on the scrim answers false; false keeps the sheet until it is answered. Default true. */
+  /** A press on the scrim answers false. Default false: the sheet stays until it is answered. */
   dismissOnScrim?: boolean;
   /** On the sheet; its buttons are found inside it. */
   attributes?: DataAttributes;
@@ -75,7 +75,7 @@ function ask({ question, resolve }: Pending) {
 }
 
 /** Shows the sheet (through the window's `ConfirmHost`); resolves true when the person confirms, false on
- *  Cancel, Escape or a press on the scrim. A new question answers the one still open with false; while that
+ *  Cancel or Escape (and a press on the scrim with `dismissOnScrim`). A new question answers the one still open with false; while that
  *  one's `run` is under way, the new one waits until it is answered. */
 export function confirm(question: Question): Promise<boolean> {
   return new Promise<boolean>((resolve) => {

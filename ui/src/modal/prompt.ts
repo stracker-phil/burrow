@@ -10,7 +10,7 @@ export interface PromptQuestion {
   value?: string;
   /** The action button's label, e.g. "Rename". */
   action: string;
-  /** A press on the scrim answers null; false keeps the sheet until it is answered. Default true. */
+  /** A press on the scrim answers null. Default false: the sheet stays until it is answered. */
   dismissOnScrim?: boolean;
   /** On the sheet; its field and buttons are found inside it. */
   attributes?: DataAttributes;
@@ -39,8 +39,8 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Shows the sheet (through the window's `PromptHost`); resolves to the trimmed text, or null on Cancel,
- *  Escape or a press on the scrim. A blank text can't be sent. A new question answers the one still open with null. */
+/** Shows the sheet (through the window's `PromptHost`); resolves to the trimmed text, or null on Cancel
+ *  or Escape (and a press on the scrim with `dismissOnScrim`). A blank text can't be sent. A new question answers the one still open with null. */
 export function prompt(question: PromptQuestion): Promise<string | null> {
   return new Promise<string | null>((resolve) => {
     asked?.answer(null);
