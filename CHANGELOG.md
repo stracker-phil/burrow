@@ -147,6 +147,10 @@ release collects under **Unreleased**.
 - `SettingsTexts.resultCount(count)`: the hit count the Settings search reads out.
 - `applyRememberedAppearance`, `rememberAppearance`, `rememberedAppearance`, `RememberedAppearance`: a new
   window paints the look the settings chose, not the defaults first; `useAppearance` remembers it.
+- `burrow-tauri`: `hotkeys` (feature `global-shortcut`): system-wide keys from one list, `replace(app,
+  hotkeys)`, refusing a bad, ⌘-less or doubled key before anything changes and returning the keys another app
+  holds as `HotkeyError`s the app can show; none registered in a debug build (from Launcher, Daybook and
+  TimeTracker).
 
 ### Behavior changes
 

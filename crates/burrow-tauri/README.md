@@ -8,6 +8,7 @@ own identity, messages, commands and menus; this crate keeps the plumbing.
 | `navigation` | `guard()`: a plugin that keeps every webview on the app's own pages; `is_app_page(url)` |
 | `log` | Logging in one plugin: a private log folder, the family's settings, the app's level, records from before the builder kept, panics logged |
 | `menu` | The menu bar from a table of command ids (`MenuSpec`, `plan`), updated in place on the main thread (`MenuBar`), with data-driven submenus and the Shortcuts listing |
+| `hotkeys` | Feature `global-shortcut`: system-wide keys, checked in every build and registered in release builds only |
 | `task` | `supervise`: `restart_on_panic` spawned on Tauri's runtime |
 | `usage` | `manage`, `record`, `record_command`, `set_enabled`, `folder`, `close`: the usage log as Tauri state; a no-op while none is managed |
 | `remote` | `quit_after_reply`: the app exits once the reply to `quit` went out |
